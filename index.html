@@ -5924,6 +5924,309 @@ function hkPaintSign(c, title, sub, vertical, flat) {
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+    // Map2 · v36. World x/z throughout. Local coordinates exist only in the render adapters.
+    // Preserve the different walking, marine, GPS and cartographic margins of the shipped map.
+    const hkMap = (() => {
+      const bounds={minX:-700,maxX:700,minZ:-1600,maxZ:1120};
+      const config={
+        bounds,pan:[-1200,1200,-1700,1200],
+        districts:[['維多利亞港',-60,-340],['尖沙咀',20,190],['中環',-30,-880],['灣仔',290,-860],['西九',-390,190]],
+        labels:[
+      { x: -14,   z: 70,    t: '📍 尖沙咀鐘樓 & 天星碼頭', col: '#ffd166' },
+      { x: -172,  z: 72,    t: '🎨 西九 M+ 博物館',        col: '#7dd3fc' },
+      { x: -228,  z: 120,   t: '🏙️ 環球貿易廣場 ICC',      col: '#e2e8f0' },
+      { x: -360,  z: 72,    t: '🏛️ 香港故宮文化博物館',    col: '#fde047' },
+      { x: -480,  z: 270,   t: '🚄 西九龍高鐵總站',        col: '#fb923c' },
+      { x: -132,  z: 270,   t: '🎭 西九戲曲中心',          col: '#f9a8d4' },
+      { x: -42,   z: 272,   t: '🌳 九龍公園 & 清真寺',     col: '#86efac' },
+      { x: 18,    z: 365,   t: '🏮 彌敦道黃金一英里',      col: '#ffd166' },
+      { x: -132,  z: 576,   t: '🍲 佐敦廟街夜市',          col: '#fca5a5' },
+      { x: -132,  z: 741,   t: '⛩️ 油麻地天后廟 & 舊警署', col: '#fcd34d' },
+      { x: -242,  z: 911,   t: '🍊 油麻地百年果欄',        col: '#fdba74' },
+      { x: 258,   z: 270,   t: '🎓 香港理工大學',          col: '#fda4af' },
+      { x: 268,   z: 120,   t: '🏟️ 紅磡香港體育館(紅館)',  col: '#cbd5e1' },
+      { x: 492,   z: 416,   t: '🚢 紅磡黃埔號郵輪商場',    col: '#93c5fd' },
+      { x: 0,     z: -375,  t: '🌊 維多利亞港 VICTORIA HARBOUR', col: '#38bdf8' },
+      { x: 0,     z: -692,  t: '🎡 中環7號碼頭 & 摩天輪',  col: '#ffd166' },
+      { x: -114,  z: -786,  t: '📈 中環 Two IFC 國金二期', col: '#7dd3fc' },
+      { x: 0,     z: -832,  t: '🚋 畢打街 & 德輔道中電車路', col: '#86efac' },
+      { x: 12,    z: -856,  t: '🍸 蘭桂坊 LKF 酒吧區',     col: '#f472b6' },
+      { x: 114,   z: -788,  t: '💎 中銀大廈 & 匯豐總行',   col: '#a7f3d0' },
+      { x: 158,   z: -694,  t: '🕊️ 灣仔香港會議展覽中心',  col: '#e2e8f0' },
+      { x: 368,   z: -832,  t: '🛍️ 銅鑼灣時代廣場/世貿',   col: '#fbcfe8' },
+      { x: -41,   z: -1030, t: '🏛️ 中環大館古蹟 & 荷李活道', col: '#fde047' },
+      { x: 136,   z: -1112, t: '🌿 金鐘香港公園 & 溫室',   col: '#86efac' },
+      { x: 384,   z: -1202, t: '🏇 跑馬地夜馬草地賽道',     col: '#4ade80' },
+      { x: -40,   z: -1344, t: '🏔️ 港島半山般咸道 & 干德道', col: '#93c5fd' }
+        ],
+        teleports:{
+          tst_pier:       { x: -14.0,  z: 65.5,   yaw: 0.0,          name: '尖沙咀海濱與鐘樓' },
+          retail35:       { x: 29.16, z: 235.2, yaw: -1.86, name: '彌敦道霓虹商街' },
+          tst_nathan:     { x:  18.0,  z: 222.0,  yaw: Math.PI,      name: '彌敦道黃金一英里 & 九龍清真寺' },
+
+          west_kowloon:   { x: -168.0, z: 62.5,   yaw: 0.2,          name: '西九龍 M+ 巨幕 & ICC 海濱' },
+          palace_museum:  { x: -360.0, z: 61.8,   yaw: 0.0,          name: '西九香港故宮文化博物館海濱' },
+          temple_street:  { x: -132.5, z: 518.0,  yaw: Math.PI,      name: '佐敦廟街夜市牌樓步行街' },
+          whampoa_ship:   { x:  454.0, z: 416.0,  yaw: -Math.PI*0.5, name: '紅磡黃埔號陸上郵輪商場' },
+          central_pier:   { x:   0.0,  z: -708.0, yaw: Math.PI,      name: '中環 7 號碼頭 & 摩天輪' },
+          central_pedder: { x:   0.0,  z: -770.0, yaw: Math.PI,      name: '中環畢打街摩天峽谷' },
+          central_boc:    { x:  82.0,  z: -766.0, yaw: Math.PI,      name: '金鐘中銀大廈與匯豐總行' },
+          central_ifc:    { x: -104.0, z: -750.0, yaw: 0.0,          name: '中環 IFC 港股交易廳門口' },
+          central_lkf:    { x:  10.0,  z: -852.0, yaw: -Math.PI*0.5, name: '中環蘭桂坊酒吧門口' },
+          central_taikwun:{ x: -41.0,  z: -1005.0, yaw: 0.0,          name: '中環大館古蹟 & 荷李活道' },
+          happy_valley:   { x: 312.0,  z: -1202.0,yaw: -Math.PI*0.5, name: '跑馬地夜馬草地賽道' }
+        },
+        cellSize:48, navigationStep:3, collisionSplit:-380, navigationSplit:-320,
+        water:{mapHalfWidth:680,halfWidth:1050,swimX:570,npcX:540,hullX:565,boatWarp:[-675,42]},
+        surfaceParks:[[-64,-20,220,324],[-505,-455,63,80],[104,168,-1140,-1082],[332,435,-1275,-1128]],
+        mapParks:[[330,-1275,106,150],[104,-1140,64,56],[-64,221,44,102],[-502,64,44,15]],
+        market:[-146,512,27,128],ferry:{length:38,width:22.4,berthOffset:17.2,berthDepth:24.5},
+        metro:[[-33.5,102,'尖沙咀'],[-461,214,'西九龍高鐵轉乘'],[84,378,'佐敦'],[7,843,'旺角'],[-32,-735,'中環'],[216,-735,'灣仔'],[395,-735,'銅鑼灣']], tramStops:[-488,-441,-324,-225,-132,-38,121,234,369,420,488],
+        landmarks:[[-4,61,'尖沙咀 · 天星碼頭'],[0,-703,'中環 · 七號碼頭'],[-41,-1006,'中環 · 大館正門'],[-360,66,'西九 · 香港故宮'],[195,92,'尖東 · 紅隧入口 Q'],[190,-746,'灣仔 · 紅隧入口 Q']],
+        fixedCars:[
+        { kind: 'taxi',    title: '尖沙咀碼頭紅色的士 · CROWN TAXI', plate: 'HK 1997', x: -19.5, z: 87.2,   yaw: -Math.PI*0.5, axis: 'x', dir: 1, laneDir: 1, min: -535, max: 535, spd: 12.6 },
+        { kind: 'taxi',    title: '廣東道的士站 · CROWN TAXI',       plate: 'TA 6618', x: -68.6, z: 106.0,  yaw: 0.0,          axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
+        { kind: 'taxi',    title: '彌敦道的士站 · CROWN TAXI',       plate: 'NT 2026', x:  10.8, z: 106.0,  yaw: 0.0,          axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
+        { kind: 'minibus', title: '彌敦道紅頂小巴 · PUBLIC LIGHT BUS',plate: 'MB 8821', route: '旺角 $8 特快', x: 25.2, z: 114.0, yaw: Math.PI, axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
+        { kind: 'taxi',    title: '廟街夜市的士站 · CROWN TAXI',     plate: 'TP 8812', x: -183.4,z: 520.0,  yaw: 0.0,          axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
+        { kind: 'taxi',    title: '黃埔號郵輪的士站 · CROWN TAXI',   plate: 'WH 1080', x:  451.2,z: 416.0,  yaw: 0.0,          axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
+        { kind: 'taxi',    title: '紅棉路的士站 · CROWN TAXI',       plate: 'HK 0007', x:  88.2, z: -764.0, yaw: Math.PI,      axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
+        { kind: 'van',     title: '畢打街待命客貨車 · HIACE VAN',    plate: 'VN 5200', x:   5.8, z: -764.0, yaw: Math.PI,      axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
+        { kind: 'taxi',    title: '跑馬地夜馬的士站 · CROWN TAXI',   plate: 'HV 8888', x: 317.8, z: -1202.0,yaw: Math.PI,      axis: 'parked', dir: 0, laneDir: 0, spd: 0 }
+      ],
+        // NS columns hold x, width, optional legacy sidewalk half-width. Rows hold world z,
+        // width, contiguous spans, scheduled vehicles per direction and optional tram service.
+        // Diagonals reference column/row indices so junctions, paint and traffic move together.
+        kow:{
+          propsZ:[104,984],stencilRows:5,restoreFar:1050,
+          taxi:[
+      { name: '尖沙咀鐘樓路線站', x: -24.0,   z: 88.8 },
+      { name: '彌敦道翠華茶餐廳口', x: 18.0,  z: 108.0 },
+      { name: '西九龍 M+ 博物館站', x: -168.0, z: 88.8 },
+      { name: '西九香港故宮博物館站', x: -360.0, z: 88.8 },
+      { name: '西九龍高鐵總站口', x: -480.0,  z: 336.0 },
+      { name: '佐敦廟街夜市牌樓口', x: -132.5, z: 496.0 },
+      { name: '油麻地天后廟與舊警署', x: -190.0, z: 826.0 },
+      { name: '紅磡香港體育館站', x: 255.0,   z: 88.8 },
+      { name: '紅磡黃埔號郵輪商場站', x: 445.0, z: 416.0 }
+          ],
+          id:'kow',shore:'tst',offset:0,sign:1,coast:58,width:1320,depth:1040,wall:57.52,
+          landEdge:57.85,waveEdge:57.9,walk:{halfX:595,near:58.65,far:1054},
+          car:{halfX:588,near:58.8,far:1048},mapHalfX:620,mapEnd:1063,
+          pier:{x:-4,gate:48.9,end:20.4,halfX:11,waterEnd:19.8,waterHalfX:11.4,wood:[-15.5,7.5,19.5,58.2],node:62,links:[[4,0],[5,0],[5,1]]},
+          swim:{entry:[57,62.2],clear:56.84,launch:54.35,exit:53.7,land:60.15,eye:56.56,npc:56.6,fall:56.8,npcExit:56.2,npcLand:60.4,hull:55.2},
+          footpath:64,warp:63.5,warpNear:59.5,markerEdge:58.8,save:[60.5,1035],
+          ns:[[-540,12.2],[-420,13.8],[-295,9.4],[-190,14.2],[-75,14.5],[18,18.5],[96,14],[195,13.2],[320,9.2],[445,14.2],[540,11.5]],
+          ew:[
+            [92,18,[[-547,547]],4],[148,12.6,[[-547,547]],2],[204,14.5,[[-547,547]],3],
+            [268,8.6,[[-547,-518],[-440,-156],[-108,-75],[18,226],[288,547]]],
+            [336,16.5,[[-547,547]],3],[416,8.6,[[-547,456]]],[496,14.2,[[-547,547]],2],
+            [576,8.4,[[-547,-190],[-75,547]]],[656,13.8,[[-547,547]],2],
+            [741,8.6,[[-547,-264],[-115,547]]],[826,14,[[-547,547]],2],
+            [911,8.8,[[-547,-270],[-215,547]]],[996,16.8,[[-547,547]],2]
+          ],
+          diagonals:[[4,6,6,4,14.2],[6,4,7,2,13.6],[5,8,7,10,15.2],[7,10,9,12,15.2],
+            [0,4,1,6,13.8],[1,6,2,8,13.8],[8,0,9,2,14],[9,2,10,4,14]],
+          signalRows:[0,1,2,4,6,8,10,12],highlightRows:[0,2,4,6,8,10,12],highlightCols:[5,4,6,3,7,9],
+          trafficCols:[[5,4],[4,3],[6,2],[3,2],[7,2],[9,2]],busStops:[-356,-216,-21.5,46,138,264],
+          trafficX:[-535,535],trafficZ:[98,988],recycleZ:[98,988],laneX:3.6,laneZ:3.4,
+          spawnX:[-515,1040],spawnZ:[112,850],pedZ:[104,986],sidewalk:[98,1018],
+          paintLots:[[1,1],[1,-1],[0,1],[2,-1],[2,1],[4,-1]],
+          clamp:{ew:6.2,ns:6.5,snap:6.5,near:85.8,far:1002},
+          tunnelCol:7,tunnelApproach:95.5,blockEdge:596,
+          lines:[{edges:[0,1],label:'加士居道斜向紅色的士',kind:'taxi'},{edges:[2,3],label:'窩打老道斜向九巴幹線',kind:'bus'}]
+        },
+        isl:{
+          propsZ:[-1428,-756],stencilRows:4,restoreFar:-1536,
+          taxi:[
+      { name: '中環畢打街口', x: 0.0, z: -746.0 },
+      { name: '中環 IFC 國金二期', x: -108.0, z: -746.0 },
+      { name: '金鐘中銀大廈站', x: 108.0, z: -746.0 },
+      { name: '灣仔會展中心站', x: 162.0, z: -746.0 },
+      { name: '銅鑼灣時代廣場口', x: 340.0, z: -746.0 },
+      { name: '上環信德港澳碼頭', x: -230.0, z: -746.0 }
+          ],
+          id:'isl',shore:'central',offset:-420,sign:-1,coast:-700,width:1320,depth:880,wall:-699.55,
+          landEdge:-700.4,waveEdge:-700.5,walk:{halfX:575,near:-700.65,far:-1535},
+          car:{halfX:588,near:-700.8,far:-1535},mapHalfX:620,mapEnd:-1560,
+          pier:{x:0,gate:-690.9,end:-662.4,halfX:11,waterEnd:-662,waterHalfX:11.4,wood:[-11.5,11.5,-700.5,-661.5],node:-704,links:[[5,0],[5,1]]},
+          swim:{entry:[-704.6,-699.4],clear:-698.8,launch:-696.35,exit:-695.7,land:-702.05,eye:-698.47,npc:-698.9,fall:-699.2,npcExit:-698.6,npcLand:-702.6,hull:-697.2},
+          footpath:-706,warp:-706,warpNear:-701.5,markerEdge:-700.5,save:[-1520,-703],
+          ns:[[-510,11.8],[-405,13.8],[-268,11.2],[-190,9.2,5.6],[-82,12],[0,14.4],[82,15.2],[190,13],[312,14.2,6.8],[455,14.5,6.8],[545,11.5,5.9]],
+          ew:[
+            [-746,18,[[-560,560]],3],[-832,14.2,[[-560,560]],3,true],[-916,12.6,[[-560,560]],2],
+            [-990,8.6,[[-560,-72],[-8,560]]],[-1068,12.2,[[-560,560]],2],
+            [-1156,12.4,[[-560,96],[176,326],[442,560]]],[-1248,9,[[-560,326],[442,560]]],
+            [-1344,13.6,[[-560,560]],2],[-1440,12,[[-560,560]]]
+          ],
+          diagonals:[[6,2,5,4,13.6],[5,4,4,6,13.6,13.4],[4,6,3,8,13.2,13.4],
+            [6,2,7,4,13.4],[7,4,8,5,13.4],[3,4,2,3,9.6],[2,3,1,2,9.6]],
+          signalRows:[0,1,2,4,7,8],highlightRows:[0,1,2],highlightCols:[5,6,4,8],
+          trafficCols:[[1,1],[4,1],[5,1],[6,1],[8,1],[9,1]],busStops:[-352,-232,-156,-46,32,156,242,374,496],
+          trafficX:[-520,520],trafficZ:[-1435,-752],recycleZ:[-1435,-750],laneX:3.2,laneZ:3.3,
+          spawnX:[-495,1000],spawnZ:[-765,-1390,65],pedZ:[-1515,-708],sidewalk:[-1462,-754],
+          paintLots:[[0,-1],[1,1],[1,-1],[2,1],[2,-1]],
+          clamp:{ew:6,ns:6.2,snap:5.4,near:-739.4,far:-1446.5},
+          slopeSpecs:[[4,-1058,-1000,2.55],[5,-1146,-1078,3.5],[5,-1238,-1166,3.9],[3,-1334,-1258,3.25],[2,-1430,-1354,3.7],[6,-1334,-1258,4.1]],
+          tunnelCol:7,blockEdge:565,nsExtension:5,cartographicExtension:6,
+          // Map1's compact overlay and raster router used local diagonal Z and constant NS widths.
+          // The world road query, street meshes, vector map and graph all use world space.
+          legacyCompact:{localDiagonals:true,width:12},
+          lines:[{edges:[0,1,2],label:'花園道半山紅色的士',kind:'taxi'},{edges:[3,4],label:'跑馬地快線紅頂小巴',kind:'minibus'}]
+        }
+      };
+      function compile(d){
+        const {offset,sign,coast,pier,ns,ew}=d;
+        const local=z=>z-offset,world=z=>z+offset;
+        const cols=ns.map(([x,w])=>({x,w})),xs=cols.map(c=>c.x);
+        const rows=ew.map(([rz,w,spans])=>({rz,w,spans})),zs=rows.map(r=>r.rz);
+        const localRows=rows.map(r=>({...r,rz:local(r.rz)}));
+        const signalZ=d.signalRows.map(i=>zs[i]);
+        const start=Math.min(zs[0],zs.at(-1)),end=Math.max(zs[0],zs.at(-1));
+        const pad=d.nsExtension||0,mapPad=d.cartographicExtension??pad;
+        const diag=d.diagonals.map(([a,b,c,e,w])=>[xs[a],zs[b],xs[c],zs[e],w]);
+        const localDiag=diag.map(([x,z,u,v,w])=>[x,local(z),u,local(v),w]);
+        const trafficRows=ew.flatMap(([rz,w,spans,countPerDir,hasTram=false])=>countPerDir?[{rz,countPerDir,hasTram}]:[]);
+        const roads={
+          cols,xs,rows,zs,localRows,localZ:zs.map(local),signalZ,signalLocal:signalZ.map(local),
+          navZ:[d.footpath,...zs],vehicleZ:sign>0?signalZ:zs,diag,localDiag,
+          nsHalf:Object.fromEntries(ns.map(([x,w])=>[x,w/2])),ewHalf:Object.fromEntries(ew.map(([z,w])=>[local(z),w/2])),
+          localCurb:ns.map(([x,w,hw=w/2])=>({x,hw})),curbDiagonal:localDiag.map((t,i)=>[...t.slice(0,4),d.diagonals[i][5]??t[4]]),
+          start,end,minZ:start-pad,maxZ:end+pad,centerLocal:local((start+end)/2),length:end-start+2*pad,
+          stripeZ:start-mapPad,stripeLength:end-start+2*mapPad,
+          trafficRows,trafficCols:d.trafficCols.map(([i,countPerDir])=>({rx:xs[i],countPerDir})),
+          paint:d.paintLots.map(([i,s])=>[zs[i],rows[i].w/2,s]),
+          slopes:(d.slopeSpecs||[]).map(([i,a,b,h])=>[xs[i],a,b,ns[i][1]/2,h]),
+          tramZ:trafficRows.find(r=>r.hasTram)?.rz,busZ:zs[0]-sign*d.laneZ,
+          rowAt:new Map(rows.map(r=>[r.rz,r])),width:new Map(ns.map(([x,w])=>[x,w]))
+        };
+        const tunnel={x:xs[d.tunnelCol],z:zs[0]};
+        const landing={...pier,minX:pier.x-pier.halfX,maxX:pier.x+pier.halfX,berth:coast-sign*config.ferry.berthDepth,
+          deck:[pier.x-config.ferry.width/2,Math.min(coast,coast-sign*config.ferry.length),config.ferry.width,config.ferry.length]};
+        return {...d,local,world,roads,pier:landing,tunnel,colliders:[],grid:null,
+          landRect:[-d.mapHalfX,Math.min(coast,d.mapEnd),2*d.mapHalfX,Math.abs(coast-d.mapEnd)],
+          terminal:{shore:d.shore,centerX:pier.x,shoreZ:local(coast),dirSeaZ:-sign}};
+      }
+      const kow=compile(config.kow),isl=compile(config.isl),banks=[kow,isl],marine=[];
+      const bank=island=>island?isl:kow;
+      const at=z=>bank(z<config.collisionSplit);
+      const nav=z=>bank(z<config.navigationSplit);
+      const waterRect=[-config.water.mapHalfWidth,isl.coast,2*config.water.mapHalfWidth,kow.coast-isl.coast];
+      function isLand(x,z){
+        // Map1 extends each straight shore beyond the world limits. Respect the inclusive deck edges.
+        if(z>=kow.landEdge||z<=isl.landEdge)return true;
+        if(z>=kow.pier.waterEnd&&Math.abs(x-kow.pier.x)<=kow.pier.waterHalfX)return true;
+        if(z<=isl.pier.waterEnd&&Math.abs(x-isl.pier.x)<=isl.pier.waterHalfX)return true;
+        for(let i=0;i<marine.length;i++){
+          const b=marine[i];
+          if(x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ)return true;
+        }
+        return false;
+      }
+      const inside=(x,z,b)=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3];
+      function grass(x,z){for(const b of config.surfaceParks)if(inside(x,z,b))return true;return false}
+      const wood=(x,z)=>inside(x,z,kow.pier.wood)||inside(x,z,isl.pier.wood);
+      // Legacy movement recognises broader unbroken strips, including only two axes on the island.
+      function asphalt(x,z){
+        if(z>0){
+          for(const v of kow.roads.zs)if(Math.abs(z-v)<7.5)return true;
+          for(const v of kow.roads.xs)if(Math.abs(x-v)<7.5)return true;
+          return false;
+        }
+        const r=isl.roads;
+        return Math.abs(x-r.xs[5])<7.5||Math.abs(x-r.xs[6])<7.8||Math.abs(z-r.zs[0])<9||Math.abs(z-r.zs[1])<7.5;
+      }
+      function covers(r,a,b){
+        for(const [lo,hi] of r.spans)if(lo<=Math.min(a,b)&&hi>=Math.max(a,b))return true;
+        return false;
+      }
+      function roadSpan(a,b,z){
+        const r=bank(z<=0).roads.rowAt.get(z);
+        return !r||covers(r,a,b); // non-road nodes include the waterfront footpaths
+      }
+      function junction(x,z){
+        const roads=bank(z<=0).roads;
+        for(const r of roads.rows)if(Math.abs(z-r.rz)<=r.w/2){
+          for(const c of roads.cols)if(Math.abs(x-c.x)<=c.w/2&&covers(r,c.x,c.x))return true;
+          return false;
+        }
+        return false;
+      }
+      // Geometric lookup on the actual finite strips, including gaps and diagonal roads.
+      function roadAt(x,z){
+        const r=at(z).roads;
+        for(const row of r.rows)if(Math.abs(z-row.rz)<=row.w/2&&covers(row,x,x))return row;
+        if(z>=r.minZ&&z<=r.maxZ)for(const c of r.cols)if(Math.abs(x-c.x)<=c.w/2)return c;
+        for(const edge of r.diag){
+          const [a,b,u,v,w]=edge,dx=u-a,dz=v-b,l=Math.hypot(dx,dz);
+          const along=((x-a)*dx+(z-b)*dz)/l;
+          if(along>=-w*.275&&along<=l+w*.275&&Math.abs((x-a)*dz-(z-b)*dx)<=w*l/2)return edge;
+        }
+        return null;
+      }
+      function nearest(axis,n){
+        let best=axis[0],dist=Infinity;
+        for(const v of axis){const d=Math.abs(v-n);if(d<dist){dist=d;best=v}}
+        return best;
+      }
+      function clampRoad(p,island){
+        const s=bank(island),q=s.clamp,r=s.roads;
+        const ew=nearest(r.vehicleZ,p.z),ns=nearest(r.xs,p.x),dz=Math.abs(p.z-ew),dx=Math.abs(p.x-ns);
+        const inland=s.sign*(p.z-q.near)>=0;
+        if(dz<=q.ew||(dx<=q.ns&&inland&&s.sign*(p.z-q.far)<=0))return false;
+        if((inland?dx-q.snap:999)<dz-q.ew)p.x=ns+(p.x>=ns?q.snap:-q.snap);
+        else p.z=ew+(p.z>=ew?q.ew:-q.ew);
+        return true;
+      }
+      function walkBounds(p,s,r,npc,drop,paid){
+        const w=s.walk,d=s.sign,t=s.pier;
+        p.x=clamp(p.x,-w.halfX,w.halfX);
+        if(!drop&&d*(p.z-w.near)<0){
+          if(npc||p.x<t.minX||p.x>t.maxX){p.z=w.near;return}
+          p.x=clamp(p.x,t.minX+r,t.maxX-r);
+          if(d*(p.z-t.end)<r)p.z=t.end+d*r;
+          if(!paid&&d*(p.z-t.gate)<0)p.z=t.gate;
+        }else if(d*(p.z-w.far)>0)p.z=w.far;
+      }
+      function driveBounds(p,s){
+        const b=s.car,x=p.x,z=p.z;
+        p.x=clamp(x,-b.halfX,b.halfX);
+        if(s.sign*(z-b.near)<0)p.z=b.near;
+        else if(s.sign*(z-b.far)>0)p.z=b.far;
+        return p.x!==x||p.z!==z;
+      }
+      function clearSwim(x,z,gap){
+        if(Math.abs(x)>config.water.swimX||z>kow.swim.clear-gap||z<isl.swim.clear+gap)return false;
+        for(const b of marine)if(x>b.minX-gap&&x<b.maxX+gap&&z>b.minZ-gap&&z<b.maxZ+gap)return false;
+        return true;
+      }
+      function paintGrid(g,compact){
+        for(const b of [isl,kow])for(const row of b.roads.rows)
+          for(const [a,c] of row.spans)g.fillRect(a,row.rz-row.w/2,c-a,row.w);
+        for(const b of [isl,kow])for(const col of b.roads.cols){
+          const w=(compact&&b.legacyCompact?.width)||col.w;
+          g.fillRect(col.x-w/2,b.roads.stripeZ,w,b.roads.stripeLength);
+        }
+      }
+      function paintDiagonals(g,compact){
+        for(const b of banks){
+          const edges=compact&&b.legacyCompact?.localDiagonals?b.roads.localDiag:b.roads.diag;
+          for(const [x,z,u,v,w] of edges){g.lineWidth=w;g.beginPath();g.moveTo(x,z);g.lineTo(u,v);g.stroke()}
+        }
+      }
+      const markerZ=z=>z>isl.markerEdge&&z<kow.markerEdge?nav(z).warp:z;
+      return {config,kow,isl,banks,marine,bank,at,nav,waterRect,isLand,grass,wood,asphalt,roadSpan,junction,
+        roadAt,nearest,clampRoad,walkBounds,driveBounds,clearSwim,paintGrid,paintDiagonals,markerZ};
+    })();
+    const hkKow=hkMap.kow,hkIsl=hkMap.isl;
+    const hkRibbons=hkMap.banks.map(b=>b.roads.localDiag);
+    const worldColliders=hkKow.colliders,centralColliders=hkIsl.colliders,marineObstacleAABBs=hkMap.marine;
+    window.__kowRoadRows=hkKow.roads.rows;
+    window.__islRoadRows=hkIsl.roads.rows;
+    window.__hkMap2=Object.freeze({version:'v36-map2',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
+      isJunction:hkMap.junction,shoreAt:z=>hkMap.at(z).id,snapshot:()=>structuredClone(hkMap.config)});
+
+
     function enableSharpMipmaps(tex, maxAniso = 16) {
       if (!tex) return tex;
       tex.generateMipmaps = true;
@@ -8143,7 +8446,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
         const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
       }
       function register(x,z,w,d,h,r,levels,rot=0,officeOnly=false){
-        if(z<0)z-=420;
+        if(z<0)z=hkIsl.world(z);
         const rounded=r>0;
         const seed=Math.abs(Math.round(x*31+z*79));
         const R=rounded?r:Math.min(3.38,Math.min(w,d)*.184);
@@ -9323,8 +9626,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
       uv.needsUpdate = true;
       return geo;
     }
-        const centralColliders = [];
-    const marineObstacleAABBs = []; // 海面碼頭、人工半島與防波堤硬體碰撞箱（杜絕船隻穿模！）
+
     const ferrisWheelSpinGroup = new THREE.Group();
     const ferrisGondolaNodes = [];
 
@@ -9638,26 +9940,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
     }
 
     const cityWorld = new THREE.Group();
-    const hkRibbons = [
-      [
-          [-75.0, 496.0,  96.0, 336.0, 14.2],
-          [ 96.0, 336.0, 195.0, 204.0, 13.6],
-          [ 18.0, 656.0, 195.0, 826.0, 15.2],
-          [195.0, 826.0, 445.0, 996.0, 15.2],
-          [-540.0, 336.0, -420.0, 496.0, 13.8],
-          [-420.0, 496.0, -295.0, 656.0, 13.8],
-          [320.0,  92.0, 445.0, 204.0, 14.0],
-          [445.0, 204.0, 540.0, 336.0, 14.0]
-      ],[
-          [82.0, -496.0,   0.0, -648.0, 13.6],
-          [ 0.0, -648.0, -82.0, -828.0, 13.6],
-          [-82.0,-828.0,-190.0,-1020.0, 13.2],
-          [82.0, -496.0, 190.0, -648.0, 13.4],
-          [190.0,-648.0, 312.0, -736.0, 13.4],
-          [-190.0,-648.0,-268.0,-570.0,  9.6],
-          [-268.0,-570.0,-405.0,-496.0,  9.6]
-      ]
-    ];
+
     function hkRibbonConflict(x,z,w,d,shore){
       // SAT: the extended road quad versus the widest podium trim.
       const a=w*.5+1.65,b=d*.5+1.55;
@@ -9671,9 +9954,9 @@ function hkPaintSign(c, title, sub, vertical, flat) {
     function hkLanePath(shore,indices,dir){
       const pts=[];
       for(const idx of indices){
-        const [x,z,u,v]=hkRibbons[shore][idx],offset=shore?-420:0;
-        if(!pts.length)pts.push([x,z+offset]);
-        pts.push([u,v+offset]);
+        const [x,z,u,v]=hkMap.banks[shore].roads.diag[idx];
+        if(!pts.length)pts.push([x,z]);
+        pts.push([u,v]);
       }
       if(dir<0)pts.reverse();
       const tangents=pts.slice(1).map(([x,z],i)=>{
@@ -9726,7 +10009,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
     function hkSignalGap(x,z,axis,dir,front,phase){
       if(hkAxisGo(axis,phase))return Infinity;
       const across=axis==='x',coord=across?x:z;
-      const roads=z< -380?hkNsI:hkNsK;
+      const roads=hkMap.at(z).roads.xs;
       let gap=Infinity;
       // No stop on secondary unsigned streets, or in the middle of a junction.
       if(across){
@@ -9762,7 +10045,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
 
     scene.add(cityWorld);
     const aviationBeacons = [];
-    const worldColliders = [];     // 全局建築與障礙物碰撞箱 { minX, maxX, minZ, maxZ, label }
+
     const interactiveBenches = []; // 海濱可互動觀景長椅陣列 { id, x, y, z, seatZ, standZ, yaw }
     const interactivePortals = []; // 建築正門與碼頭發光互動光圈陣列
     const interiorRooms = Object.create(null); // 室內 3D 場景與專屬碰撞規則庫
@@ -10172,8 +10455,8 @@ function hkPaintSign(c, title, sub, vertical, flat) {
         normalScale: new THREE.Vector2(0.45, 0.45), metalness: 0.16, roughness: 0.58,
         envMapIntensity: 1.25
       });
-      const centralGroundMesh = new THREE.Mesh(new THREE.BoxGeometry(1320, 1.8, 880), centralGroundMat);
-      centralGroundMesh.position.set(0, -0.185, -720.0);
+      const centralGroundMesh = new THREE.Mesh(new THREE.BoxGeometry(hkIsl.width, 1.8, hkIsl.depth), centralGroundMat);
+      centralGroundMesh.position.set(0, -0.185, hkIsl.local(hkIsl.coast+hkIsl.sign*hkIsl.depth/2));
       centralDistrictGroup.add(centralGroundMesh);
       window.__harbourGroundSlabs = window.__harbourGroundSlabs || [];
       centralGroundMesh.material.polygonOffset = true; centralGroundMesh.material.polygonOffsetFactor = 2; centralGroundMesh.material.polygonOffsetUnits = 2;
@@ -10183,10 +10466,10 @@ function hkPaintSign(c, title, sub, vertical, flat) {
       const cSwTex = enableSharpMipmaps(groundPBR.seawallTex.clone(), 16); cSwTex.repeat.set(68, 1);
       // [v54-1 海堤頂高精準收於 0.71m（低於海濱鋪面與碼頭甲板），杜絕深黑玄武岩突出地面或橫切碼頭口！]
       const centralSeawall = new THREE.Mesh(
-        new THREE.BoxGeometry(1320, 2.12, 1.5),
+        new THREE.BoxGeometry(hkIsl.width, 2.12, 1.5),
         new THREE.MeshStandardMaterial({ map: cSwTex, roughness: 0.64, metalness: 0.18 })
       );
-      centralSeawall.position.set(0, -0.35, -279.55);
+      centralSeawall.position.set(0, -0.35, hkIsl.local(hkIsl.wall));
       centralDistrictGroup.add(centralSeawall);
       window.__harbourGroundSlabs.push(centralSeawall);
 
@@ -12041,8 +12324,8 @@ function hkPaintSign(c, title, sub, vertical, flat) {
         const islandPodiums = [];
         const islandCrowns  = [];
         const islandTrims   = [];
-        const islNsRoads = [-510.0, -405.0, -268.0, -190.0, -82.0, 0.0, 82.0, 190.0, 312.0, 455.0, 545.0];
-        const islBlockEdges = [-565.0, ...islNsRoads, 565.0];
+        const islNsRoads = hkIsl.roads.xs;
+        const islBlockEdges = [-hkIsl.blockEdge, ...islNsRoads, hkIsl.blockEdge];
 
         const occupiedIsland = [
           // [v67-0 Zone 4 預留中環半山元創方PMQ・蘇豪扶梯廊・花園道纜車匯・灣仔修頓・合和南峰・跑馬地馬會廣場＆藍塘道・西營盤高街 10 座極致重工圓弧裙樓複合體用地！]
@@ -12451,8 +12734,8 @@ function hkPaintSign(c, title, sub, vertical, flat) {
       groundPBR.paverDiff.repeat.set(210, 165);
       groundPBR.paverRough.repeat.set(210, 165);
       groundPBR.paverNorm.repeat.set(210, 165);
-      const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(1320, 1.8, 1040), deckMat);
-      deckMesh.position.set(0, -0.185, 578.0);
+      const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(hkKow.width, 1.8, hkKow.depth), deckMat);
+      deckMesh.position.set(0, -0.185, hkKow.local(hkKow.coast+hkKow.sign*hkKow.depth/2));
       promenadeGroup.add(deckMesh);
       deckMesh.material.polygonOffset = true; deckMesh.material.polygonOffsetFactor = 2; deckMesh.material.polygonOffsetUnits = 2;
       window.__harbourGroundSlabs.push(deckMesh);
@@ -12698,21 +12981,17 @@ function hkPaintSign(c, title, sub, vertical, flat) {
         new THREE.MeshStandardMaterial({ map: salisTex, roughnessMap: salisRough, normalMap: salisNorm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.52, metalness: 0.24, envMapIntensity: 1.75 }),
         58.0, 0.14, 0.55
       );
-      const salisburyRoad = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 1094.0, 2, 92), salisMat);
+      const mainRoad=hkKow.roads.rows[0], [mainLeft,mainRight]=mainRoad.spans[0];
+      const salisburyRoad = new THREE.Mesh(new THREE.PlaneGeometry(mainRoad.w, mainRight-mainLeft, 2, 92), salisMat);
       salisburyRoad.rotation.x = -Math.PI * 0.5;
       salisburyRoad.rotation.z = Math.PI * 0.5;
       salisMat.polygonOffset = true; salisMat.polygonOffsetFactor = -1; salisMat.polygonOffsetUnits = -1;
       salisburyRoad.userData.roadLayer = 'ew';
-      salisburyRoad.position.set(0.0, GROUND_Y + 0.020, 92.0);
+      salisburyRoad.position.set((mainLeft+mainRight)/2, GROUND_Y + 0.020, mainRoad.rz);
       promenadeGroup.add(salisburyRoad);
 
       // 九龍 11 條南北向幹道（三級不等寬配置：彌敦道 18.5m 主動脈 / 廣東道・漆咸道・西九道・紅磡道 14.0m / 橫街 9.2m！）
-      const kNsSpecList = [
-        { x: -540.0, w: 12.2 }, { x: -420.0, w: 13.8 }, { x: -295.0, w: 9.4 },
-        { x: -190.0, w: 14.2 }, { x:  -75.0, w: 14.5 }, { x:  18.0, w: 18.5 },
-        { x:   96.0, w: 14.0 }, { x:  195.0, w: 13.2 }, { x: 320.0, w: 9.2 },
-        { x:  445.0, w: 14.2 }, { x:  540.0, w: 11.5 }
-      ];
+      const kNsSpecList = hkKow.roads.cols;
       const kTexN = enableSharpMipmaps(streetAssets.roadTex.clone(), 16); kTexN.repeat.set(1, 56);
       const kRoughN = enableSharpMipmaps(streetAssets.roadRoughTex.clone(), 16); kRoughN.repeat.set(1, 56);
       const kNormN = enableSharpMipmaps(streetAssets.roadNormTex.clone(), 16); kNormN.repeat.set(1, 56);
@@ -12721,11 +13000,11 @@ function hkPaintSign(c, title, sub, vertical, flat) {
         58.0, 0.14, 0.55
       );
       kNsSpecList.forEach(({ x: kx, w: kw }) => {
-        const kRd = new THREE.Mesh(new THREE.PlaneGeometry(kw, 904.0, 2, 76), kNsMat);
+        const kRd = new THREE.Mesh(new THREE.PlaneGeometry(kw, hkKow.roads.length, 2, 76), kNsMat);
         kRd.rotation.x = -Math.PI * 0.5;
         kNsMat.polygonOffset = true; kNsMat.polygonOffsetFactor = -2; kNsMat.polygonOffsetUnits = -2;
         kRd.userData.roadLayer = 'ns';
-        kRd.position.set(kx, GROUND_Y + 0.038, 544.0);
+        kRd.position.set(kx, GROUND_Y + 0.038, hkKow.roads.centerLocal);
         promenadeGroup.add(kRd);
       });
 
@@ -12781,10 +13060,10 @@ function hkPaintSign(c, title, sub, vertical, flat) {
 
       // 2) 尖沙咀海濱防波堤、高清花崗岩雙層壓頂石與星光大道鑄鐵欄杆 (海堤頂面嚴格低於 0.71m，零黑帶外露！)
       const seawallFace = new THREE.Mesh(
-        new THREE.BoxGeometry(1320, 2.12, 1.35),
+        new THREE.BoxGeometry(hkKow.width, 2.12, 1.35),
         new THREE.MeshStandardMaterial({ map: groundPBR.seawallTex, roughness: 0.65, metalness: 0.16 })
       );
-      seawallFace.position.set(0, -0.35, 57.52);
+      seawallFace.position.set(0, -0.35, hkKow.local(hkKow.wall));
       promenadeGroup.add(seawallFace);
       window.__harbourGroundSlabs.push(seawallFace);
 
@@ -13733,9 +14012,9 @@ function hkPaintSign(c, title, sub, vertical, flat) {
           const kowPodiums = [];
           const kowCrowns  = [];
           const kowTrims   = [];
-          const kowNsRoads = [-540.0, -420.0, -295.0, -190.0, -75.0, 18.0, 96.0, 195.0, 320.0, 445.0, 540.0];
-          const kowNsHalfW = { '-540': 6.1, '-420': 6.9, '-295': 4.7, '-190': 7.1, '-75': 7.25, '18': 9.25, '96': 7.0, '195': 6.6, '320': 4.6, '445': 7.1, '540': 5.75 };
-          const kowBlockEdges = [-596.0, ...kowNsRoads, 596.0];
+          const kowNsRoads=hkKow.roads.xs;
+          const kowNsHalfW=hkKow.roads.nsHalf;
+          const kowBlockEdges = [-hkKow.blockEdge, ...kowNsRoads, hkKow.blockEdge];
           let kSeed = 39481;
           const kRand = () => { kSeed = (kSeed * 1664525 + 1013904223) >>> 0; return kSeed / 4294967296; };
 
@@ -13853,7 +14132,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
           });
 
           // 沿 4 條斜向／弧線幹道兩側放置旋轉對齊斜街路緣的商廈（精確旋轉包圍盒檢測，100% 貼合斜街楔形空地、零壓路！）
-          const kAllEwCheck = [92, 148, 204, 268, 336, 416, 496, 576, 656, 741, 826, 911, 996];
+          const kAllEwCheck=hkKow.roads.zs;
           kowDiagSegments.forEach(([x1, z1, x2, z2, rw], sIdx) => {
             const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
             const ang = Math.atan2(dx, dz);
@@ -14175,20 +14454,7 @@ uniform float uTime;`)
           }
         });
 
-        const kEwExtra = [
-          { rz: 148.0, w: 12.6, spans: [[-547, 547]] },
-          { rz: 204.0, w: 14.5, spans: [[-547, 547]] },
-          { rz: 268.0, w: 8.6,  spans: [[-547, -518], [-440, -156], [-108, -75], [18, 226], [288, 547]] },
-          { rz: 336.0, w: 16.5, spans: [[-547, 547]] },
-          { rz: 416.0, w: 8.6,  spans: [[-547, 456]] },
-          { rz: 496.0, w: 14.2, spans: [[-547, 547]] },
-          { rz: 576.0, w: 8.4,  spans: [[-547, -190], [-75, 547]] },
-          { rz: 656.0, w: 13.8, spans: [[-547, 547]] },
-          { rz: 741.0, w: 8.6,  spans: [[-547, -264], [-115, 547]] },
-          { rz: 826.0, w: 14.0, spans: [[-547, 547]] },
-          { rz: 911.0, w: 8.8,  spans: [[-547, -270], [-215, 547]] },
-          { rz: 996.0, w: 16.8, spans: [[-547, 547]] }
-        ];
+        const kEwExtra=hkKow.roads.rows.slice(1);
         const kEwSharedMat = salisMat;
         kEwExtra.forEach(({ rz: ewZ, w: ewW, spans }) => {
           spans.forEach(([x0, x1]) => {
@@ -14214,9 +14480,7 @@ uniform float uTime;`)
           const juncGeo = new THREE.PlaneGeometry(15.2, 14.4); juncGeo.rotateX(-Math.PI * 0.5);
           const zBarGeo = new THREE.PlaneGeometry(0.55, 2.6); zBarGeo.rotateX(-Math.PI * 0.5); zBarGeo.rotateY(Math.PI * 0.5);
 
-          const kAllNs = [-540.0, -420.0, -295.0, -190.0, -75.0, 18.0, 96.0, 195.0, 320.0, 445.0, 540.0];
-          const kAllEw = [92,...kEwExtra.map(r=>r.rz)];
-          window.__kowRoadRows=[{rz:92,w:18,spans:[[-547,547]]},...kEwExtra];
+          const kAllNs=hkKow.roads.xs, kAllEw=hkKow.roads.zs;
           const jInst = new THREE.InstancedMesh(juncGeo, juncAsphaltMat, kAllNs.length * kAllEw.length);
           const zInst = new THREE.InstancedMesh(zBarGeo, zebraStripeMat, kAllNs.length * kAllEw.length * 18);
           const dm = new THREE.Object3D();
@@ -14225,7 +14489,7 @@ uniform float uTime;`)
             kAllEw.forEach((jz) => {
               juncAsphaltMat.polygonOffset = true; juncAsphaltMat.polygonOffsetFactor = -4; juncAsphaltMat.polygonOffsetUnits = -4;
               zebraStripeMat.polygonOffset = true; zebraStripeMat.polygonOffsetFactor = -6; zebraStripeMat.polygonOffsetUnits = -6;
-              const row=window.__kowRoadRows.find(r=>r.rz===jz);
+              const row=hkKow.roads.rowAt.get(jz);
               if(!row.spans.some(([a,b])=>jx>=a&&jx<=b))return;
               const width=hkKowWidth(jx);
               dm.scale.set((width+.12)/15.2,1,(row.w+.12)/14.4);
@@ -14247,7 +14511,7 @@ uniform float uTime;`)
 
           // 沿彌敦道 (z=140..980，路緣 x=7.9/28.1) 與廣東道 (x=-83.2/-66.8) 批量配置現代 LED 路燈，100% 退縮在車道外！
           const lampPositions = [];
-          const kAllEwFull = [92.0, 148.0, 204.0, 268.0, 336.0, 416.0, 496.0, 576.0, 656.0, 741.0, 826.0, 911.0, 996.0];
+          const kAllEwFull=hkKow.roads.zs;
           for (let sz = 140; sz <= 980; sz += 36.0) {
             if (kAllEwFull.some((ez) => Math.abs(sz - ez) < 12.0)) continue;
             lampPositions.push([7.9, sz, 1], [28.1, sz, -1], [-83.2, sz, 1], [-66.8, sz, -1]);
@@ -14341,7 +14605,7 @@ uniform float uTime;`)
         // 1) 尖沙咀天星碼頭觀景天台爬梯 (出生點旁 12m，開局即可測試爬梯與高空跳下重落地！)
         createClimbableSteelLadder(promenadeGroup, -9.6, 56.4, GROUND_Y, GROUND_Y + 5.58, 0.0, 0.0, '尖沙咀碼頭天台爬梯');
         // 3) 中環 7 號碼頭觀景天台爬梯 (注意 centralDistrictGroup 會平移 HARBOUR_SHIFT_Z = -420)
-        createClimbableSteelLadder(centralDistrictGroup, 5.6, -281.6, GROUND_Y, GROUND_Y + 5.58, Math.PI, -420.0, '中環碼頭天台爬梯');
+        createClimbableSteelLadder(centralDistrictGroup, 5.6, -281.6, GROUND_Y, GROUND_Y + 5.58, Math.PI, hkIsl.offset, '中環碼頭天台爬梯');
 
         // 4) 在尖沙咀鐘樓海濱廣場旁配置一組真實香港路政署低矮/中等高度防撞路障與石台（開局往前幾步即可實測低矮單手跨欄 Speed-Vault 與中等高度雙手攀爬翻越 Mantle！）
         {
@@ -14500,7 +14764,7 @@ uniform float uTime;`)
       function buildStarFerryPassengerTerminal(parentGroup, opts) {
         const { shore, centerX, shoreZ, dirSeaZ } = opts;
         const termG = new THREE.Group();
-        const pierLen = 38.0, pierW = 22.4;
+        const pierLen = hkMap.config.ferry.length, pierW = hkMap.config.ferry.width;
         const midZ = shoreZ + dirSeaZ * (pierLen * 0.5);
         termG.position.set(centerX, 0, midZ);
 
@@ -14716,8 +14980,8 @@ uniform float uTime;`)
         parentGroup.add(termG);
       }
 
-      buildStarFerryPassengerTerminal(promenadeGroup, { shore: 'tst', centerX: -4.0, shoreZ: 58.0, dirSeaZ: -1 });
-      buildStarFerryPassengerTerminal(centralDistrictGroup, { shore: 'central', centerX: 0.0, shoreZ: -280.0, dirSeaZ: 1 });
+      buildStarFerryPassengerTerminal(promenadeGroup,hkKow.terminal);
+      buildStarFerryPassengerTerminal(centralDistrictGroup,hkIsl.terminal);
       {
         // [v37 港島 840m 縱深三級不等寬道路網（9 條東西向大道 + 11 條南北向街道 + 3 條半山/跑馬地斜向林蔭大道！）]
         const cEwTex = enableSharpMipmaps(streetAssets.roadTex.clone(), 16); cEwTex.repeat.set(1, 72);
@@ -14727,17 +14991,7 @@ uniform float uTime;`)
           new THREE.MeshStandardMaterial({ map: cEwTex, roughnessMap: cEwRough, normalMap: cEwNorm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.52, metalness: 0.24, envMapIntensity: 1.75 }),
           58.0, 0.14, 0.55
         );
-        const islEwSpecs = [
-          { rz: -326.0,  w: 18.0, spans: [[-560, 560]] },
-          { rz: -412.0,  w: 14.2, spans: [[-560, 560]] },
-          { rz: -496.0,  w: 12.6, spans: [[-560, 560]] },
-          { rz: -570.0,  w: 8.6,  spans: [[-560, -72], [-8, 560]] },
-          { rz: -648.0,  w: 12.2, spans: [[-560, 560]] },
-          { rz: -736.0,  w: 12.4, spans: [[-560, 96], [176, 326], [442, 560]] },
-          { rz: -828.0,  w: 9.0,  spans: [[-560, 326], [442, 560]] },
-          { rz: -924.0,  w: 13.6, spans: [[-560, 560]] },
-          { rz: -1020.0, w: 12.0, spans: [[-560, 560]] }
-        ];
+        const islEwSpecs=hkIsl.roads.localRows;
         islEwSpecs.forEach(({ rz, w, spans }) => {
           spans.forEach(([x0, x1]) => {
             const len = x1 - x0;
@@ -14752,13 +15006,7 @@ uniform float uTime;`)
           });
         });
 
-        const islNsSpecs = [
-          { x: -510.0, w: 11.8 }, { x: -405.0, w: 13.8 }, { x: -268.0, w: 11.2 },
-          { x: -190.0, w: 9.2 },  { x:  -82.0, w: 12.0 }, { x:    0.0, w: 14.4 },
-          { x:   82.0, w: 15.2 }, { x:  190.0, w: 13.0 }, { x:  312.0, w: 14.2 },
-          { x:  455.0, w: 14.5 }, { x:  545.0, w: 11.5 }
-        ];
-        const islNsList = islNsSpecs.map((s) => s.x);
+        const islNsSpecs=hkIsl.roads.cols, islNsList=hkIsl.roads.xs;
         const cNsTex = enableSharpMipmaps(streetAssets.roadTex.clone(), 16); cNsTex.repeat.set(1, 38);
         const cNsRough = enableSharpMipmaps(streetAssets.roadRoughTex.clone(), 16); cNsRough.repeat.set(1, 38);
         const cNsNorm = enableSharpMipmaps(streetAssets.roadNormTex.clone(), 16); cNsNorm.repeat.set(1, 38);
@@ -14767,11 +15015,11 @@ uniform float uTime;`)
           58.0, 0.14, 0.55
         );
         islNsSpecs.forEach(({ x: rx, w: rw }) => {
-          const rd = new THREE.Mesh(new THREE.PlaneGeometry(rw, 704.0, 2, 60), cNsMat);
+          const rd = new THREE.Mesh(new THREE.PlaneGeometry(rw, hkIsl.roads.length, 2, 60), cNsMat);
           rd.rotation.x = -Math.PI * 0.5;
           cNsMat.polygonOffset = true; cNsMat.polygonOffsetFactor = -2; cNsMat.polygonOffsetUnits = -2;
           rd.userData.roadLayer = 'ns';
-          rd.position.set(rx, GROUND_Y + 0.038, -673.0);
+          rd.position.set(rx, GROUND_Y + 0.038, hkIsl.roads.centerLocal);
           centralDistrictGroup.add(rd);
         });
 
@@ -14784,8 +15032,7 @@ uniform float uTime;`)
           const cZebraMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.34, metalness: 0.06 });
           const cJuncGeo = new THREE.PlaneGeometry(13.0, 14.0); cJuncGeo.rotateX(-Math.PI * 0.5);
           const cZBarGeo = new THREE.PlaneGeometry(0.52, 2.4); cZBarGeo.rotateX(-Math.PI * 0.5); cZBarGeo.rotateY(Math.PI * 0.5);
-          const islEwList = islEwSpecs.map(r=>r.rz);
-          window.__islRoadRows=islEwSpecs.map(r=>({...r,rz:r.rz-420}));
+          const islEwList=hkIsl.roads.localZ;
           const jInst = new THREE.InstancedMesh(cJuncGeo, cJuncMat, islNsList.length * islEwList.length);
           const zInst = new THREE.InstancedMesh(cZBarGeo, cZebraMat, islNsList.length * islEwList.length * 18);
           const dm = new THREE.Object3D();
@@ -14817,14 +15064,11 @@ uniform float uTime;`)
         // 3. 香港郵政經典墨綠色英式圓柱郵筒 (HK Post Green Pillar Postboxes + 紅金皇冠銘牌帶)
         // 4. 香港紅色街頭消防栓 (Red Fire Hydrants)、九巴/城巴紅圓牌巴士站柱 (Bus Stop Poles) 與路口白鐵行人防撞欄杆！
         {
-          const kAllNs = [-540.0, -420.0, -295.0, -190.0, -75.0, 18.0, 96.0, 195.0, 320.0, 445.0, 540.0];
-          const kAllEw = [92.0, 148.0, 204.0, 336.0, 496.0, 656.0, 826.0, 996.0];
-          const cAllNs = [-510.0, -405.0, -268.0, -190.0, -82.0, 0.0, 82.0, 190.0, 312.0, 455.0, 545.0];
-          const cAllEwLocal = [-326.0, -412.0, -496.0, -648.0, -924.0, -1020.0]; // 注意：centralDistrictGroup 後方會整體平移 HARBOUR_SHIFT_Z = -420
+          const kAllNs=hkKow.roads.xs, kAllEw=hkKow.roads.signalZ;
+          const cAllNs=hkIsl.roads.xs, cAllEwLocal=hkIsl.roads.signalLocal;
 
           // A) 紅綠燈號誌柱（依每條幹道實際半寬動態退縮至人行道轉角，100% 零壓路！）
-          const kNsHalfMap = { '-540': 6.1, '-420': 6.9, '-295': 4.7, '-190': 7.1, '-75': 7.25, '18': 9.25, '96': 7.0, '195': 6.6, '320': 4.6, '445': 7.1, '540': 5.75 };
-          const kEwHalfMap = { '92': 9.0, '148': 6.3, '204': 7.25, '336': 8.25, '496': 7.1, '656': 6.9, '826': 7.0, '996': 8.4 };
+          const kNsHalfMap=hkKow.roads.nsHalf,kEwHalfMap=hkKow.roads.ewHalf;
           const tlKowSpots = [];
           kAllNs.forEach((kx) => {
             const xOff = (kNsHalfMap[String(Math.round(kx))] || 7.2) + 0.85;
@@ -14837,8 +15081,7 @@ uniform float uTime;`)
               hkSignals.x.add(kx);hkSignals.z.add(kz-0);
             });
           });
-          const cNsHalfMap = { '-510': 5.9, '-405': 6.9, '-268': 5.6, '-190': 4.6, '-82': 6.0, '0': 7.2, '82': 7.6, '190': 6.5, '312': 7.1, '455': 7.25, '545': 5.75 };
-          const cEwHalfMap = { '-326': 9.0, '-412': 7.1, '-496': 6.3, '-648': 6.1, '-924': 6.8, '-1020': 6.0 };
+          const cNsHalfMap=hkIsl.roads.nsHalf,cEwHalfMap=hkIsl.roads.ewHalf;
           const tlIslSpots = [];
           cAllNs.forEach((cx) => {
             const xOff = (cNsHalfMap[String(Math.round(cx))] || 6.8) + 0.85;
@@ -14848,7 +15091,7 @@ uniform float uTime;`)
                 tlIslSpots.push({x:cx-s*xOff,z:cz+s*zOff,ewDir:false,s},
                   {x:cx+s*xOff,z:cz+s*zOff,ewDir:true,s});
               }
-              hkSignals.x.add(cx);hkSignals.z.add(cz-420);
+              hkSignals.x.add(cx);hkSignals.z.add(hkIsl.world(cz));
             });
           });
 
@@ -14934,13 +15177,8 @@ uniform float uTime;`)
 
           function populateShoreStreetFurniture(nsRoads, ewRoads, parentGrp, isIsland) {
             const bins = [], posts = [], hyds = [], rails = [], busStops = [], shelters = [], kiosks = [], utilBoxes = [], stSigns = [];
-            const allEwCheck = isIsland
-              ? [-326, -412, -496, -570, -648, -736, -828, -924, -1020]
-              : [92, 148, 204, 268, 336, 416, 496, 576, 656, 741, 826, 911, 996];
-            const diagCheck = isIsland
-              ? [[82,-496,0,-648,13.6],[0,-648,-82,-828,13.6],[-82,-828,-190,-1020,13.2],[82,-496,190,-648,13.4],[190,-648,312,-736,13.4],[-190,-648,-268,-570,9.6],[-268,-570,-405,-496,9.6]]
-              : [[-75,496,96,336,14.2],[96,336,195,204,13.6],[18,656,195,826,15.2],[195,826,445,996,15.2],[-540,336,-420,496,13.8],[-420,496,-295,656,13.8],[320,92,445,204,14.0],[445,204,540,336,14.0]];
-            const nsHalfLookup = isIsland ? cNsHalfMap : kNsHalfMap;
+            const layout=hkMap.bank(isIsland);
+            const {localZ:allEwCheck,localDiag:diagCheck,nsHalf:nsHalfLookup}=layout.roads;
             const ewClear = 10.6;
             const isNearAnyDiag = (px, pz) => {
               for (let k = 0; k < diagCheck.length; k++) {
@@ -14973,8 +15211,7 @@ uniform float uTime;`)
             // 1) 沿所有南北向主幹道兩側人行道每 18m 密集佈置豐富香港街道設施（自動根據每條馬路真實半寬外推！）
             nsRoads.forEach((rx, rIdx) => {
               const sideOff = (nsHalfLookup[String(Math.round(rx))] || 7.2) + 0.85;
-              const zStart = isIsland ? -1008 : 104;
-              const zEnd   = isIsland ? -336  : 984;
+              const zStart=layout.local(layout.propsZ[0]),zEnd=layout.local(layout.propsZ[1]);
               for (let sz = zStart; sz <= zEnd; sz += 18.0) {
                 if (isSafeCurbSide(rx - sideOff, sz)) bins.push([rx - sideOff, sz]);
                 if (isSafeCurbSide(rx + sideOff, sz + 9.0)) bins.push([rx + sideOff, sz + 9.0]);
@@ -15002,7 +15239,7 @@ uniform float uTime;`)
 
             // 2) 沿所有東西向大道兩側人行道同樣鋪滿垃圾桶、郵筒、電訊箱、有蓋巴士候車亭與綠鐵皮報紙檔！
             ewRoads.forEach((rz, eIdx) => {
-              const zOff = (rz === 92 || rz === -326) ? 9.7 : 8.2;
+              const zOff = (rz===allEwCheck[0]) ? 9.7 : 8.2;
               for (let sx = -515; sx <= 515; sx += 20.0) {
                 if (isSafeCurbSide(sx, rz - zOff)) bins.push([sx, rz - zOff]);
                 if (isSafeCurbSide(sx + 10.0, rz + zOff)) bins.push([sx + 10.0, rz + zOff]);
@@ -15025,12 +15262,12 @@ uniform float uTime;`)
             // 3) 海濱長廊垃圾桶 + 全區十字路口轉角路政署白鐵防撞護欄與港式 T 型雙語街名牌！
             for (let hx = -480; hx <= 480; hx += 34.0) {
               if (Math.abs(hx) < 22) continue;
-              bins.push([hx, isIsland ? -283.5 : 61.5]);
+              bins.push([hx, layout.local(layout.coast)+layout.sign*3.5]);
             }
             nsRoads.forEach((rx) => {
               const rOffZ = (nsHalfLookup[String(Math.round(rx))] || 7.2) + 0.65;
               ewRoads.forEach((rz) => {
-                const rOffX = ((rz === 92 || rz === -326) ? 9.6 : 8.0) + 2.4;
+                const rOffX = ((rz===allEwCheck[0]) ? 9.6 : 8.0) + 2.4;
                 if (isNearAnyDiag(rx, rz)) return;
                 rails.push(
                   { x: rx - rOffX, z: rz - rOffZ, ry: 0 },
@@ -15267,8 +15504,8 @@ uniform float uTime;`)
               const curbBoxes = [];
               const walkBoxes = [];
               const bollardPts = [];
-              const zMinLim = (parentGrp === centralDistrictGroup) ? -1042.0 : 98.0;
-              const zMaxLim = (parentGrp === centralDistrictGroup) ? -334.0 : 1018.0;
+              const bank=hkMap.bank(parentGrp===centralDistrictGroup);
+              const [zMinLim,zMaxLim]=bank.sidewalk.map(bank.local);
               const sortedCuts = [...ewCutList].filter((z) => z >= zMinLim - 15 && z <= zMaxLim + 15).sort((a, b) => a - b);
 
               const nearDiagSeg = (px, pz, pad = 11.0) => {
@@ -15357,18 +15594,10 @@ uniform float uTime;`)
               }
             }
 
-            buildRaisedSidewalkSegmentsForShore(
-              [{ x: -540, hw: 6.1 }, { x: -420, hw: 6.9 }, { x: -295, hw: 4.7 }, { x: -190, hw: 7.1 }, { x: -75, hw: 7.25 }, { x: 18, hw: 9.25 }, { x: 96, hw: 7.0 }, { x: 195, hw: 6.6 }, { x: 320, hw: 4.6 }, { x: 445, hw: 7.1 }, { x: 540, hw: 5.75 }],
-              [92, 148, 204, 268, 336, 416, 496, 576, 656, 741, 826, 911, 996],
-              [[-75,496,96,336,14.2],[96,336,195,204,13.6],[18,656,195,826,15.2],[195,826,445,996,15.2],[-540,336,-420,496,13.8],[-420,496,-295,656,13.8],[320,92,445,204,14.0],[445,204,540,336,14.0]],
-              promenadeGroup
-            );
-            buildRaisedSidewalkSegmentsForShore(
-              [{ x: -510, hw: 5.9 }, { x: -405, hw: 6.9 }, { x: -268, hw: 5.6 }, { x: -190, hw: 5.6 }, { x: -82, hw: 6.0 }, { x: 0, hw: 7.2 }, { x: 82, hw: 7.6 }, { x: 190, hw: 6.5 }, { x: 312, hw: 6.8 }, { x: 455, hw: 6.8 }, { x: 545, hw: 5.9 }],
-              [-326, -412, -496, -570, -648, -736, -828, -924, -1020],
-              [[82,-496,0,-648,13.6],[0,-648,-82,-828,13.4],[-82,-828,-190,-1020,13.4],[82,-496,190,-648,13.4],[190,-648,312,-736,13.4],[-190,-648,-268,-570,9.6],[-268,-570,-405,-496,9.6]],
-              centralDistrictGroup
-            );
+            for(const b of hkMap.banks){
+              const r=b.roads;
+              buildRaisedSidewalkSegmentsForShore(r.localCurb,r.localZ,r.curbDiagonal,b===hkKow?promenadeGroup:centralDistrictGroup);
+            }
 
             // (C) 為全港紅綠燈號誌桿掛上正宗香港「黃色電子行人過路發聲按掣盒 (HK Yellow Audible Push-Button Box)」！
             {
@@ -15451,8 +15680,9 @@ uniform float uTime;`)
                   parentGrp.add(im);
                 });
               };
-              placeStencils([-190, -75, 18, 96, 195], [92, 148, 204, 336, 496], promenadeGroup);
-              placeStencils([-190, -82, 0, 82, 190], [-326, -412, -496, -648], centralDistrictGroup);
+              for(const b of hkMap.banks){
+                placeStencils(b.roads.xs.slice(3,8),b.roads.signalLocal.slice(0,b.stencilRows),b===hkKow?promenadeGroup:centralDistrictGroup);
+              }
             }
 
             // (E) 頭頂空間立體框景：九龍與港島主幹道「重鋼桁架交通指示龍門架 (Overhead Truss Road Gantries)」+「現代黑鋼有蓋空中連廊天橋」+「街邊港式熱氣點心／咖哩魚蛋木攤車」(對標影片 00:08, 00:20, 00:40, 01:16！)
@@ -18306,7 +18536,7 @@ uniform float uTime;`)
       cityWorld.add(new THREE.Points(shoreGeo, shoreMat));
 
       // === v14 將港島北岸整體向北推移 420m（海岸線 z = -700，與尖沙咀 z = +58 構成真實開闊 758m 維多利亞港！） ===
-      const HARBOUR_SHIFT_Z = -420.0;
+      const HARBOUR_SHIFT_Z = hkIsl.offset;
       centralDistrictGroup.position.z += HARBOUR_SHIFT_Z;
       for (let i = 0; i < centralColliders.length; i++) {
         centralColliders[i].minZ += HARBOUR_SHIFT_Z;
@@ -18400,7 +18630,7 @@ uniform float uTime;`)
         light.globalCompositeOperation='lighter';light.fillStyle=a;light.fillRect(u-rad,v-rad,rad*2,rad*2);
       }
       function install(cx,cz,w,d,h,corner){
-        const seed=Math.abs(Math.round(cx*13+cz*5)),z=cz+(cz<0?-420:0);
+        const seed=Math.abs(Math.round(cx*13+cz*5)),z=cz+(cz<0?hkIsl.offset:0);
         const main=Math.abs(cx-18)<40&&cz>120;
         if(!corner&&!main&&seed%3!==0)return;
         const side=main?(cx<18?1:-1):(seed%2?1:-1);
@@ -18781,7 +19011,7 @@ uniform float uTime;`)
         const x0 = clamp((v - e0) / (e1 - e0), 0.0, 1.0);
         return x0 * x0 * (3.0 - 2.0 * x0);
       };
-      const damp = glslSmooth(58.5, 52.0, z) * glslSmooth(-700.5, -690.0, z);
+      const damp = glslSmooth(hkKow.coast+.5, hkKow.coast-6, z) * glslSmooth(hkIsl.waveEdge, hkIsl.coast+10, z);
 
       for (let i = 0; i < GERSTNER_WAVES.length; i++) {
         const wx = GERSTNER_WAVES[i][0];
@@ -18875,7 +19105,7 @@ uniform float uTime;`)
     function swell38(x,z,t){
       let y=0;
       for(const m of swellModes38)y+=Math.sin(x*m[0]+z*m[1]-m[2]*t)*m[3];
-      const b=THREE.MathUtils.smoothstep(Math.min(57.9-z,z+700.5),0,4.6);
+      const b=THREE.MathUtils.smoothstep(Math.min(hkKow.waveEdge-z,z-hkIsl.waveEdge),0,4.6);
       return y*(.42+.58*b);
     }
     // Slopes from a periodic wind spectrum. Mips filter subpixel ripples before reflection.
@@ -18948,11 +19178,11 @@ uniform float uTime;`)
           vec4 wp=vec4(position,1.);
           vec2 q=clamp(vec2(position.x/1050.,(position.z+321.3)/379.2),-1.,1.);
           vec2 center=clamp(cameraPosition.xz,vec2(-720.,-695.),vec2(720.,52.));
-          vec2 span=mix(center-vec2(-1050.,-700.5),vec2(1050.,57.9)-center,step(vec2(0.),q));
+          vec2 span=mix(center-vec2(-${hkMap.config.water.halfWidth}.,${hkIsl.waveEdge}),vec2(${hkMap.config.water.halfWidth}.,${hkKow.waveEdge})-center,step(vec2(0.),q));
           vec2 h=q*q;
           wp.xz=center+q*(min(span,vec2(19.,8.))+max(span-vec2(19.,8.),0.)*h*1.12/(.12+h));
           float d=length(wp.xz-cameraPosition.xz);
-          float wallDamp=.42+.58*smoothstep(0.,4.6,min(57.9-wp.z,wp.z+700.5));
+          float wallDamp=.42+.58*smoothstep(0.,4.6,min(${hkKow.waveEdge}-wp.z,wp.z+${-hkIsl.waveEdge}));
           float height=0.;
           vec2 slope=vec2(0.);
           vec4 modes[6];
@@ -19365,7 +19595,7 @@ uniform float uTime;`)
     window.ferryFleet = [
       {
         cnName: '曉 星', enName: 'MORNING STAR', berthSide: -1,
-        pos: new THREE.Vector3(-21.2, 0, 33.5), prevPos: new THREE.Vector3(-21.2, 0, 33.5),
+        pos: new THREE.Vector3(hkKow.pier.x-hkKow.sign*hkMap.config.ferry.berthOffset, 0, hkKow.pier.berth), prevPos: new THREE.Vector3(hkKow.pier.x-hkKow.sign*hkMap.config.ferry.berthOffset, 0, hkKow.pier.berth),
         yaw: Math.PI * 0.5, fwd: new THREE.Vector2(0, -1), speed: 0,
         phase: 'docked_tst', dwell: 14.0, gangwayOpen: 1.0,
         roll: 0, rollVel: 0, pitch: 0, pitchVel: 0, heave: 0, heaveVel: 0,
@@ -19373,7 +19603,7 @@ uniform float uTime;`)
       },
       {
         cnName: '世 星', enName: 'WORLD STAR', berthSide: 1,
-        pos: new THREE.Vector3(17.2, 0, -675.5), prevPos: new THREE.Vector3(17.2, 0, -675.5),
+        pos: new THREE.Vector3(hkIsl.pier.x-hkIsl.sign*hkMap.config.ferry.berthOffset, 0, hkIsl.pier.berth), prevPos: new THREE.Vector3(hkIsl.pier.x-hkIsl.sign*hkMap.config.ferry.berthOffset, 0, hkIsl.pier.berth),
         yaw: -Math.PI * 0.5, fwd: new THREE.Vector2(0, 1), speed: 0,
         phase: 'docked_central', dwell: 14.0, gangwayOpen: 1.0,
         roll: 0, rollVel: 0, pitch: 0, pitchVel: 0, heave: 0, heaveVel: 0,
@@ -21600,7 +21830,7 @@ uniform float uTime;`)
             vec3 hit=(aoToWorld33*vec4(fastViewPos(sampleUV,rawD,uProjMatrix),1.)).xyz;
             // Only the bay, above or below the waterline. Retain near contact
             // shadows around the quays, swimmers and boat hulls.
-            if(abs(hit.y)<.36 && hit.z>=-700.6 && hit.z<=58. && abs(hit.x)<1051.)
+            if(abs(hit.y)<.36 && hit.z>=${hkIsl.coast-.6} && hit.z<=${hkKow.coast}. && abs(hit.x)<${hkMap.config.water.halfWidth+1}.)
               farFade*=1.-smoothstep(9.,21.,dist);
           }
           if (farFade <= 0.005) {
@@ -24530,11 +24760,8 @@ uniform float uTime;`)
     playerState.paidOctopusTst = false;
     playerState.paidOctopusCentral = false;
 
-    const SPATIAL_CELL = 48.0;
-    let kowSpatialGrid = null, islSpatialGrid = null;
+    const SPATIAL_CELL=hkMap.config.cellSize;
     function buildColliderSpatialGrids() {
-      kowSpatialGrid = new Map();
-      islSpatialGrid = new Map();
       const insertAll = (list, grid) => {
         for (let i = 0; i < list.length; i++) {
           const b = list[i];
@@ -24550,13 +24777,13 @@ uniform float uTime;`)
           }
         }
       };
-      insertAll(worldColliders, kowSpatialGrid);
-      insertAll(centralColliders, islSpatialGrid);
+      for(const b of hkMap.banks)insertAll(b.colliders,b.grid=new Map());
     }
     function queryNearbyColliders(onIsland, x, z, radius = 2.6) {
       if (!Number.isFinite(x) || !Number.isFinite(z)) return [];
-      if (!kowSpatialGrid || !islSpatialGrid) buildColliderSpatialGrids();
-      const grid = onIsland ? islSpatialGrid : kowSpatialGrid;
+      const b=hkMap.bank(onIsland);
+      if(!b.grid)buildColliderSpatialGrids();
+      const grid=b.grid;
       const gx0 = Math.floor((x - radius) / SPATIAL_CELL), gx1 = Math.floor((x + radius) / SPATIAL_CELL);
       const gz0 = Math.floor((z - radius) / SPATIAL_CELL), gz1 = Math.floor((z + radius) / SPATIAL_CELL);
       if (gx0 === gx1 && gz0 === gz1) return grid.get(`${gx0},${gz0}`) || [];
@@ -24579,22 +24806,9 @@ uniform float uTime;`)
       resolveStaticWalk71(pos, radius, isNPC, allowSeaDrop);
     }
     function resolveStaticWalk71(pos, radius, isNPC = false, allowSeaDrop = false) {
-      // 港島北岸「1.2公里中環/上環/灣仔/銅鑼灣摩天街區與 22.4m×38.0m 中環7號客運總站」(z < -380)
-      if (pos.z < -380.0) {
-        pos.x = clamp(pos.x, -575.0, 575.0);
-        if (allowSeaDrop) {
-          pos.z = Math.max(-1535.0, pos.z);
-        } else if (!isNPC && pos.z > -700.65) {
-          if (pos.x >= -11.0 && pos.x <= 11.0) {
-            pos.x = clamp(pos.x, -11.0 + radius, 11.0 - radius);
-            pos.z = Math.min(-662.4 - radius, pos.z);
-            if (!playerState.paidOctopusCentral && pos.z > -690.9) pos.z = -690.9;
-          } else {
-            pos.z = -700.65;
-          }
-        } else {
-          pos.z = clamp(pos.z, -1535.0, -700.65);
-        }
+      const bank=hkMap.at(pos.z);
+      hkMap.walkBounds(pos,bank,radius,isNPC,allowSeaDrop,bank===hkIsl?playerState.paidOctopusCentral:playerState.paidOctopusTst);
+      if(bank===hkIsl){
         const nearIsl = queryNearbyColliders(true, pos.x, pos.z);
         for (let i = 0; i < nearIsl.length; i++) {
           const box = nearIsl[i];
@@ -24643,25 +24857,7 @@ uniform float uTime;`)
         return;
       }
 
-      // 九龍半島 1.2 平方公里街區 (x: -595..+595, z: +58..+1058)
-      pos.x = clamp(pos.x, -595.0, 595.0);
-      if (allowSeaDrop) {
-        pos.z = Math.min(1054.0, pos.z);
-      } else if (!isNPC) {
-        if (pos.z < 58.65) {
-          if (pos.x >= -15.0 && pos.x <= 7.0) {
-            pos.x = clamp(pos.x, -15.0 + radius, 7.0 - radius);
-            pos.z = Math.max(20.4 + radius, pos.z);
-            if (!playerState.paidOctopusTst && pos.z < 48.9) pos.z = 48.9;
-          } else {
-            pos.z = 58.65;
-          }
-        } else {
-          pos.z = clamp(pos.z, 58.65, 1054.0);
-        }
-      } else {
-        pos.z = clamp(pos.z, 58.65, 1054.0);
-      }
+
 
       if (hkGTA.cars) {
         for (let ci = 0; ci < hkGTA.cars.length; ci++) {
@@ -24831,7 +25027,7 @@ uniform float uTime;`)
         playerState.pos.set(outX, GROUND_Y, outZ);
         playerState.yaw = outYaw;
         tpsCamera.targetDistance = 6.4;
-        showToast(outZ < -380 ? '🌃 已返回中環金融街區' : '🌃 已返回九龍海濱街道');
+        showToast(outZ < hkMap.config.collisionSplit ? '🌃 已返回中環金融街區' : '🌃 已返回九龍海濱街道');
       });
     }
 
@@ -24875,7 +25071,7 @@ uniform float uTime;`)
     // 雙岸碼頭皆可掌舵駕駛「維港豪華觀光快艇」橫渡 338m 維多利亞港！
     function startDrivingHarbourYacht() {
       if (playerState.isSitting) standUpFromBench(false);
-      const fromCentral = (playerState.pos.z < -380.0);
+      const fromCentral = (playerState.pos.z < hkMap.config.collisionSplit);
       runSmoothTransition(() => {
         playerState.mode = 'yacht_driver';
         playerState.speed = 0;
@@ -25298,25 +25494,17 @@ uniform float uTime;`)
     function evalGroundSurfacePhysics(x, z) {
       const wetFactor = hkGTA.inClosedRoom ? 0 : clamp(Math.max(globalUniforms.uRainIntensity.value, hkRainLayer.wetUniform.value * 0.75), 0.0, 1.0);
       // 公園草地（九龍公園、西九藝術公園、香港公園、跑馬地草地）
-      const onParkGrass =
-        (x > -64 && x < -20 && z > 220 && z < 324) ||
-        (x > -505 && x < -455 && z > 63 && z < 80) ||
-        (x > 104 && x < 168 && z < -1082 && z > -1140) ||
-        (x > 332 && x < 435 && z < -1128 && z > -1275);
+      const onParkGrass=hkMap.grass(x,z);
       if (onParkGrass) {
         return { friction: THREE.MathUtils.lerp(1.42, 1.08, wetFactor), label: wetFactor > 0.45 ? '濕滑草坪' : '公園草地' };
       }
       // 天星碼頭清漆柚木甲板
-      const onWoodPier = (z < 58.2 && z > 19.5 && x > -15.5 && x < 7.5) || (z > -700.5 && z < -661.5 && x > -11.5 && x < 11.5);
+      const onWoodPier=hkMap.wood(x,z);
       if (onWoodPier) {
         return { friction: THREE.MathUtils.lerp(0.92, 0.66, wetFactor), label: wetFactor > 0.45 ? '濕潤木甲板' : '碼頭柚木' };
       }
       // 柏油主幹道路面
-      const kEw = [92, 148, 204, 268, 336, 416, 496, 576, 656, 741, 826, 911, 996];
-      const kNs = [-540, -420, -295, -190, -75, 18, 96, 195, 320, 445, 540];
-      const onAsphalt = (z > 0)
-        ? (kEw.some((rz) => Math.abs(z - rz) < 7.5) || kNs.some((rx) => Math.abs(x - rx) < 7.5))
-        : (Math.abs(x) < 7.5 || Math.abs(x - 82) < 7.8 || Math.abs(z + 746) < 9.0 || Math.abs(z + 832) < 7.5);
+      const onAsphalt=hkMap.asphalt(x,z);
       if (onAsphalt) {
         return { friction: THREE.MathUtils.lerp(1.06, 0.74, wetFactor), label: wetFactor > 0.45 ? '積水柏油路' : '柏油馬路' };
       }
@@ -25328,27 +25516,21 @@ uniform float uTime;`)
     
 
     // +Z points at Kowloon, +X at Hung Hom. Use the same road data for routing and paint.
-    function hkKowWidth(x){return ({'-540':12.2,'-420':13.8,'-295':9.4,'-190':14.2,'-75':14.5,18:18.5,96:14,195:13.2,320:9.2,445:14.2,540:11.5})[x]}
-    const hkNsK=[-540,-420,-295,-190,-75,18,96,195,320,445,540],hkNsI=[-510,-405,-268,-190,-82,0,82,190,312,455,545];
-    function hkRoadSpan(a,b,z){
-      const row=(z>0?window.__kowRoadRows:window.__islRoadRows)?.find(r=>r.rz===z);
-      return !row||row.spans.some(([lo,hi])=>lo<=Math.min(a,b)&&hi>=Math.max(a,b));
+    function hkKowWidth(x){return hkKow.roads.width.get(x)}
+    const hkRoadSpan=hkMap.roadSpan;
+    window.__hkRoadJunction=hkMap.junction;
+    function hkSkipFootpath(z){
+      return playerState.mode==='driving_car'&&(z===hkKow.footpath||z===hkKow.pier.node||z===hkIsl.footpath||z===hkIsl.pier.node);
     }
-    window.__hkRoadJunction=(x,z)=>{
-      const rows=(z>0?window.__kowRoadRows:window.__islRoadRows)||[];
-      const r=rows.find(row=>Math.abs(row.rz-z)<=row.w/2);
-      return !!r&&(z>0?hkNsK:hkNsI).some((rx,i)=>Math.abs(rx-x)<=(z>0?hkKowWidth(rx):[11.8,13.8,11.2,9.2,12,14.4,15.2,13,14.2,14.5,11.5][i])/2&&hkRoadSpan(rx,rx,r.rz));
-    };
-    function hkSkipFootpath(z){return playerState.mode==='driving_car'&&(z===64||z===62||z===-706||z===-704)}
     // Raised streets kept within their own blocks; continuous falloff at the edges and intersections.
-    const hkSlopes=[[-82,-1058,-1000,6,2.55],[0,-1146,-1078,7.2,3.5],[0,-1238,-1166,7.2,3.9],
-      [-190,-1334,-1258,4.6,3.25],[-268,-1430,-1354,5.6,3.7],[82,-1334,-1258,7.6,4.1]];
+    const hkSlopes=hkIsl.roads.slopes;
+    const hkSlopeStart=Math.min(...hkSlopes.map(s=>s[1])),hkSlopeEnd=Math.max(...hkSlopes.map(s=>s[2]));
     function hkDeck(a,b,z,h){
       const t=clamp((z-a)/(b-a),0,1),l=clamp(Math.min(t,1-t)/.44,0,1);
       return h*l*l*(3-2*l);
     }
     function hkRoadY(x,z){
-      if(z<-995&&z>-1431)for(const [cx,a,b,w,h] of hkSlopes)
+      if(z<=hkSlopeEnd&&z>=hkSlopeStart)for(const [cx,a,b,w,h] of hkSlopes)
         if(z>=a&&z<=b&&Math.abs(x-cx)<=w)return GROUND_Y+hkDeck(a,b,z,h);
       return GROUND_Y;
     }
@@ -25372,7 +25554,7 @@ uniform float uTime;`)
       }
     }
     function hkGrade(c){
-      const p=c.mesh.position;if(p.z>-992)return 0;
+      const p=c.mesh.position;if(p.z>hkSlopeEnd+8)return 0;
       const x=Math.sin(c.yaw)*1.3,z=Math.cos(c.yaw)*1.3;
       return clamp((hkRoadY(p.x-x,p.z-z)-hkRoadY(p.x+x,p.z+z))/2.6,-.24,.24);
     }
@@ -25391,7 +25573,7 @@ uniform float uTime;`)
     }
     function hkSetY(c){
       const m=c.mesh,p=m.position;
-      if(p.z>-992&&!c._onHill)return;
+      if(p.z>hkSlopeEnd+8&&!c._onHill)return;
       const {L,R,F,B}=hkWheelFootprint(c);
       const co=Math.cos(c.yaw),si=Math.sin(c.yaw);
       const ground=(x,z)=>hkRoadY(p.x+co*x+si*z,p.z-si*x+co*z);
@@ -25402,10 +25584,9 @@ uniform float uTime;`)
       m.rotation.order='YXZ';m.rotation.x=Math.atan(grade);m.rotation.z=Math.atan(bank);
       c._onHill=Math.abs(p.y-GROUND_Y)>.001||Math.abs(grade)+Math.abs(bank)>.001;
     }
-    const hkTube={car:null,group:null}, hkMetro=[[-33.5,102,'尖沙咀'],[-461,214,'西九龍高鐵轉乘'],[84,378,'佐敦'],[7,843,'旺角'],[-32,-735,'中環'],[216,-735,'灣仔'],[395,-735,'銅鑼灣']];
-    const hkTramStops=[-488,-441,-324,-225,-132,-38,121,234,369,420,488];
-    const hkBusK=[-356,-216,-21.5,46,138,264],hkBusI=[-352,-232,-156,-46,32,156,242,374,496];
-    const hkLandmarks=[[-4,61,'尖沙咀 · 天星碼頭'],[0,-703,'中環 · 七號碼頭'],[-41,-1006,'中環 · 大館正門'],[-360,66,'西九 · 香港故宮'],[195,92,'尖東 · 紅隧入口 Q'],[190,-746,'灣仔 · 紅隧入口 Q']];
+    const hkTube={car:null,group:null},hkMetro=hkMap.config.metro;
+    const hkTramStops=hkMap.config.tramStops,hkBusK=hkKow.busStops,hkBusI=hkIsl.busStops;
+    const hkLandmarks=hkMap.config.landmarks;
     function hkWorldPlace(p,base){
       if(p.z< -1480)return "港島南 · 山麓步道";
       if(hkTube.car)return '紅磡海底隧道 · '+Math.round(hkTube.car.yaw>1.6?82-p.z:p.z+736)+' m';
@@ -25417,11 +25598,11 @@ uniform float uTime;`)
         if(d<score){score=d;base=b.shortTag||b.name}
       }
       for(const [x,z,t] of hkMetro)if(Math.hypot(x-p.x,z-p.z)<6)return 'Ⓜ '+t+' · F 選站';
-      if(Math.abs(p.z+832)<9&&hkTramStops.some(x=>Math.abs(x-p.x)<7))return '德輔道 · 電車島 F 乘搭';
+      if(Math.abs(p.z-hkIsl.roads.tramZ)<9&&hkTramStops.some(x=>Math.abs(x-p.x)<7))return '德輔道 · 電車島 F 乘搭';
       return base;
     }
     window.__hkInTunnel=()=>!!hkTube.car;
-    function hkPortal(p){return Math.hypot(p.x-195,p.z-92)<17?1:Math.hypot(p.x-190,p.z+746)<17?-1:0}
+    function hkPortal(p){for(const b of hkMap.banks)if(Math.hypot(p.x-b.tunnel.x,p.z-b.tunnel.z)<17)return b.sign;return 0}
     // Batch identical box outlines, signs, road studs and lamps instead of one draw per post.
     function hkShadowAssets(root) {
       if (!root) return;
@@ -25607,7 +25788,7 @@ uniform float uTime;`)
       c.axis='x';c._nextExit=false;c.isTramPassenger=false;showToast('已在電車島落車');
     }
     function hkTramArc(end,a){
-      return {x:end*(488+3.3*Math.sin(a)),z:-832-end*3.3*Math.cos(a),
+      return {x:end*(488+3.3*Math.sin(a)),z:hkIsl.roads.tramZ-end*3.3*Math.cos(a),
         yaw:(end>0?-Math.PI/2:Math.PI/2)-a};
     }
     function hkTramTick(c,dt){
@@ -25627,7 +25808,7 @@ uniform float uTime;`)
       }
       const p=c.mesh.position;
       c.steerAngle=0;c._throttleInput=0;c.yaw=-c.dir*Math.PI/2;c.mesh.rotation.y=c.yaw;
-      p.z=-832-c.dir*3.3;
+      p.z=hkIsl.roads.tramZ-c.dir*3.3;
       if(c._halt>0){
         c.curSpd=0;c._halt=Math.max(0,c._halt-dt);c.doorsOpen=c._halt>.45;
         hkBoarders(c,c._halt>0);
@@ -25665,7 +25846,7 @@ uniform float uTime;`)
         if(distance>=-.4&&distance<nearest&&x!==c._lastStop)nearest=distance;
       }
       const blend=clamp(1-nearest/21,0,1);
-      p.z+=((c.dir>0?88.6:-742.7)-c.dir*blend*1.8-p.z)*Math.min(1,dt*2);
+      p.z+=((c.dir>0?hkKow.roads.busZ:hkIsl.roads.busZ)-c.dir*blend*1.8-p.z)*Math.min(1,dt*2);
       if(nearest<=.38){
         c._lastStop=p.x+nearest*c.dir;p.x=c._lastStop;c._halt=4;c.curSpd=0;c.doorsOpen=true;return 0;
       }
@@ -25762,14 +25943,14 @@ const geo=new THREE.BufferGeometry();
       const tramRailLoopMat=new THREE.MeshStandardMaterial({color:0x797d7e,roughness:0.35,metalness:0.78,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-7});
       for(const dir of [1,-1]){
         for(const dx of [-.65,.65]){
-          boxes.push([0,y+.126,-832-dir*3.3+dx,976,.032,.085,0x797d7e]);
+          boxes.push([0,y+.126,hkIsl.roads.tramZ-dir*3.3+dx,976,.032,.085,0x797d7e]);
           const rail=new THREE.Mesh(new THREE.TorusGeometry(3.3+dx,.035,6,48,Math.PI),tramRailLoopMat);
-          rail.position.set(dir*488,y+.126,-832);
+          rail.position.set(dir*488,y+.126,hkIsl.roads.tramZ);
           rail.rotation.order='YXZ';rail.rotation.x=-Math.PI/2;rail.rotation.y=-dir*Math.PI/2;
           group.add(rail);
         }
         for(const x of hkTramStops){
-          const z=-832-dir*6;
+          const z=hkIsl.roads.tramZ-dir*6;
           boxes.push([x,y+.072,z,10,.145,1.9,0x797d7c],[x,y+.15,z+dir*.8,10,.025,.18,0xffcb32],[x,y+2.8,z,6.5,.18,1.78,0x155c51]);
           for(const ox of [-2.8,2.8]){boxes.push([x+ox,y+1.4,z-dir*.65,.14,2.8,.14,0x235663]);wall(x+ox,z-dir*.65,.25,.25,2.9,'電車島候車亭')}
           const route=dir>0?'東行 · 銅鑼灣':'西行 · 堅尼地城';
@@ -25950,7 +26131,7 @@ const geo=new THREE.BufferGeometry();
         }
       }
       // 檢查玩家是否已攀上低矮/中等高度實體障礙物頂面（如海濱觀景石台、花壇等 topY <= 2.6m）
-      const onIsl = z < -380.0;
+      const onIsl = z < hkMap.config.collisionSplit;
       const nearCols = queryNearbyColliders(onIsl, x, z);
       for (let i = 0; i < nearCols.length; i++) {
         const b = nearCols[i];
@@ -26107,7 +26288,7 @@ const geo=new THREE.BufferGeometry();
     function tryTriggerObstacleVaultOrMantle(fwdX, fwdZ) {
       if (playerState.mode !== 'outdoor' || playerState.vaultTask || playerState.activeLadder) return false;
       const curFloorY = playerState.pos.y;
-      const onIsl = playerState.pos.z < -380.0;
+      const onIsl = playerState.pos.z < hkMap.config.collisionSplit;
       const nearCols = queryNearbyColliders(onIsl, playerState.pos.x + fwdX * 0.9, playerState.pos.z + fwdZ * 0.9);
 
       let hitBox = null, hitDist = 999;
@@ -26132,8 +26313,8 @@ const geo=new THREE.BufferGeometry();
 
       // 額外支援跨越街角路政署白鐵護欄（視覺護欄高 0.96m）
       if (!hitBox && !onIsl) {
-        const kNs = [-540, -420, -295, -190, -75, 18, 96, 195, 320, 445, 540];
-        const kEw = [92, 148, 204, 336, 496, 656, 826, 996];
+        const kNs=hkKow.roads.xs;
+        const kEw=hkKow.roads.signalZ;
         const px = playerState.pos.x + fwdX * 0.85, pz = playerState.pos.z + fwdZ * 0.85;
         for (let ni = 0; ni < kNs.length; ni++) {
           if (Math.abs(px - kNs[ni]) > 15.0) continue;
@@ -26595,7 +26776,7 @@ const geo=new THREE.BufferGeometry();
           const ax = gamepadState.moveX || Number(btn(15))-Number(btn(14));
           const ay = -gamepadState.moveZ || Number(btn(13))-Number(btn(12));
           if (ax || ay) {
-            m.cx=clamp(m.cx+ax*step,-588,588); m.cz=clamp(m.cz-ay*step,-1535,1048);
+            m.cx=clamp(m.cx+ax*step,-hkKow.car.halfX,hkKow.car.halfX); m.cz=clamp(m.cz-ay*step,hkIsl.car.far,hkKow.car.far);
             m._needsRedraw=true; renderFullInteractiveMap();
           }
           if (justPressed(4)) document.getElementById('fmZoomOutBtn')?.click();
@@ -26603,8 +26784,8 @@ const geo=new THREE.BufferGeometry();
           if (justPressed(2)) document.getElementById('fmClearGpsBtn')?.click();
           if (justPressed(3)) document.getElementById('fmCenterBtn')?.click();
           if (justPressed(0)) {
-            const z=m.cz>-700.5 && m.cz<58.8 ? (m.cz < -320 ? -706 : 63.5) : m.cz;
-            setHKGpsDestination(clamp(m.cx,-588,588),clamp(z,-1535,1048),'手把地圖標記');
+            const z=hkMap.markerZ(m.cz);
+            setHKGpsDestination(clamp(m.cx,-hkKow.car.halfX,hkKow.car.halfX),clamp(z,hkIsl.car.far,hkKow.car.far),'手把地圖標記');
             toggleFullInteractiveMap(false);
           }
         } else {
@@ -27549,8 +27730,8 @@ const geo=new THREE.BufferGeometry();
       stones.frustumCulled=false;bank.add(stones);
       const extension=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
         new THREE.MeshStandardMaterial({map:groundPBR.seawallTex,color:0x294741,roughness:1}),2);
-      extension.setMatrixAt(0,new THREE.Matrix4().makeScale(1320,9,1.22).setPosition(0,-5.58,57.52));
-      extension.setMatrixAt(1,new THREE.Matrix4().makeScale(1320,9,1.36).setPosition(0,-5.58,-699.55));
+      extension.setMatrixAt(0,new THREE.Matrix4().makeScale(hkKow.width,9,1.22).setPosition(0,-5.58,hkKow.wall));
+      extension.setMatrixAt(1,new THREE.Matrix4().makeScale(hkIsl.width,9,1.36).setPosition(0,-5.58,hkIsl.wall));
       bank.add(extension);
       let wet=0,lastAir=0,airTint=new THREE.Color(),dryTime=-100;
       const params=new THREE.Vector4();
@@ -27584,27 +27765,23 @@ const geo=new THREE.BufferGeometry();
       const from=new THREE.Vector3(),to=new THREE.Vector3(),tmp=new THREE.Vector3();
       const viewPos=new THREE.Vector3(),viewAim=new THREE.Vector3();
       let phase='',progress=0,dive=false,depth=0,stroke=0,effort=0,bob=0,ring=0,shore=1,blend=0;
-      const boxes=marineObstacleAABBs;
+      const {swim:kSwim}=hkKow,{swim:iSwim}=hkIsl;
       const active=()=>p.mode==='swimming';
-      function clear(x,z,gap=.85){
-        if(Math.abs(x)>570||z>56.84-gap||z< -698.80+gap)return false;
-        for(const b of boxes)if(x>b.minX-gap&&x<b.maxX+gap&&z>b.minZ-gap&&z<b.maxZ+gap)return false;
-        return true;
-      }
+      const clear=hkMap.clearSwim;
       function entry(){
         if(p.mode!=='outdoor'||!p.grounded||p.isSitting||p.activeLadder||p.vaultTask||p.dodgeTask||p.isSliding||hkGTA.ridingWheel||kinematicWalkTask||Math.abs(p.pos.y-GROUND_Y)>.52)return 0;
         const {x,z}=p.pos;
-        const dir=z>57&&z<62.2?1:z< -699.4&&z> -704.6?-1:0;
-        if(!dir||!clear(x,dir>0?54.35:-696.35,1.12))return 0;
+        const dir=z>kSwim.entry[0]&&z<kSwim.entry[1]?1:z>iSwim.entry[0]&&z<iSwim.entry[1]?-1:0;
+        if(!dir||!clear(x,dir>0?kSwim.launch:iSwim.launch,1.12))return 0;
         return dir;
       }
       function exit(){
         if(!active()||phase!=='swim'||dive||depth>.25)return 0;
-        const {x,z}=p.pos,dir=z>=53.7?1:z<=-695.7?-1:0;
-        if(!dir||!clear(x,dir>0?54.35:-696.35,1.15))return 0;
-        tmp.set(x,GROUND_Y,dir>0?60.15:-702.05);
+        const {x,z}=p.pos,dir=z>=kSwim.exit?1:z<=iSwim.exit?-1:0;
+        if(!dir||!clear(x,dir>0?kSwim.launch:iSwim.launch,1.15))return 0;
+        tmp.set(x,GROUND_Y,dir>0?kSwim.land:iSwim.land);
         resolveStaticWalk71(tmp,.44);
-        return Math.abs(tmp.x-x)<1.2&&Math.abs(tmp.z-(dir>0?60.15:-702.05))<1.3?dir:0;
+        return Math.abs(tmp.x-x)<1.2&&Math.abs(tmp.z-(dir>0?kSwim.land:iSwim.land))<1.3?dir:0;
       }
       function splash(x,z,t,size){
         hkRings[ring].set(x,z,0,size);ring=(ring+1)%8;
@@ -27626,7 +27803,7 @@ const geo=new THREE.BufferGeometry();
         if(!dir)return false;
         shore=dir;phase='in';progress=0;
         depth=effort=stroke=blend=bob=0;dive=false;
-        from.copy(p.pos);to.set(p.pos.x,-1.51,dir>0?54.35:-696.35);
+        from.copy(p.pos);to.set(p.pos.x,-1.51,dir>0?kSwim.launch:iSwim.launch);
         p.yaw=dir>0?0:Math.PI;
         p.mode='swimming';p.activeAction=null;
         p.velX=p.velZ=p.velY=p.speed=p.landTimer=p.crouchBlend=p.airBlend=p.aimBlend=0;
@@ -27775,7 +27952,7 @@ const geo=new THREE.BufferGeometry();
           const center=at-.17*blend;
           viewPos.set(pos.x+dx*dist+cy*(.46+.14*depth),center+Math.sin(pitch)*dist+.18,pos.z+dz*dist-sy*(.46+.14*depth));
           if(phase==='swim'){
-            viewPos.z=clamp(viewPos.z,-698.47,56.56);
+            viewPos.z=clamp(viewPos.z,iSwim.eye,kSwim.eye);
             // Orbit down to inspect the swimmer or up to look through the surface.
             if(!dive&&depth<.32&&pitch>-.04)viewPos.y=Math.max(viewPos.y,swell38(viewPos.x,viewPos.z,t)+.18);
             if(dive&&depth>1.1)viewPos.y=Math.min(viewPos.y,-.29);
@@ -27797,19 +27974,8 @@ const geo=new THREE.BufferGeometry();
     }
 
     // 判斷世界座標 (x, z) 是否已越過尖沙咀或中環海堤落入維多利亞港海面區域（排除天星碼頭棧橋甲板與會展半島！）
-    function isPointOverVictoriaHarbourWater(x, z) {
-      // 維港海域介於中環海堤 (z = -700.4) 與尖沙咀海堤 (z = +57.85) 之間
-      if (z >= 57.85 || z <= -700.4) return false;
-      // 尖沙咀天星客運總站木甲板平台 (x: -15.4..+7.4, z: 19.8..58.65)
-      if (z >= 19.8 && x >= -15.4 && x <= 7.4) return false;
-      // 中環 7 號天星客運總站木甲板平台 (x: -11.4..+11.4, z: -700.8..-662.0)
-      if (z <= -662.0 && x >= -11.4 && x <= 11.4) return false;
-      // 灣仔會展人工半島與港澳碼頭平台
-      for (let i = 0; i < marineObstacleAABBs.length; i++) {
-        const mb = marineObstacleAABBs[i];
-        if (x >= mb.minX && x <= mb.maxX && z >= mb.minZ && z <= mb.maxZ) return false;
-      }
-      return true;
+    function isPointOverVictoriaHarbourWater(x,z){
+      return !hkMap.isLand(x,z);
     }
 
     function showNpcInstantBubble(npc, text, borderColor = '#ff9f1c', duration = 3.2) {
@@ -28844,7 +29010,7 @@ const geo=new THREE.BufferGeometry();
         currentZone = '維多利亞港 · 豪華觀光快艇';
       } else if (playerState.mode === 'interior' && playerState.currentInterior) {
         currentZone = interiorRooms[playerState.currentInterior].zoneTitle;
-      } else if (playerState.pos.z < -380.0) {
+      } else if (playerState.pos.z < hkMap.config.collisionSplit) {
         const px = playerState.pos.x, pz = playerState.pos.z;
         if (px > 260.0 && pz < -1040.0) currentZone = '跑馬地 · 快活谷夜馬草地賽道';
         else if (px > 125.0 && pz > -728.0) currentZone = '灣仔海濱 · 會展中心與金紫荊廣場';
@@ -28857,7 +29023,7 @@ const geo=new THREE.BufferGeometry();
         else if (px > 315.0) currentZone = '銅鑼灣 · 崇光百貨與時代廣場商圈';
         else if (px > 175.0) currentZone = '灣仔 · 軒尼詩道與合和中心';
         else if (px < -195.0) currentZone = '上環 · 港澳碼頭與西港城';
-        else if (Math.abs(pz + 746.0) < 12.0) currentZone = '中環 · 干諾道中';
+        else if (Math.abs(pz-hkIsl.roads.zs[0]) < 12.0) currentZone = '中環 · 干諾道中';
         else if (px > 70.0) currentZone = '金鐘 · 紅棉路與中銀大廈';
         else if (Math.abs(px) < 18.0) currentZone = '中環 · 畢打街摩天峽谷';
         else currentZone = '中環 · 德輔道中金融區';
@@ -28909,9 +29075,9 @@ const geo=new THREE.BufferGeometry();
             npc.rig.root.visible = false;
             continue;
           }
-          const pOnIsl = playerState.pos.z < -380.0;
-          const nsArr = pOnIsl ? [-510, -405, -268, -190, -82, 0, 82, 190, 312, 455, 545] : [-540, -420, -295, -190, -75, 18, 96, 195, 320, 445, 540];
-          const ewArr = pOnIsl ? [-746, -832, -916, -990, -1068, -1156, -1248, -1344, -1440] : [92, 148, 204, 268, 336, 416, 496, 576, 656, 741, 826, 911, 996];
+          const shoreBank=hkMap.at(playerState.pos.z),pOnIsl=shoreBank===hkIsl;
+          const nsArr=shoreBank.roads.xs,ewArr=shoreBank.roads.zs;
+
           const camFwdX = -Math.sin(tpsCamera.yaw), camFwdZ = -Math.cos(tpsCamera.yaw);
           const wrapSpan = (val, lo, hi) => {
             const sp = hi - lo;
@@ -28928,15 +29094,11 @@ const geo=new THREE.BufferGeometry();
             let candX, candZ, bnd;
 
             if ((attempt + i) % 2 === 0) {
-              let nearR = nsArr[0], bestD = Infinity;
               const probeX = playerState.pos.x + (((hashK % 5) - 2) * 58.0);
-              for (let r = 0; r < nsArr.length; r++) {
-                const d = Math.abs(nsArr[r] - probeX);
-                if (d < bestD) { bestD = d; nearR = nsArr[r]; }
-              }
+              const nearR=hkMap.nearest(nsArr,probeX);
               const swOff = pOnIsl ? 7.3 : 8.4;
               candX = nearR + sideSign * swOff;
-              const zLim0 = pOnIsl ? -1515 : 104, zLim1 = pOnIsl ? -708 : 986;
+              const [zLim0,zLim1]=shoreBank.pedZ;
               // 若玩家在海濱 (z=62)，往內陸 +Z 遠處 138~196m 散開，絕不 clamp 擠在 z=98！
               const rawZ = playerState.pos.z + dirSign * ringDist;
               candZ = (rawZ < zLim0 || rawZ > zLim1) ? wrapSpan(rawZ, zLim0 + 8, zLim1 - 8) : rawZ;
@@ -28947,12 +29109,8 @@ const geo=new THREE.BufferGeometry();
               candZ = clamp(candZ, zLim0, zLim1);
               bnd = { minX: candX - 0.9, maxX: candX + 0.9, minZ: Math.max(zLim0, candZ - 42), maxZ: Math.min(zLim1, candZ + 42) };
             } else {
-              let nearE = ewArr[0], bestD = Infinity;
               const probeZ = playerState.pos.z + (((hashK % 5) - 2) * 58.0);
-              for (let r = 0; r < ewArr.length; r++) {
-                const d = Math.abs(ewArr[r] - probeZ);
-                if (d < bestD) { bestD = d; nearE = ewArr[r]; }
-              }
+              const nearE=hkMap.nearest(ewArr,probeZ);
               const swOff = pOnIsl ? 7.8 : 8.4;
               candZ = nearE + sideSign * swOff;
               const rawX = playerState.pos.x + dirSign * ringDist;
@@ -29096,7 +29254,7 @@ const geo=new THREE.BufferGeometry();
           // --- 越過海堤落向維港海面拋物線 ---
           arcadeCombatFX.setNpcDizzyStars(npc, false, timeSec);
           npc.pos.x = clamp(npc.pos.x + (npc.kbVelX || 0) * dt, -560.0, 560.0);
-          npc.pos.z = clamp(npc.pos.z + (npc.kbVelZ || 0) * dt, -699.2, 56.8);
+          npc.pos.z = clamp(npc.pos.z + (npc.kbVelZ || 0) * dt, hkIsl.swim.fall,hkKow.swim.fall);
           npc.kbVelY = (npc.kbVelY || 0) - 18.5 * dt;
           npc.pos.y += npc.kbVelY * dt;
           npcAirBlend = 1.0;
@@ -29114,12 +29272,12 @@ const geo=new THREE.BufferGeometry();
             npc.swimElapsed = 0.0;
             npc.rippleTimer = 0.35;
             // 決定最近的安全上岸點（九龍尖沙咀海濱或中環 7 號碼頭岸邊）
-            const nearCentral = (npc.pos.z < -320.0);
+            const nearCentral = (npc.pos.z < hkMap.config.navigationSplit);
             npc.swimShoreIsCentral = nearCentral;
             npc.swimExitX = nearCentral ? clamp(npc.pos.x, -180.0, 180.0) : clamp(npc.pos.x, -180.0, 180.0);
             if (!nearCentral && npc.swimExitX > -16.0 && npc.swimExitX < 8.0) npc.swimExitX = (npc.swimExitX < -4.0) ? -17.5 : 9.5;
             if (nearCentral && npc.swimExitX > -12.5 && npc.swimExitX < 12.5) npc.swimExitX = (npc.swimExitX < 0.0) ? -14.0 : 14.0;
-            npc.swimExitZ = nearCentral ? -698.6 : 56.2;
+            npc.swimExitZ = hkMap.bank(nearCentral).swim.npcExit;
           }
 
         } else if (cs === 'swimming') {
@@ -29140,7 +29298,7 @@ const geo=new THREE.BufferGeometry();
 
           if (npc.swimElapsed > 1.25) {
             const tx = npc.swimExitX ?? npc.pos.x;
-            const tz = npc.swimExitZ ?? 56.2;
+            const tz = npc.swimExitZ ?? hkKow.swim.npcExit;
             const dx = tx - npc.pos.x, dz = tz - npc.pos.z;
             const d = Math.hypot(dx, dz);
             if (d > 0.65 && npc.swimElapsed < 16.0) {
@@ -29155,7 +29313,7 @@ const geo=new THREE.BufferGeometry();
               npc.yaw += yd * Math.min(1, dt * 5.0);
             } else {
               // 安全抵達海堤邊緣（或超過 16 秒安全保護上限）-> 躍上海濱長廊地面並恢復日常活動，絕不永久卡住！
-              const landZ = npc.swimShoreIsCentral ? -702.6 : 60.4;
+              const landZ = hkMap.bank(npc.swimShoreIsCentral).swim.npcLand;
               const landX = clamp(npc.pos.x, -220.0, 220.0);
               arcadeCombatFX.spawnWaterSplash(npc.pos.x, evalHarbourSurfaceWaveY(npc.pos.x, npc.pos.z, timeSec), npc.pos.z, false);
               npc.pos.set(landX, GROUND_Y, landZ);
@@ -29177,8 +29335,8 @@ const geo=new THREE.BufferGeometry();
 
           if (npc.combatState === 'swimming') {
             // 安全水域邊界保護（避開碼頭防撞箱且不漂出維港外海）
-            npc.pos.x = clamp(npc.pos.x, -540.0, 540.0);
-            npc.pos.z = clamp(npc.pos.z, -698.9, 56.6);
+            npc.pos.x = clamp(npc.pos.x, -hkMap.config.water.npcX,hkMap.config.water.npcX);
+            npc.pos.z = clamp(npc.pos.z, hkIsl.swim.npc,hkKow.swim.npc);
             for (let mi = 0; mi < marineObstacleAABBs.length; mi++) {
               const mb = marineObstacleAABBs[mi];
               if (npc.pos.x > mb.minX - 0.6 && npc.pos.x < mb.maxX + 0.6 && npc.pos.z > mb.minZ - 0.6 && npc.pos.z < mb.maxZ + 0.6) {
@@ -29221,7 +29379,7 @@ const geo=new THREE.BufferGeometry();
           }
 
           if (npc.timer <= 0) {
-            const onIsl = npc.pos.z < -380.0;
+            const onIsl = npc.pos.z < hkMap.config.collisionSplit;
             if (npc.state === 'walk' && ((!onIsl && npc.pos.z < 67.0) || (onIsl && npc.pos.z > -712.0)) && Math.random() < 0.45) {
               npc.state = 'watch';
               npc.timer = rand(4.0, 9.0);
@@ -29262,7 +29420,7 @@ const geo=new THREE.BufferGeometry();
             }
             npc.rig.neck.rotation.x = 0;
           } else {
-            let yd = (npc.pos.z < -380.0 ? Math.PI : 0.0) - npc.yaw;
+            let yd = (npc.pos.z < hkMap.config.collisionSplit ? Math.PI : 0.0) - npc.yaw;
             while (yd > Math.PI) yd -= Math.PI * 2;
             while (yd < -Math.PI) yd += Math.PI * 2;
             npc.yaw += yd * Math.min(1, dt * 3.5);
@@ -29273,7 +29431,7 @@ const geo=new THREE.BufferGeometry();
           if (npc.homeBounds) {
             npc.pos.x = clamp(npc.pos.x, npc.homeBounds.minX, npc.homeBounds.maxX);
             npc.pos.z = clamp(npc.pos.z, npc.homeBounds.minZ, npc.homeBounds.maxZ);
-          } else if (npc.pos.z > -380.0) {
+          } else if (npc.pos.z > hkMap.config.collisionSplit) {
             if (npc.pos.z > 83.2) {
               if (npc.pos.z < 100.2) npc.pos.z = 83.2;
               if (npc.pos.x > 9.8 && npc.pos.x < 26.2) {
@@ -29290,7 +29448,7 @@ const geo=new THREE.BufferGeometry();
               npc.targetZ = clamp(npc.pos.z + (npc.pos.z - preColZ) * 18.0 + rand(-10, 10), npc.homeBounds.minZ, npc.homeBounds.maxZ);
             } else {
               npc.targetX = clamp(npc.pos.x + (npc.pos.x - preColX) * 28.0 + rand(-12, 12), -210, 210);
-              npc.targetZ = (npc.pos.z < -380.0)
+              npc.targetZ = (npc.pos.z < hkMap.config.collisionSplit)
                 ? clamp(npc.pos.z + rand(-8, 8), -735.5, -703.5)
                 : clamp(npc.pos.z + rand(-8, 8), 60.2, 82.0);
             }
@@ -29578,61 +29736,47 @@ const geo=new THREE.BufferGeometry();
     const mmCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
     let mmStaticCanvas = null;
     const MM_SCALE = 1.40;
-    const MM_MIN_X = -700, MM_MAX_X = 700, MM_MIN_Z = -1600, MM_MAX_Z = 1120;
+    const {minX:MM_MIN_X,maxX:MM_MAX_X,minZ:MM_MIN_Z,maxZ:MM_MAX_Z}=hkMap.config.bounds;
     window.__invalidateStaticMinimap = () => { mmStaticCanvas = null; };
 
     // 供小地圖與 [M] 全螢幕高倍率無損向量地圖共用的雙岸向量繪圖核心（在任意縮放倍率下 100% 銳利零馬賽克！）
     function drawHKVectorBaseMap(g, isFullVector = false, curZoom = 1.0) {
       // 1) 維多利亞港深海與海岸線
       g.fillStyle = '#06182e';
-      g.fillRect(-680, -700, 1360, 758);
+      g.fillRect(...hkMap.waterRect);
       g.strokeStyle = 'rgba(56, 189, 248, 0.35)';
       g.lineWidth = isFullVector ? (1.5 / Math.max(0.3, curZoom)) : 1.5;
-      g.beginPath(); g.moveTo(-620, 58); g.lineTo(620, 58); g.moveTo(-620, -700); g.lineTo(620, -700); g.stroke();
+      g.beginPath();for(const b of hkMap.banks){g.moveTo(-b.mapHalfX,b.coast);g.lineTo(b.mapHalfX,b.coast)}g.stroke();
 
       // 2) 港島與九龍陸地基底、公園綠地與廟街步行區
       g.fillStyle = '#111824';
-      g.fillRect(-620, -1560, 1240, 860);
-      g.fillRect(-620, 58, 1240, 1005);
+      g.fillRect(...hkIsl.landRect);g.fillRect(...hkKow.landRect);
 
       g.fillStyle = '#14532d';
-      g.fillRect(330, -1275, 106, 150);
-      g.fillRect(104, -1140, 64, 56);
-      g.fillRect(-64, 221, 44, 102);
-      g.fillRect(-502, 64, 44, 15);
+      for(const rect of hkMap.config.mapParks)g.fillRect(...rect);
       g.fillStyle = '#581c1c';
-      g.fillRect(-146, 512, 27, 128);
+      g.fillRect(...hkMap.config.market);
 
       // 3) 港島與九龍三級柏油道路網 + 中央金黃車道分隔細線！
       g.fillStyle = '#293548';
-      for(const row of [...window.__islRoadRows,...window.__kowRoadRows]){
-        for(const [x0,x1] of row.spans)g.fillRect(x0,row.rz-row.w/2,x1-x0,row.w);
-      }
-      hkNsI.forEach((rx,i)=>{const w=[11.8,13.8,11.2,9.2,12,14.4,15.2,13,14.2,14.5,11.5][i];g.fillRect(rx-w/2,-1446,w,706)});
-      hkNsK.forEach(rx=>g.fillRect(rx-hkKowWidth(rx)/2,92,hkKowWidth(rx),904));
+      hkMap.paintGrid(g,false);
       g.save();g.strokeStyle='#f3bf69';g.lineWidth=3.5;g.setLineDash([10,9]);g.beginPath();
-      g.moveTo(195,92);g.lineTo(192.5,76);g.lineTo(192.5,-730);g.lineTo(190,-746);g.stroke();g.restore();
+      g.moveTo(hkKow.tunnel.x,hkKow.tunnel.z);g.lineTo(192.5,76);g.lineTo(192.5,-730);g.lineTo(hkIsl.tunnel.x,hkIsl.tunnel.z);g.stroke();g.restore();
 
       g.strokeStyle = '#293548'; g.lineCap = 'round';
-      for(const [shore,list] of hkRibbons.entries()){
-        const offset=shore?-420:0;
-        for(const [x1,z1,x2,z2,width] of list){
-          g.lineWidth=width;g.beginPath();g.moveTo(x1,z1+offset);g.lineTo(x2,z2+offset);g.stroke();
-        }
-      }
+      hkMap.paintDiagonals(g,false);
 
       if (isFullVector) {
         g.strokeStyle = 'rgba(234, 179, 8, 0.35)';
         g.lineWidth = Math.max(0.8, 1.0 / Math.max(0.4, curZoom));
-        [92, 204, 336, 496, 656, 826, 996, -746, -832, -916].forEach((rz) => {
-          g.beginPath(); g.moveTo(-545, rz); g.lineTo(545, rz); g.stroke();
-        });
-        [18, -75, 96, -190, 195, 445, 0, 82, -82, 312].forEach((rx) => {
-          g.beginPath();
-          if (rx === 18 || rx === -75 || rx === 96 || rx === -190 || rx === 195 || rx === 445) { g.moveTo(rx, 92); g.lineTo(rx, 996); }
-          else { g.moveTo(rx, -1440); g.lineTo(rx, -746); }
-          g.stroke();
-        });
+        for(const b of hkMap.banks)for(const i of b.highlightRows){
+          const rz=b.roads.zs[i];
+          g.beginPath();g.moveTo(-545,rz);g.lineTo(545,rz);g.stroke();
+        }
+        for(const b of hkMap.banks)for(const i of b.highlightCols){
+          const rx=b.roads.xs[i];
+          g.beginPath();g.moveTo(rx,b.roads.start);g.lineTo(rx,b.roads.end);g.stroke();
+        }
       }
 
       // 4) 全港 800+ 棟建築清晰立體街廓（過濾細碎室內家具碰撞箱，保持建築輪廓乾淨銳利！）
@@ -29655,14 +29799,13 @@ const geo=new THREE.BufferGeometry();
       }
 
       g.save();
-      g.strokeStyle='#7de1a5';g.lineWidth=2.5;g.beginPath();g.moveTo(hkTramStops[0],-832);g.lineTo(hkTramStops.at(-1),-832);g.stroke();
-      for(const x of hkTramStops){g.fillStyle='#ddf8dc';g.fillRect(x-2.4,-834.4,4.8,4.8)}
+      g.strokeStyle='#7de1a5';g.lineWidth=2.5;g.beginPath();g.moveTo(hkTramStops[0],hkIsl.roads.tramZ);g.lineTo(hkTramStops.at(-1),hkIsl.roads.tramZ);g.stroke();
+      for(const x of hkTramStops){g.fillStyle='#ddf8dc';g.fillRect(x-2.4,hkIsl.roads.tramZ-2.4,4.8,4.8)}
       for(const [x,z] of hkMetro){g.fillStyle='#fd6179';g.beginPath();g.arc(x,z,4.5,0,Math.PI*2);g.fill()}
       g.restore();
       // 5) 天星碼頭棧橋
       g.fillStyle = '#7c4d2b';
-      g.fillRect(-15.2, 20.0, 22.4, 38.0);
-      g.fillRect(-11.2, -700.0, 22.4, 38.0);
+      for(const b of hkMap.banks)g.fillRect(...b.pier.deck);
 
       // 6) 【最醒目標示】：所有「無縫直入多層建築」翡翠綠高光建築底框 + 金色大門入口圓點！
       const enterables = window.__seamlessBuildingRegistry || [];
@@ -29839,13 +29982,13 @@ const geo=new THREE.BufferGeometry();
       }
 
       // 2) 更新雙艘 28.0m 天星小輪編隊（「曉星號」西泊位對開、「世星號」東泊位對開）與真實四點波浪浮力
-      const TST_BERTH_Z = 33.5, CEN_BERTH_Z = -675.5;
+      const TST_BERTH_Z=hkKow.pier.berth,CEN_BERTH_Z=hkIsl.pier.berth;
       if (window.ferryFleet) {
         for (let i = 0; i < window.ferryFleet.length; i++) {
           const f = window.ferryFleet[i];
           const isPlayerOnThis = (playerState.mode === 'ferry_passenger' && (playerState.activeFerryIdx || 0) === i);
-          const tstBerthX = -4.0 + f.berthSide * 17.2; // 西泊位 -21.2, 東泊位 +13.2 (精確貼合 22.4m 碼頭跳板末端！)
-          const cenBerthX =  0.0 + f.berthSide * 17.2; // 西泊位 -17.2, 東泊位 +17.2
+          const tstBerthX=hkKow.pier.x+f.berthSide*hkMap.config.ferry.berthOffset;
+          const cenBerthX=hkIsl.pier.x+f.berthSide*hkMap.config.ferry.berthOffset;
 
           if (f.phase === 'docked_tst') {
             f.gangwayOpen += (1.0 - f.gangwayOpen) * Math.min(1, dt * 4.0);
@@ -30264,51 +30407,7 @@ const geo=new THREE.BufferGeometry();
     // ============================================================================
     // 嚴格約束車輛行駛於真實柏油車道與路邊停車灣（杜絕開上星光大道或中環海濱人行道！）
     function clampVehicleToRoadNetwork(pos, onIsland) {
-      if (!onIsland) {
-        const kNsList = [-540.0, -420.0, -295.0, -190.0, -75.0, 18.0, 96.0, 195.0, 320.0, 445.0, 540.0];
-        const kEwList = [92.0, 148.0, 204.0, 336.0, 496.0, 656.0, 826.0, 996.0];
-        let nearEW = 92.0, bestEW = Infinity;
-        for (let i = 0; i < kEwList.length; i++) {
-          const d = Math.abs(pos.z - kEwList[i]);
-          if (d < bestEW) { bestEW = d; nearEW = kEwList[i]; }
-        }
-        let nearNS = 18.0, bestNS = Infinity;
-        for (let i = 0; i < kNsList.length; i++) {
-          const d = Math.abs(pos.x - kNsList[i]);
-          if (d < bestNS) { bestNS = d; nearNS = kNsList[i]; }
-        }
-        const inEW = bestEW <= 6.2;
-        const inNS = bestNS <= 6.5 && pos.z >= 85.8 && pos.z <= 1002.0;
-        if (!inEW && !inNS) {
-          const dEW = bestEW - 6.2;
-          const dNS = pos.z >= 85.8 ? (bestNS - 6.5) : 999.0;
-          if (dNS < dEW) pos.x = nearNS + (pos.x >= nearNS ? 6.5 : -6.5);
-          else pos.z = nearEW + (pos.z >= nearEW ? 6.2 : -6.2);
-          return true;
-        }
-      } else {        const nsList = [-510.0, -405.0, -268.0, -190.0, -82.0, 0.0, 82.0, 190.0, 312.0, 455.0, 545.0];
-        const ewList = [-746.0, -832.0, -916.0, -990.0, -1068.0, -1156.0, -1248.0, -1344.0, -1440.0];
-        let nearEW = -746.0, bestEW = Infinity;
-        for (let i = 0; i < ewList.length; i++) {
-          const d = Math.abs(pos.z - ewList[i]);
-          if (d < bestEW) { bestEW = d; nearEW = ewList[i]; }
-        }
-        let nearNS = 0.0, bestNS = Infinity;
-        for (let i = 0; i < nsList.length; i++) {
-          const d = Math.abs(pos.x - nsList[i]);
-          if (d < bestNS) { bestNS = d; nearNS = nsList[i]; }
-        }
-        const inEW = bestEW <= 6.0;
-        const inNS = bestNS <= 6.2 && pos.z <= -739.4 && pos.z >= -1446.5;
-        if (!inEW && !inNS) {
-          const dEW = bestEW - 6.0;
-          const dNS = pos.z <= -739.4 ? (bestNS - 5.4) : 999.0;
-          if (dNS < dEW) pos.x = nearNS + (pos.x >= nearNS ? 5.4 : -5.4);
-          else pos.z = nearEW + (pos.z >= nearEW ? 6.0 : -6.0);
-          return true;
-        }
-      }
-      return false;
+      return hkMap.clampRoad(pos,onIsland);
     }
 
     function resolveVehicleOBBCollisions(car) {
@@ -30317,18 +30416,8 @@ const geo=new THREE.BufferGeometry();
     }
     function resolveStaticDrive71(car) {
       const pos = car.mesh.position;
-      const onIsland = (pos.z < -380.0);
-      let hit = false;
-      if (pos.x < -588.0) { pos.x = -588.0; hit = true; }
-      else if (pos.x > 588.0) { pos.x = 588.0; hit = true; }
-
-      if (!onIsland) {
-        if (pos.z < 58.8) { pos.z = 58.8; hit = true; }
-        else if (pos.z > 1048.0) { pos.z = 1048.0; hit = true; }
-      } else {
-        if (pos.z > -700.8) { pos.z = -700.8; hit = true; }
-        else if (pos.z < -1535.0) { pos.z = -1535.0; hit = true; }
-      }
+      const bank=hkMap.at(pos.z),onIsland=bank===hkIsl;
+      let hit=hkMap.driveBounds(pos,bank);
 
       const sinY = Math.sin(car.yaw), cosY = Math.cos(car.yaw);
       const offsets = car.kind === 'bus' ? [-4.4, -2.2, 0.0, 2.2, 4.4] : [-1.52, 0.0, 1.52];
@@ -30413,7 +30502,7 @@ const geo=new THREE.BufferGeometry();
 
     function resolveYachtHullCollisions() {
       const pos = yachtPhysics.pos;
-      pos.x = clamp(pos.x, -565.0, 565.0);
+      pos.x = clamp(pos.x, -hkMap.config.water.hullX,hkMap.config.water.hullX);
       const sinY = Math.sin(yachtPhysics.yaw), cosY = Math.cos(yachtPhysics.yaw);
       const hullOffsets = [-2.85, 0.0, 2.85];
       const hullR = 1.62;
@@ -30421,8 +30510,8 @@ const geo=new THREE.BufferGeometry();
       for (let hi = 0; hi < hullOffsets.length; hi++) {
         const off = hullOffsets[hi];
         let sx = pos.x - sinY * off, sz = pos.z - cosY * off;
-        if (sz > 55.2 - hullR) { pos.z -= (sz - (55.2 - hullR)); yachtPhysics.speed *= 0.65; sz = pos.z - cosY * off; }
-        if (sz < -697.2 + hullR) { pos.z += ((-697.2 + hullR) - sz); yachtPhysics.speed *= 0.65; sz = pos.z - cosY * off; }
+        if (sz > hkKow.swim.hull - hullR) { pos.z -= (sz - (hkKow.swim.hull - hullR)); yachtPhysics.speed *= 0.65; sz = pos.z - cosY * off; }
+        if (sz < hkIsl.swim.hull + hullR) { pos.z += ((hkIsl.swim.hull + hullR) - sz); yachtPhysics.speed *= 0.65; sz = pos.z - cosY * off; }
 
         for (let mi = 0; mi < marineObstacleAABBs.length; mi++) {
           const box = marineObstacleAABBs[mi];
@@ -30460,7 +30549,7 @@ const geo=new THREE.BufferGeometry();
 
     function clipCameraRayAgainstBuildings(px,py,pz,cx,cy,cz,pad=.25) {
       const dx=cx-px,dy=cy-py,dz=cz-pz;
-      const cols=queryNearbyColliders(pz < -380,(px+cx)*.5,(pz+cz)*.5,Math.hypot(dx,dz)*.5+pad+.85);
+      const cols=queryNearbyColliders(pz < hkMap.config.collisionSplit,(px+cx)*.5,(pz+cz)*.5,Math.hypot(dx,dz)*.5+pad+.85);
       const len=Math.hypot(dx,dy,dz);
       let stop=1;
       for(const b of cols){
@@ -30535,7 +30624,7 @@ const geo=new THREE.BufferGeometry();
       const d=hkPendingResume;hkPendingResume=null;
       if(!d){hkRememberOutdoor();return;}
       if(d.pos&&Number.isFinite(d.pos.x)&&Number.isFinite(d.pos.z)&&(d.pos.z>=60||d.pos.z<=-701)){
-        hkLastSafe={x:clamp(d.pos.x,-575,575),z:clamp(d.pos.z,-1535,1048),yaw:Number.isFinite(d.pos.yaw)?d.pos.yaw:0};
+        hkLastSafe={x:clamp(d.pos.x,-575,575),z:clamp(d.pos.z,hkIsl.car.far,hkKow.car.far),yaw:Number.isFinite(d.pos.yaw)?d.pos.yaw:0};
         playerState.pos.set(hkLastSafe.x,hkRoadY(hkLastSafe.x,hkLastSafe.z),hkLastSafe.z);window.__notifyCameraTeleportCut();
         playerState.yaw=tpsCamera.yaw=hkLastSafe.yaw;
       }
@@ -30554,7 +30643,7 @@ const geo=new THREE.BufferGeometry();
       for(let a of Array.isArray(d.cars)?d.cars:[]){
         if(a?.kind==='police') a={...a,kind:'van'}; // 原有存檔的車位、車牌和改色
         if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.z)||!Number.isFinite(a.yaw)||Math.abs(a.x)>590||
-          !(a.z>=58&&a.z<=1050 || a.z<=-700&&a.z>=-1536))continue;
+          !(a.z>=hkKow.coast&&a.z<=hkKow.restoreFar || a.z<=hkIsl.coast&&a.z>=hkIsl.restoreFar))continue;
         let c=hkGTA.cars[a.index];
         if(!c||c.kind!==a.kind||used.has(c)) c=hkGTA.cars.find(v=>v.kind===a.kind&&!used.has(v));
         if(!c?.mesh||c.kind==='tram')continue;
@@ -30568,7 +30657,7 @@ const geo=new THREE.BufferGeometry();
           try {toggleEnterExitHKVehicle(c);} finally {hkGTA._resumeRide=false;}
           if(c.kind==='taxi'){
             const m=a.mission;
-            const spots=a.z<-380?TAXI_SPOTS_ISL:TAXI_SPOTS_KOW;
+            const spots=a.z<hkMap.config.collisionSplit?TAXI_SPOTS_ISL:TAXI_SPOTS_KOW;
             const p=spots.find(v=>v.x===m?.px&&v.z===m?.pz),q=spots.find(v=>v.x===m?.dx&&v.z===m?.dz);
             if(p&&q&&p!==q){
               const drop=m.stage==='dropoff',goal=drop?q:p;
@@ -30579,7 +30668,7 @@ const geo=new THREE.BufferGeometry();
               taxiMarkerMesh.material.color.setHex(drop?0xfb7185:0xfde047);
               const b=document.getElementById('taxiMissionBanner');
               if(b){b.textContent='🚕 續程 · '+(drop?'送客':'接客')+'：'+goal.name;b.classList.add('active');}
-            }else startNewTaxiMission(a.z<-380);
+            }else startNewTaxiMission(a.z<hkMap.config.collisionSplit);
           }
         }
         if(Number.isInteger(a.paintHex)&&typeof a.plate==='string'){
@@ -30636,7 +30725,7 @@ const geo=new THREE.BufferGeometry();
           });
         }
         if (data.pos && Number.isFinite(data.pos.x) && Number.isFinite(data.pos.z)) {
-          playerState.pos.set(clamp(data.pos.x, -570, 570), GROUND_Y, data.pos.z < -380 ? clamp(data.pos.z, -1520, -703) : clamp(data.pos.z, 60.5, 1035));
+          playerState.pos.set(clamp(data.pos.x, -570, 570), GROUND_Y, clamp(data.pos.z,...hkMap.at(data.pos.z).save));
           if (Number.isFinite(data.pos.yaw)) { playerState.yaw = data.pos.yaw; tpsCamera.yaw = data.pos.yaw; }
         }
       } catch (_) {}
@@ -31479,17 +31568,7 @@ const geo=new THREE.BufferGeometry();
 
     // 建立雙岸全柏油車道交通（雙向均衡靠左行駛 + 涵蓋九龍與港島擴展區、斜向林蔭大道與電車路，零單邊擠塞！）
     function initDualShoreHKTraffic() {
-      const specs = [
-        { kind: 'taxi',    title: '尖沙咀碼頭紅色的士 · CROWN TAXI', plate: 'HK 1997', x: -19.5, z: 87.2,   yaw: -Math.PI*0.5, axis: 'x', dir: 1, laneDir: 1, min: -535, max: 535, spd: 12.6 },
-        { kind: 'taxi',    title: '廣東道的士站 · CROWN TAXI',       plate: 'TA 6618', x: -68.6, z: 106.0,  yaw: 0.0,          axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
-        { kind: 'taxi',    title: '彌敦道的士站 · CROWN TAXI',       plate: 'NT 2026', x:  10.8, z: 106.0,  yaw: 0.0,          axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
-        { kind: 'minibus', title: '彌敦道紅頂小巴 · PUBLIC LIGHT BUS',plate: 'MB 8821', route: '旺角 $8 特快', x: 25.2, z: 114.0, yaw: Math.PI, axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
-        { kind: 'taxi',    title: '廟街夜市的士站 · CROWN TAXI',     plate: 'TP 8812', x: -183.4,z: 520.0,  yaw: 0.0,          axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
-        { kind: 'taxi',    title: '黃埔號郵輪的士站 · CROWN TAXI',   plate: 'WH 1080', x:  451.2,z: 416.0,  yaw: 0.0,          axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
-        { kind: 'taxi',    title: '紅棉路的士站 · CROWN TAXI',       plate: 'HK 0007', x:  88.2, z: -764.0, yaw: Math.PI,      axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
-        { kind: 'van',     title: '畢打街待命客貨車 · HIACE VAN',    plate: 'VN 5200', x:   5.8, z: -764.0, yaw: Math.PI,      axis: 'parked', dir: 0, laneDir: 0, spd: 0 },
-        { kind: 'taxi',    title: '跑馬地夜馬的士站 · CROWN TAXI',   plate: 'HV 8888', x: 317.8, z: -1202.0,yaw: Math.PI,      axis: 'parked', dir: 0, laneDir: 0, spd: 0 }
-      ];
+      const specs=hkMap.config.fixedCars.map(v=>({...v}));
 
       let tSeed = 51829;
       const tRand = () => { tSeed = (tSeed * 1664525 + 1013904223) >>> 0; return tSeed / 4294967296; };
@@ -31498,53 +31577,37 @@ const geo=new THREE.BufferGeometry();
       const busRoutesIsl = ['10 銅鑼灣/堅尼地城', '15C 中環天星碼頭', '2X 灣仔會展', '111 中環/港澳碼頭', '1 跑馬地馬場'];
       const miniRoutes   = ['旺角 $8 尖沙咀', '佐敦 $7 油麻地', '紅磡 $9 觀塘', '半山 $10 銅鑼灣'];
 
-      const kEwTraffic = [
-        { rz: 92.0,  countPerDir: 4 },
-        { rz: 148.0, countPerDir: 2 },
-        { rz: 204.0, countPerDir: 3 },
-        { rz: 336.0, countPerDir: 3 },
-        { rz: 496.0, countPerDir: 2 },
-        { rz: 656.0, countPerDir: 2 },
-        { rz: 826.0, countPerDir: 2 },
-        { rz: 996.0, countPerDir: 2 }
-      ];
+      const kEwTraffic=hkKow.roads.trafficRows;
       kEwTraffic.forEach(({ rz, countPerDir }, rIdx) => {
         for (const dir of [1, -1]) {
-          const laneZ = dir > 0 ? (rz - 3.4) : (rz + 3.4);
+          const laneZ = dir > 0 ? (rz - hkKow.laneZ) : (rz + hkKow.laneZ);
           const yaw = dir > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
-          const span = 1040.0 / countPerDir;
+          const span = hkKow.spawnX[1] / countPerDir;
           for (let k = 0; k < countPerDir; k++) {
-            const xPos = -515.0 + k * span + (dir > 0 ? 18.0 : 52.0) + tRand() * (span * 0.35);
+            const xPos = hkKow.spawnX[0] + k * span + (dir > 0 ? 18.0 : 52.0) + tRand() * (span * 0.35);
             const roll = tRand();
-            const kind = rz===92&&dir===1&&(k===0||k===2)?'bus':roll < 0.44 ? 'taxi' : (roll < 0.64 ? 'bus' : (roll < 0.82 ? 'minibus' : 'van'));
+            const kind = rz===hkKow.roads.zs[0]&&dir===1&&(k===0||k===2)?'bus':roll < 0.44 ? 'taxi' : (roll < 0.64 ? 'bus' : (roll < 0.82 ? 'minibus' : 'van'));
             const pNo = `${platePrefixes[(rIdx + k) % platePrefixes.length]} ${1200 + Math.floor(tRand() * 8600)}`;
             specs.push({
               kind,
               title: kind === 'bus' ? '九巴雙層空調巴士 · ENVIRO 500' : (kind === 'minibus' ? '香港紅頂公共小巴 · COASTER' : (kind === 'van' ? '港式銀色客貨Van · HIACE' : '香港市區紅色的士 · CROWN TAXI')),
               plate: pNo,
               route: kind === 'bus' ? busRoutesKow[(rIdx + k) % busRoutesKow.length] : miniRoutes[(rIdx + k) % miniRoutes.length],
-              x: xPos, z: laneZ, yaw, axis: 'x', dir, laneDir: dir, min: -535, max: 535,
+              x: xPos, z: laneZ, yaw, axis: 'x', dir, laneDir: dir, min:hkKow.trafficX[0],max:hkKow.trafficX[1],
               spd: kind === 'bus' ? 10.6 : (kind === 'minibus' ? 13.8 : 12.6)
             });
           }
         }
       });
 
-      const kNsTraffic = [
-        { rx: 18.0,   countPerDir: 4 },
-        { rx: -75.0,  countPerDir: 3 },
-        { rx: 96.0,   countPerDir: 2 },
-        { rx: -190.0, countPerDir: 2 },
-        { rx: 195.0,  countPerDir: 2 },
-        { rx: 445.0,  countPerDir: 2 }
-      ];
+      const kNsTraffic=hkKow.roads.trafficCols;
       kNsTraffic.forEach(({ rx, countPerDir }, cIdx) => {
         for (const dir of [-1, 1]) {
-          const laneX = dir < 0 ? (rx - 3.6) : (rx + 3.6);
+          const laneX = dir < 0 ? (rx - hkKow.laneX) : (rx + hkKow.laneX);
           const yaw = dir < 0 ? 0.0 : Math.PI;
-          const span = 850.0 / countPerDir;
+          const span = hkKow.spawnZ[1] / countPerDir;
           for (let k = 0; k < countPerDir; k++) {
-            const zPos = 112.0 + k * span + (dir < 0 ? 15.0 : 48.0) + tRand() * (span * 0.35);
+            const zPos = hkKow.spawnZ[0] + k * span + (dir < 0 ? 15.0 : 48.0) + tRand() * (span * 0.35);
             const roll = tRand();
             const kind = roll < 0.44 ? 'taxi' : (roll < 0.68 ? 'bus' : (roll < 0.86 ? 'minibus' : 'van'));
             const pNo = `${platePrefixes[(cIdx + k + 3) % platePrefixes.length]} ${1100 + Math.floor(tRand() * 8800)}`;
@@ -31553,51 +31616,39 @@ const geo=new THREE.BufferGeometry();
               title: kind === 'bus' ? '九巴彌敦道幹線 · ENVIRO 500' : (kind === 'minibus' ? '旺角特快紅頂小巴 · PLB' : (kind === 'van' ? '九龍商業客貨Van · HIACE' : '九龍市區紅色的士 · CROWN TAXI')),
               plate: pNo,
               route: kind === 'bus' ? busRoutesKow[(cIdx + k) % busRoutesKow.length] : miniRoutes[(cIdx + k) % miniRoutes.length],
-              x: laneX, z: zPos, yaw, axis: 'z', dir, laneDir: dir, min: 98, max: 988,
+              x: laneX, z: zPos, yaw, axis: 'z', dir, laneDir: dir, min:hkKow.trafficZ[0],max:hkKow.trafficZ[1],
               spd: kind === 'bus' ? 10.5 : (kind === 'minibus' ? 13.6 : 12.4)
             });
           }
         }
       });
 
-      [
-        { rz: -746.0,  countPerDir: 3, hasTram: false },
-        { rz: -832.0,  countPerDir: 3, hasTram: true  },
-        { rz: -916.0,  countPerDir: 2, hasTram: false },
-        { rz: -1068.0, countPerDir: 2, hasTram: false },
-        { rz: -1344.0, countPerDir: 2, hasTram: false }
-      ].forEach(({ rz, countPerDir, hasTram }, rIdx) => {
+      hkIsl.roads.trafficRows.forEach(({ rz, countPerDir, hasTram }, rIdx) => {
         for (const dir of [1, -1]) {
-          const laneZ = dir > 0 ? (rz - 3.3) : (rz + 3.3);
+          const laneZ = dir > 0 ? (rz - hkIsl.laneZ) : (rz + hkIsl.laneZ);
           const yaw = dir > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
-          const span = 1000.0 / countPerDir;
+          const span = hkIsl.spawnX[1] / countPerDir;
           for (let k = 0; k < countPerDir; k++) {
-            const xPos = -495.0 + k * span + (dir > 0 ? 15.0 : 45.0) + tRand() * (span * 0.35);
+            const xPos = hkIsl.spawnX[0] + k * span + (dir > 0 ? 15.0 : 45.0) + tRand() * (span * 0.35);
             const isTramSlot = hasTram && (k % 2 === 0);
             const roll = tRand();
-            const kind = rz===-746&&dir===-1&&(k===0||k===2)?'bus':isTramSlot ? 'tram' : (roll < 0.48 ? 'taxi' : (roll < 0.72 ? 'bus' : 'van'));
+            const kind = rz===hkIsl.roads.zs[0]&&dir===-1&&(k===0||k===2)?'bus':isTramSlot ? 'tram' : (roll < 0.48 ? 'taxi' : (roll < 0.72 ? 'bus' : 'van'));
             const pNo = `HK ${2000 + Math.floor(tRand() * 7800)}`;
             specs.push({
               kind,
               title: kind === 'tram' ? '香港雙層叮叮電車 · HK TRAMWAYS' : (kind === 'bus' ? '城巴雙層空調巴士 · CITYBUS' : (kind === 'van' ? '港式銀色客貨Van · HIACE' : '港島市區紅色的士 · CROWN TAXI')),
               plate: pNo,
               route: kind === 'tram' ? (dir > 0 ? '銅鑼灣 · 跑馬地' : '中環 · 堅尼地城') : busRoutesIsl[(rIdx + k) % busRoutesIsl.length],
-              x: xPos, z: laneZ, yaw, axis: 'x', dir, laneDir: dir, min: -520, max: 520,
+              x: xPos, z: laneZ, yaw, axis: 'x', dir, laneDir: dir, min:hkIsl.trafficX[0],max:hkIsl.trafficX[1],
               spd: kind === 'tram' ? 8.6 : (kind === 'bus' ? 10.8 : 13.2)
             });
           }
         }
       });
 
-      [
-        { x1: -75.0, z1: 496.0, x2: 195.0, z2: 204.0, label: '加士居道斜向紅色的士', kind: 'taxi' },
-        { x1:  18.0, z1: 656.0, x2: 445.0, z2: 996.0, label: '窩打老道斜向九巴幹線', kind: 'bus' },
-        { x1:  82.0, z1: -916.0,x2: -190.0,z2: -1440.0,label: '花園道半山紅色的士', kind: 'taxi' },
-        { x1:  82.0, z1: -916.0,x2: 312.0, z2: -1156.0,label: '跑馬地快線紅頂小巴', kind: 'minibus' }
-      ].forEach((dg, dIdx) => {
-        const edges=[[0,1],[2,3],[0,1,2],[3,4]][dIdx];
+      hkMap.banks.flatMap((b,shore)=>b.lines.map(line=>({...line,shore}))).forEach((dg,dIdx)=>{
         for(const dir of [1,-1]){
-          const hkPath=hkLanePath(dIdx>=2?1:0,edges,dir);
+          const hkPath=hkLanePath(dg.shore,dg.edges,dir);
           const [sx,sz]=hkPath[0],[ex,ez]=hkPath.at(-1);
           const yaw=Math.atan2(sx-hkPath[1][0],sz-hkPath[1][1]);
           specs.push({
@@ -31610,15 +31661,15 @@ const geo=new THREE.BufferGeometry();
         }
       });
 
-      [-405.0, -82.0, 0.0, 82.0, 312.0, 455.0].forEach((rx, idx) => {
+      hkIsl.roads.trafficCols.forEach(({rx},idx)=>{
         for (const dir of [-1, 1]) {
-          const laneX = dir < 0 ? (rx - 3.2) : (rx + 3.2);
+          const laneX = dir < 0 ? (rx - hkIsl.laneX) : (rx + hkIsl.laneX);
           specs.push({
             kind: (idx + (dir > 0 ? 1 : 0)) % 2 === 0 ? 'taxi' : 'minibus',
             title: dir < 0 ? '港島北行紅色的士 · CROWN TAXI' : '港島南行專線小巴 · MINIBUS',
             plate: `CE ${3100 + idx * 711 + (dir > 0 ? 50 : 0)}`, route: '中環 $6 半山',
-            x: laneX, z: dir < 0 ? (-765.0 - idx * 65.0) : (-1390.0 + idx * 65.0),
-            yaw: dir < 0 ? 0.0 : Math.PI, axis: 'z', dir, laneDir: dir, min: -1435, max: -752, spd: 11.4
+            x:laneX,z:hkIsl.spawnZ[dir<0?0:1]+dir*idx*hkIsl.spawnZ[2],
+            yaw: dir < 0 ? 0.0 : Math.PI, axis: 'z', dir, laneDir: dir, min:hkIsl.trafficZ[0],max:hkIsl.trafficZ[1], spd: 11.4
           });
         }
       });
@@ -31630,7 +31681,7 @@ const geo=new THREE.BufferGeometry();
         hkTrafficGroup.add(mesh);
         hkGTA.cars.push({
           ...sp,
-          _hkLine: sp.kind==='bus'&&sp.axis==='x'&&((sp.dir===1&&sp.z===88.6)||(sp.dir===-1&&sp.z===-742.7)),
+          _hkLine: sp.kind==='bus'&&sp.axis==='x'&&((sp.dir===1&&sp.z===hkKow.roads.busZ)||(sp.dir===-1&&sp.z===hkIsl.roads.busZ)),
           laneDir: sp.laneDir || sp.dir || ((idx % 2 === 0) ? 1 : -1),
           stuckTimer: 0.0,
           mesh, curSpd: sp.spd, steerAngle: 0,
@@ -31966,25 +32017,7 @@ const geo=new THREE.BufferGeometry();
     taxiMarkerMesh.visible = false;
     scene.add(taxiMarkerMesh);
 
-    const TAXI_SPOTS_KOW = [
-      { name: '尖沙咀鐘樓路線站', x: -24.0,   z: 88.8 },
-      { name: '彌敦道翠華茶餐廳口', x: 18.0,  z: 108.0 },
-      { name: '西九龍 M+ 博物館站', x: -168.0, z: 88.8 },
-      { name: '西九香港故宮博物館站', x: -360.0, z: 88.8 },
-      { name: '西九龍高鐵總站口', x: -480.0,  z: 336.0 },
-      { name: '佐敦廟街夜市牌樓口', x: -132.5, z: 496.0 },
-      { name: '油麻地天后廟與舊警署', x: -190.0, z: 826.0 },
-      { name: '紅磡香港體育館站', x: 255.0,   z: 88.8 },
-      { name: '紅磡黃埔號郵輪商場站', x: 445.0, z: 416.0 }
-    ];
-        const TAXI_SPOTS_ISL = [
-      { name: '中環畢打街口', x: 0.0, z: -746.0 },
-      { name: '中環 IFC 國金二期', x: -108.0, z: -746.0 },
-      { name: '金鐘中銀大廈站', x: 108.0, z: -746.0 },
-      { name: '灣仔會展中心站', x: 162.0, z: -746.0 },
-      { name: '銅鑼灣時代廣場口', x: 340.0, z: -746.0 },
-      { name: '上環信德港澳碼頭', x: -230.0, z: -746.0 }
-    ];
+    const TAXI_SPOTS_KOW=hkKow.taxi,TAXI_SPOTS_ISL=hkIsl.taxi;
 
     function startNewTaxiMission(onIsland) {
       const pool = onIsland ? TAXI_SPOTS_ISL : TAXI_SPOTS_KOW;
@@ -32020,7 +32053,7 @@ const geo=new THREE.BufferGeometry();
 
       const camDir = new THREE.Vector3();
       camera.getWorldDirection(camDir);
-      const isFacingHarbour = (playerState.pos.z > 0 && camDir.z < -0.38) || (playerState.pos.z < -380 && camDir.z > 0.38) || (playerState.pos.z <= 0 && playerState.pos.z >= -380);
+      const isFacingHarbour = (playerState.pos.z > 0 && camDir.z < -0.38) || (playerState.pos.z < hkMap.config.collisionSplit && camDir.z > 0.38) || (playerState.pos.z <= 0 && playerState.pos.z >= hkMap.config.collisionSplit);
       const checkSubjectInView = (wx, wy, wz, maxDist = 420.0) => {
         const dx = wx - camera.position.x, dy = wy - camera.position.y, dz = wz - camera.position.z;
         const d = Math.hypot(dx, dy, dz);
@@ -32123,7 +32156,7 @@ const geo=new THREE.BufferGeometry();
     function findNearestHKVehicle(maxDist = 5.6) {
       let best = null, bestD = maxDist;
       const px = playerState.pos.x, py = playerState.pos.y, pz = playerState.pos.z;
-      const onIsl = pz < -380.0;
+      const onIsl = pz < hkMap.config.collisionSplit;
       for (let i = 0; i < hkGTA.cars.length; i++) {
         const c = hkGTA.cars[i];
         if (!c.mesh || !c.mesh.visible) continue;
@@ -32346,7 +32379,7 @@ const geo=new THREE.BufferGeometry();
       if(best._hkLine){best._hkLine=false;best._halt=0;best.doorsOpen=false;hkBoarders(best,false)}
       if(hkGTA._resumeRide)return;
       if (best.kind === 'taxi') {
-        startNewTaxiMission(best.mesh.position.z < -380.0);
+        startNewTaxiMission(best.mesh.position.z < hkMap.config.collisionSplit);
         showCantonSub('的士電台 Call台', '司機大佬，有客喺前面黃色光柱截車呀，載佢去目的地即賺港幣車資！');
       } else if (best.kind === 'mansory_maybach_s680') {
         best.doorsOpen = false;
@@ -32467,33 +32500,9 @@ const geo=new THREE.BufferGeometry();
     };
 
     const HK_MAP_LABELS = [
-      ...hkMetro.map(([x,z,t])=>({x,z,t:"Ⓜ "+t,col:"#ff9ead"})),{x:195,z:92,t:"Q · 紅隧",col:"#fbbf24"},{x:190,z:-746,t:"Q · 紅隧",col:"#fbbf24"},
-      { x: -14,   z: 70,    t: '📍 尖沙咀鐘樓 & 天星碼頭', col: '#ffd166' },
-      { x: -172,  z: 72,    t: '🎨 西九 M+ 博物館',        col: '#7dd3fc' },
-      { x: -228,  z: 120,   t: '🏙️ 環球貿易廣場 ICC',      col: '#e2e8f0' },
-      { x: -360,  z: 72,    t: '🏛️ 香港故宮文化博物館',    col: '#fde047' },
-      { x: -480,  z: 270,   t: '🚄 西九龍高鐵總站',        col: '#fb923c' },
-      { x: -132,  z: 270,   t: '🎭 西九戲曲中心',          col: '#f9a8d4' },
-      { x: -42,   z: 272,   t: '🌳 九龍公園 & 清真寺',     col: '#86efac' },
-      { x: 18,    z: 365,   t: '🏮 彌敦道黃金一英里',      col: '#ffd166' },
-      { x: -132,  z: 576,   t: '🍲 佐敦廟街夜市',          col: '#fca5a5' },
-      { x: -132,  z: 741,   t: '⛩️ 油麻地天后廟 & 舊警署', col: '#fcd34d' },
-      { x: -242,  z: 911,   t: '🍊 油麻地百年果欄',        col: '#fdba74' },
-      { x: 258,   z: 270,   t: '🎓 香港理工大學',          col: '#fda4af' },
-      { x: 268,   z: 120,   t: '🏟️ 紅磡香港體育館(紅館)',  col: '#cbd5e1' },
-      { x: 492,   z: 416,   t: '🚢 紅磡黃埔號郵輪商場',    col: '#93c5fd' },
-      { x: 0,     z: -375,  t: '🌊 維多利亞港 VICTORIA HARBOUR', col: '#38bdf8' },
-      { x: 0,     z: -692,  t: '🎡 中環7號碼頭 & 摩天輪',  col: '#ffd166' },
-      { x: -114,  z: -786,  t: '📈 中環 Two IFC 國金二期', col: '#7dd3fc' },
-      { x: 0,     z: -832,  t: '🚋 畢打街 & 德輔道中電車路', col: '#86efac' },
-      { x: 12,    z: -856,  t: '🍸 蘭桂坊 LKF 酒吧區',     col: '#f472b6' },
-      { x: 114,   z: -788,  t: '💎 中銀大廈 & 匯豐總行',   col: '#a7f3d0' },
-      { x: 158,   z: -694,  t: '🕊️ 灣仔香港會議展覽中心',  col: '#e2e8f0' },
-      { x: 368,   z: -832,  t: '🛍️ 銅鑼灣時代廣場/世貿',   col: '#fbcfe8' },
-      { x: -41,   z: -1030, t: '🏛️ 中環大館古蹟 & 荷李活道', col: '#fde047' },
-      { x: 136,   z: -1112, t: '🌿 金鐘香港公園 & 溫室',   col: '#86efac' },
-      { x: 384,   z: -1202, t: '🏇 跑馬地夜馬草地賽道',     col: '#4ade80' },
-      { x: -40,   z: -1344, t: '🏔️ 港島半山般咸道 & 干德道', col: '#93c5fd' }
+      ...hkMetro.map(([x,z,t])=>({x,z,t:"Ⓜ "+t,col:"#ff9ead"})),
+      ...hkMap.banks.map(b=>({...b.tunnel,t:"Q · 紅隧",col:"#fbbf24"})),
+      ...hkMap.config.labels
     ];
 
     // =========================================================================
@@ -32567,13 +32576,13 @@ const gpsBeaconMesh = new THREE.Mesh(
     // 建立雙岸真實十字路口拓撲圖 (Kowloon 11×10 + HK Island 11×7 + 天星小輪跨海接駁邊)
     /* 沿路面導航：把道路畫成網格再做 A* 搜索 */
 const hkRoadRouter=(()=>{
-const C=3,X0=-700,Z0=-1600,W=467,H=907;let clear=null;
+const C=hkMap.config.navigationStep,X0=MM_MIN_X,Z0=MM_MIN_Z;
+const W=Math.ceil((MM_MAX_X-X0)/C),H=Math.ceil((MM_MAX_Z-Z0)/C);let clear=null;
 function build(){
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
  g.scale(1/C,1/C);g.translate(-X0,-Z0);g.fillStyle=g.strokeStyle='#fff';g.lineCap='round';
- for(const row of [...window.__islRoadRows,...window.__kowRoadRows])for(const [a,b] of row.spans)g.fillRect(a,row.rz-row.w/2,b-a,row.w);
- hkNsI.forEach(x=>g.fillRect(x-6,-1446,12,706));hkNsK.forEach(x=>g.fillRect(x-hkKowWidth(x)/2,92,hkKowWidth(x),904));
- for(const [,list] of hkRibbons.entries())for(const [a,b,d,e,w] of list){g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(d,e);g.stroke();}
+ hkMap.paintGrid(g,true);
+ hkMap.paintDiagonals(g,true);
  const px=g.getImageData(0,0,W,H).data;clear=new Uint8Array(W*H);
  for(let i=0;i<W*H;i++)if(px[i*4+3]>100)clear[i]=1;
  for(let k=1;k<4;k++)for(let i=W;i<W*H-W;i++)if(clear[i]===k&&clear[i-1]>=k&&clear[i+1]>=k&&clear[i-W]>=k&&clear[i+W]>=k)clear[i]=k+1;
@@ -32633,48 +32642,24 @@ const gpsGraph = (() => {
         edges.get(b).push({ to: a, cost: d });
       };
 
-      const kXs = [-540, -420, -295, -190, -75, 18, 96, 195, 320, 445, 540];
-      const kZs = [64, 92, 148, 204, 268, 336, 416, 496, 576, 656, 741, 826, 911, 996];
-      const kGrid = kXs.map((x) => kZs.map((z) => addNode(x, z, 'kow')));
-      for (let ix = 0; ix < kXs.length; ix++) {
-        for (let iz = 0; iz < kZs.length; iz++) {
-          if (ix + 1 < kXs.length) link(kGrid[ix][iz], kGrid[ix + 1][iz]);
-          if (iz + 1 < kZs.length) link(kGrid[ix][iz], kGrid[ix][iz + 1]);
+      // Maintain the original node and edge ordering for equal-cost paths.
+      function buildShoreGraph(bank){
+        const {id,roads:r,pier,tunnel,tunnelCol}=bank;
+        const grid=r.xs.map(x=>r.navZ.map(z=>addNode(x,z,id)));
+        for(let ix=0;ix<grid.length;ix++)for(let iz=0;iz<r.navZ.length;iz++){
+          if(ix+1<grid.length)link(grid[ix][iz],grid[ix+1][iz]);
+          if(iz+1<r.navZ.length)link(grid[ix][iz],grid[ix][iz+1]);
         }
+        for(const [a,b,c,d] of bank.diagonals)link(grid[a][b+1],grid[c][d+1],.98);
+        const pierNode=addNode(pier.x,pier.node,id);
+        for(const [x,z] of pier.links)link(pierNode,grid[x][z]);
+        const entry=addNode(tunnel.x,tunnel.z,id);
+        link(entry,grid[tunnelCol][1]);link(entry,grid[tunnelCol][0]);
       }
-      function connectDiagonals(shore,xs,zs,grid){
-        const zShift=shore?-420:0;
-        for(const [x,z,u,v] of hkRibbons[shore]){
-          const a=grid[xs.indexOf(x)]?.[zs.indexOf(z+zShift)],b=grid[xs.indexOf(u)]?.[zs.indexOf(v+zShift)];
-          if(a===undefined||b===undefined)throw new Error("Diagonal without junction");
-          link(a,b,.98);
-        }
-      }
-      connectDiagonals(0,kXs,kZs,kGrid);
-
-      const tstPierNode = addNode(-4.0, 62.0, 'kow');
-      link(tstPierNode, kGrid[4][0]); link(tstPierNode, kGrid[5][0]); link(tstPierNode, kGrid[5][1]);
-      const kowTunnelNode = addNode(195.0, 92.0, 'kow');
-      link(kowTunnelNode, kGrid[7][1]); link(kowTunnelNode, kGrid[7][0]);
-
-      const iXs = [-510, -405, -268, -190, -82, 0, 82, 190, 312, 455, 545];
-      const iZs = [-706, -746, -832, -916, -990, -1068, -1156, -1248, -1344, -1440];
-      const iGrid = iXs.map((x) => iZs.map((z) => addNode(x, z, 'isl')));
-      for (let ix = 0; ix < iXs.length; ix++) {
-        for (let iz = 0; iz < iZs.length; iz++) {
-          if (ix + 1 < iXs.length) link(iGrid[ix][iz], iGrid[ix + 1][iz]);
-          if (iz + 1 < iZs.length) link(iGrid[ix][iz], iGrid[ix][iz + 1]);
-        }
-      }
-      connectDiagonals(1,iXs,iZs,iGrid);
-
-      const cenPierNode = addNode(0.0, -704.0, 'isl');
-      link(cenPierNode, iGrid[5][0]); link(cenPierNode, iGrid[5][1]);
-      const islTunnelNode = addNode(190.0, -746.0, 'isl');
-      link(islTunnelNode, iGrid[7][1]); link(islTunnelNode, iGrid[7][0]);
+      hkMap.banks.forEach(buildShoreGraph);
 
       function isSegmentBlockedByBuilding(ax, az, bx, bz) {
-        const onIsl = ((az + bz) * 0.5) < -380.0;
+        const onIsl = ((az + bz) * 0.5) < hkMap.config.collisionSplit;
         const list = onIsl ? centralColliders : worldColliders;
         const steps = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 2.2));
         for (let s = 1; s < steps; s++) {
@@ -32693,7 +32678,7 @@ const gpsGraph = (() => {
       }
 
       function nearestNode(x, z, shoreOverride = null) {
-        const shore = shoreOverride || (z < -320 ? 'isl' : 'kow');
+        const shore=shoreOverride||hkMap.nav(z).id;
         let best = 0, bestScore = Infinity;
         for (let i = 0; i < nodes.length; i++) {
           if (nodes[i].shore !== shore || hkSkipFootpath(nodes[i].z)) continue;
@@ -32773,13 +32758,11 @@ const onRoad=hkRoadRouter.route(sx,sz,tx,tz);if(onRoad)return onRoad;
       }
 
       function computeRoute(sx, sz, tx, tz) {
-        const sShore = sz < -320 ? 'isl' : 'kow';
-        const tShore = tz < -320 ? 'isl' : 'kow';
-        if (sShore === tShore) return solveSingleShoreAStar(sx, sz, tx, tz, sShore);
-        const isCarMode = (playerState.mode === 'driving_car' && hkGTA.drivingCar && hkGTA.drivingCar.kind !== 'tram');
-        const hub = (sShore === 'kow')
-          ? (isCarMode ? { x: 195.0, z: 95.5, mode: 'tunnel' } : { x: -4.0, z: 58.8, mode: 'ferry' })
-          : (isCarMode ? { x: 190.0, z: -746.0, mode: 'tunnel' } : { x: 0.0, z: -700.8, mode: 'ferry' });
+        const origin=hkMap.nav(sz),sShore=origin.id,tShore=hkMap.nav(tz).id;
+        if(sShore===tShore)return solveSingleShoreAStar(sx,sz,tx,tz,sShore);
+        const isCarMode=playerState.mode==='driving_car'&&hkGTA.drivingCar&&hkGTA.drivingCar.kind!=='tram';
+        const hub=isCarMode?{x:origin.tunnel.x,z:origin.tunnelApproach??origin.tunnel.z,mode:'tunnel'}
+          :{x:origin.pier.x,z:origin.car.near,mode:'ferry'};
         const leg1 = solveSingleShoreAStar(sx, sz, hub.x, hub.z, sShore);
         if (leg1.length > 0) leg1[leg1.length - 1].transitStop = hub.mode;
         return leg1;
@@ -32839,7 +32822,7 @@ const onRoad=hkRoadRouter.route(sx,sz,tx,tz);if(onRoad)return onRoad;
       hkGpsState.destX = tx;
       hkGpsState.destZ = tz;
       hkGpsState.isBuildingDoor = !!isBuildingDoor;
-      hkGpsState._shoreWasIsl = (playerState.pos.z < -320);
+      hkGpsState._shoreWasIsl = (playerState.pos.z < hkMap.config.navigationSplit);
       hkGpsState._wasDriving  = (playerState.mode === 'driving_car');
       hkGpsState._rerouteCd   = 0.0;
       hkGpsState.waypoints = gpsGraph.computeRoute(playerState.pos.x, playerState.pos.z, tx, tz);
@@ -32881,7 +32864,7 @@ const onRoad=hkRoadRouter.route(sx,sz,tx,tz);if(onRoad)return onRoad;
       gpsRingMesh.scale.set(sPulse, sPulse, 1.0);
       if (hkGpsState._rerouteCd > 0) hkGpsState._rerouteCd -= dt;
 
-      const curIsl = (playerState.pos.z < -320);
+      const curIsl = (playerState.pos.z < hkMap.config.navigationSplit);
       const curDrv = (playerState.mode === 'driving_car');
       if (curIsl !== hkGpsState._shoreWasIsl || curDrv !== hkGpsState._wasDriving) {
         hkGpsState._shoreWasIsl = curIsl;
@@ -32920,7 +32903,7 @@ const onRoad=hkRoadRouter.route(sx,sz,tx,tz);if(onRoad)return onRoad;
         pathLen += Math.hypot(wk.x - px0, wk.z - pz0);
         px0 = wk.x; pz0 = wk.z;
       }
-      const crossHarbour = ((playerState.pos.z > 0 && hkGpsState.destZ < -320) || (playerState.pos.z < -320 && hkGpsState.destZ > 0));
+      const crossHarbour = ((playerState.pos.z > 0 && hkGpsState.destZ < hkMap.config.navigationSplit) || (playerState.pos.z < hkMap.config.navigationSplit && hkGpsState.destZ > 0));
       const remDist = Math.round(pathLen);
       const hudTxt = document.getElementById('gpsNavHudText');
       if (hudTxt) {
@@ -32950,19 +32933,19 @@ const onRoad=hkRoadRouter.route(sx,sz,tx,tz);if(onRoad)return onRoad;
     function teleportToMapPoint(wx, wz, label = '') {
       if(window.__hkPaintBusy?.())return;
       if(hkTube.car)hkLeaveTunnel(hkTube.car,hkTube.car.mesh.position.z>-327,true);
-      wx = clamp(wx, -588, 588);
-      if (wz > -700.8 && wz < 58.8) {
+      wx=clamp(wx,-hkKow.car.halfX,hkKow.car.halfX);
+      if(wz>hkIsl.car.near&&wz<hkKow.car.near){
         if (playerState.mode === 'yacht_driver') {
-          yachtPhysics.pos.set(wx, 0, clamp(wz, -675, 42));
+          yachtPhysics.pos.set(wx, 0, clamp(wz, ...hkMap.config.water.boatWarp));
           yachtPhysics.speed = 0;
           resolveYachtHullCollisions();
           toggleFullInteractiveMap(false);
           showToast(`🚤 已傳送快艇至維港海域 (${Math.round(wx)}, ${Math.round(wz)})`);
           return;
         }
-        wz = (wz < -320) ? -706.0 : 63.5;
+        wz=hkMap.nav(wz).warp;
       } else {
-        wz = wz < -380 ? clamp(wz, -1535, -701.5) : clamp(wz, 59.5, 1048);
+        wz=hkMap.at(wz)===hkIsl?clamp(wz,hkIsl.car.far,hkIsl.warpNear):clamp(wz,hkKow.warpNear,hkKow.car.far);
       }
       const inCarNow = !!(playerState.mode === 'driving_car' && hkGTA.drivingCar && hkGTA.drivingCar.kind !== 'tram');
       resetAllTransientPlayerActions(inCarNow);
@@ -33207,7 +33190,7 @@ if(window.__hkMap){
       if(!next){fullMapState.resetTouches?.();document.getElementById('fullMapBody')?.classList.remove('pad-active');}
       if (next) {
         fullMapState.cx = playerState.pos.x;
-        fullMapState.cz = clamp(playerState.pos.z, -1535, 1048);
+        fullMapState.cz = clamp(playerState.pos.z, hkIsl.car.far,hkKow.car.far);
         fullMapState.zoom = Math.max(fullMapState.zoom, 0.85);
         fullMapModalEl?.classList.add('open');
         populateMapBuildingDirectory();
@@ -33271,8 +33254,8 @@ if(window.__hkMap){
         const dx = e.clientX - fullMapState.downX;
         const dy = e.clientY - fullMapState.downY;
         if (Math.hypot(dx, dy) > 5) fullMapState.moved = true;
-        fullMapState.cx = clamp(fullMapState.startCx - dx / fullMapState.zoom, -588, 588);
-        fullMapState.cz = clamp(fullMapState.startCz + dy / fullMapState.zoom, -1535, 1048);
+        fullMapState.cx = clamp(fullMapState.startCx - dx / fullMapState.zoom, -hkKow.car.halfX,hkKow.car.halfX);
+        fullMapState.cz = clamp(fullMapState.startCz + dy / fullMapState.zoom, hkIsl.car.far,hkKow.car.far);
         fullMapState._needsRedraw = true; renderFullInteractiveMap();
       });
       fullMapCanvas.addEventListener('pointerup', (e) => {
@@ -33287,7 +33270,7 @@ if(window.__hkMap){
           const sy = e.clientY - rect.top;
           let wx = fullMapState.cx + (sx - rect.width * 0.5) / fullMapState.zoom;
           let wz = fullMapState.cz - (sy - rect.height * 0.5) / fullMapState.zoom;
-          wx = clamp(wx, -588, 588); wz = clamp(wz,-1535,1048);
+          wx = clamp(wx, -hkKow.car.halfX,hkKow.car.halfX); wz = clamp(wz,hkIsl.car.far,hkKow.car.far);
 
           // 檢查是否點在某棟無縫可進建築上 -> 自動吸附至該建築正門外人行道！
           let hitBldg = null;
@@ -33306,7 +33289,7 @@ if(window.__hkMap){
             if (hitBldg) {
               setHKGpsDestination(hitBldg.navX, hitBldg.navZ, hitBldg.name, true);
             } else {
-              const safeZ = (wz > -700.5 && wz < 58.8) ? (wz < -320 ? -706.0 : 63.5) : wz;
+              const safeZ=hkMap.markerZ(wz);
               setHKGpsDestination(wx, safeZ, `地圖標記點 (${Math.round(wx)}, ${Math.round(safeZ)})`);
             }
           }
@@ -33490,24 +33473,8 @@ if(window.__hkMap){
       btn.addEventListener('click', () => {
         const key = btn.getAttribute('data-hk-tp');
         resetAllTransientPlayerActions(false);
-        const tpMap = {
-          tst_pier:       { x: -14.0,  z: 65.5,   yaw: 0.0,          name: '尖沙咀海濱與鐘樓' },
-          retail35:       { x: 29.16, z: 235.2, yaw: -1.86, name: '彌敦道霓虹商街' },
-          tst_nathan:     { x:  18.0,  z: 222.0,  yaw: Math.PI,      name: '彌敦道黃金一英里 & 九龍清真寺' },
-
-          west_kowloon:   { x: -168.0, z: 62.5,   yaw: 0.2,          name: '西九龍 M+ 巨幕 & ICC 海濱' },
-          palace_museum:  { x: -360.0, z: 61.8,   yaw: 0.0,          name: '西九香港故宮文化博物館海濱' },
-          temple_street:  { x: -132.5, z: 518.0,  yaw: Math.PI,      name: '佐敦廟街夜市牌樓步行街' },
-          whampoa_ship:   { x:  454.0, z: 416.0,  yaw: -Math.PI*0.5, name: '紅磡黃埔號陸上郵輪商場' },
-          central_pier:   { x:   0.0,  z: -708.0, yaw: Math.PI,      name: '中環 7 號碼頭 & 摩天輪' },
-          central_pedder: { x:   0.0,  z: -770.0, yaw: Math.PI,      name: '中環畢打街摩天峽谷' },
-          central_boc:    { x:  82.0,  z: -766.0, yaw: Math.PI,      name: '金鐘中銀大廈與匯豐總行' },
-          central_ifc:    { x: -104.0, z: -750.0, yaw: 0.0,          name: '中環 IFC 港股交易廳門口' },
-          central_lkf:    { x:  10.0,  z: -852.0, yaw: -Math.PI*0.5, name: '中環蘭桂坊酒吧門口' },
-          central_taikwun:{ x: -41.0,  z: -1005.0, yaw: 0.0,          name: '中環大館古蹟 & 荷李活道' },
-          happy_valley:   { x: 312.0,  z: -1202.0,yaw: -Math.PI*0.5, name: '跑馬地夜馬草地賽道' }
-        };
-                const sp = tpMap[key];
+        const point=hkMap.config.teleports[key];
+        const sp=point&&{...point};
 
         const match={central_ifc:/國際金融|IFC/i,central_lkf:/蘭桂坊/,west_kowloon:/M\+/i}[key];
         const site=match&&(window.__seamlessBuildingRegistry||[]).find(b=>match.test(b.name)&&Number.isFinite(b.navX)&&Number.isFinite(b.navZ));
@@ -34192,7 +34159,7 @@ if(window.__hkMap){
                   updateCashUI(earned);
                   playThemeChord([523.25, 659.25, 783.99, 1046.5]);
                   showCantonSub('香港乘客', `唔該晒司機大佬！車資連貼士 HK$ ${earned} 俾你，唔使找喇！`, 2);
-                  startNewTaxiMission(tCar.mesh.position.z < -380.0);
+                  startNewTaxiMission(tCar.mesh.position.z < hkMap.config.collisionSplit);
                 }
               }
             } else if (!tm._warnedStop || simT - tm._warnedStop > 2.5) {
@@ -34228,9 +34195,9 @@ if(window.__hkMap){
           // [v37 雙向均衡靠左行駛 + 視錐外遠距無閃現調度]
           const carRecycleR = Math.max(165.0, (graphicsConfig.drawDist || 285.0) + 20.0);
           if (!c._hkLine && cDistSq > carRecycleR * carRecycleR && hkRecycleClear(c.mesh.position.x,c.mesh.position.z) && c.kind !== 'tram' && c.axis !== 'diag') {
-            const pOnIsl = playerState.pos.z < -380.0;
-            const nsArr = pOnIsl ? [-510, -405, -268, -190, -82, 0, 82, 190, 312, 455, 545] : [-540, -420, -295, -190, -75, 18, 96, 195, 320, 445, 540];
-            const ewArr = pOnIsl ? [-746, -832, -916, -990, -1068, -1156, -1248, -1344, -1440] : [92, 148, 204, 336, 496, 656, 826, 996];
+            const shoreBank=hkMap.at(playerState.pos.z),pOnIsl=shoreBank===hkIsl;
+            const nsArr=shoreBank.roads.xs,ewArr=shoreBank.roads.vehicleZ;
+
             const camFwdX = -Math.sin(tpsCamera.yaw), camFwdZ = -Math.cos(tpsCamera.yaw);
             const wrapRoad = (v, lo, hi) => { const sp = hi - lo; return lo + ((((v - lo) % sp) + sp) % sp); };
             const dir = c.laneDir || ((i % 2 === 0) ? 1 : -1);
@@ -34241,13 +34208,9 @@ if(window.__hkMap){
               const sideD = ((hk >> 1) % 2 === 0) ? 1 : -1;
 
               if ((att + Math.floor(i / 2)) % 2 === 0) {
-                let nearE = ewArr[0], bestD = Infinity;
                 const probeZ = playerState.pos.z + (((hk % 5) - 2) * 72.0);
-                for (let r = 0; r < ewArr.length; r++) {
-                  const d = Math.abs(ewArr[r] - probeZ);
-                  if (d < bestD) { bestD = d; nearE = ewArr[r]; }
-                }
-                const rMin = -535, rMax = 535;
+                const nearE=hkMap.nearest(ewArr,probeZ);
+                const [rMin,rMax]=hkKow.trafficX;
                 const laneZ = dir > 0 ? (nearE - 3.3) : (nearE + 3.3);
                 const rawX = playerState.pos.x + sideD * ringD;
                 const spawnX = (rawX < rMin || rawX > rMax) ? wrapRoad(rawX, rMin + 15, rMax - 15) : rawX;
@@ -34269,13 +34232,9 @@ if(window.__hkMap){
                 c.stuckTimer = 0;
                 break;
               } else {
-                let nearN = nsArr[0], bestD = Infinity;
                 const probeX = playerState.pos.x + (((hk % 5) - 2) * 72.0);
-                for (let r = 0; r < nsArr.length; r++) {
-                  const d = Math.abs(nsArr[r] - probeX);
-                  if (d < bestD) { bestD = d; nearN = nsArr[r]; }
-                }
-                const rMin = pOnIsl ? -1435 : 98, rMax = pOnIsl ? -750 : 988;
+                const nearN=hkMap.nearest(nsArr,probeX);
+                const [rMin,rMax]=shoreBank.recycleZ;
                 const laneX = dir < 0 ? (nearN - 3.4) : (nearN + 3.4);
                 const rawZ = playerState.pos.z + sideD * ringD;
                 const spawnZ = (rawZ < rMin || rawZ > rMax) ? wrapRoad(rawZ, rMin + 15, rMax - 15) : rawZ;
@@ -34343,7 +34302,7 @@ if(window.__hkMap){
         }
         if (!blocked) {
           const probeX = c.mesh.position.x + fwdX * (frontTip + 2.4), probeZ = c.mesh.position.z + fwdZ * (frontTip + 2.4);
-          const aiCols = queryNearbyColliders(c.mesh.position.z < -380.0, probeX, probeZ, 2.0);
+          const aiCols = queryNearbyColliders(c.mesh.position.z < hkMap.config.collisionSplit, probeX, probeZ, 2.0);
           for (let bi = 0; bi < aiCols.length; bi++) {
             const bx = aiCols[bi];
             if (bx.disabled) continue;
@@ -49596,7 +49555,7 @@ if(window.__hkMap){
           coreGroup.name = 'hkGTACoreV68Group';
           scene.add(coreGroup);
 
-          const HARBOUR_Z_OFFSET = -420.0; // centralDistrictGroup world Z shift
+          const HARBOUR_Z_OFFSET = hkIsl.offset; // centralDistrictGroup world Z shift
 
           // --- WebAudio 合成音效器（清脆撞鐵防撞柱聲、戰術手槍射擊聲、引擎蓋撞擊悶響、劫車拉門聲）---
           function playGtaCoreSfx(kind) {
@@ -50733,9 +50692,7 @@ if(window.__hkMap){
           // A) 雙岸 3 座實體 3D Drive-Thru「極速改裝噴漆房 PAY 'N' SPRAY」
           // =========================================================================
           function hkPaintLot(id,name,anchor,onIsland){
-            const ns=onIsland?[-510,-405,-268,-190,-82,0,82,190,312,455,545]:[-540,-420,-295,-190,-75,18,96,195,320,445,540];
-            const roads=onIsland?[[-746,9,-1],[-832,7.1,1],[-832,7.1,-1],[-916,6.3,1],[-916,6.3,-1]]:
-              [[148,6.3,1],[148,6.3,-1],[92,9,1],[204,7.25,-1],[204,7.25,1],[336,8.25,-1]];
+            const {xs:ns,paint:roads}=hkMap.bank(onIsland).roads;
             const colliders=(onIsland?centralColliders:worldColliders).filter(c=>!c.disabled&&!(c.minY>GROUND_Y+8.3)&&!(c.topY<GROUND_Y));
             const props=[...(window.__seamlessBuildingRegistry||[]).map(b=>[b.cx,b.cz,b.w*.5,b.d*.5]),
               ...(window.__seamlessAutoDoors||[]).map(d=>[d.x,d.z,2,2]),
@@ -50764,7 +50721,7 @@ if(window.__hkMap){
             const mat=new THREE.Matrix4();let keep=0;
             for(let i=0;i<im.count;i++){
               im.getMatrixAt(i,mat);
-              const x=mat.elements[12],z=mat.elements[14]+(isIsland?-420:0);
+              const x=mat.elements[12],z=mat.elements[14]+(isIsland?hkIsl.offset:0);
               if(PAY_SPRAY_SHOPS.some(p=>p.onIsland===isIsland&&Math.abs(p.x-x)<5.6&&z>p.lo&&z<p.hi))continue;
               if(i!==keep)im.setMatrixAt(keep,mat);
               keep++;
@@ -50775,7 +50732,7 @@ if(window.__hkMap){
           if (Array.isArray(window.__hkBollardBanks)) {
             const hideM4 = new THREE.Matrix4().makeScale(0, 0, 0);
             for (const bank of window.__hkBollardBanks) {
-              const zShift = bank.isIsland ? -420.0 : 0.0;
+              const zShift = bank.isIsland ? hkIsl.offset : 0.0;
               let touched = false;
               for (let i = 0; i < bank.pts.length; i++) {
                 if (bank.knocked[i]) continue;
@@ -50908,8 +50865,7 @@ if(window.__hkMap){
               );
             }
           });
-          kowSpatialGrid = null;
-          islSpatialGrid = null;
+          for(const b of hkMap.banks)b.grid=null;
           if (typeof buildColliderSpatialGrids === 'function') buildColliderSpatialGrids();
 
           const CUSTOM_RESPRAY_PALETTE = [
@@ -51092,7 +51048,7 @@ if(window.__hkMap){
           function navigateToNearestPaySpray() {
             if(!PAY_SPRAY_SHOPS.length){showToast('目前沒有可通行的噴漆房。');return null;}
             const px = playerState.pos.x, pz = playerState.pos.z;
-            const onIsl = (pz < -320);
+            const onIsl = (pz < hkMap.config.navigationSplit);
             // 優先導航同岸最近的噴漆房
             let best = PAY_SPRAY_SHOPS[0], bestD = Infinity;
             for (let i = 0; i < PAY_SPRAY_SHOPS.length; i++) {
@@ -52913,7 +52869,7 @@ if(window.__hkMap){
         const budget=1000/30,slow=a.filter(x=>x>budget+.1).length;
         const split=r=>({frames:r.active,fps:avg(1000*r.active,r.dt),calls:avg(r.calls,r.active),cpuMs:avg(r.cpu,r.active),gpuMs:avg(r.gpu,r.count),gpuSamples:r.count});
         const result={
-          mapAudit:{build:'v36-map1',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
+          mapAudit:{build:'v36-map2',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
           budget30:{targetMs:33.333,slowerFrames:slow,overBudgetPct:+(100*slow/n).toFixed(1),
                     toleranceMs:.1,shadowCadence:hkCadence.enabled?'balanced':'original',
                     shadowUpdates:j.stats.shadow.active,mirrorAndShadow:j.both||0,resolution:hkScale.current,pixelRatio:graphicsConfig.activeDpr},
@@ -52981,7 +52937,7 @@ if(window.__hkMap){
           if(v.frames)text(box,'div',label+' '+v.frames+' 幀 · CPU '+fmt(v.cpuMs)+' ms'+(v.gpuSamples?' · GPU '+fmt(v.gpuMs)+' ms':'') ,accent);
         }
         text(box,'div',num(r.calls)+' 次繪製 / 幀 · '+num(r.triangles)+' 個三角形 / 幀',dim+';margin:4px 0');
-        text(box,'div','Map1 · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
+        text(box,'div','Map2 · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
         const packed=r.mainBatching;
         if(packed.saved)text(box,'div','主畫面每幀合併省下 '+num(packed.saved)+' 次繪製，其中 PBR 占 '+num(packed.pbrSaved)+' 次。',accent+';margin-bottom:4px');
         const wrap=text(box,'div','');wrap.className='hk-stage';
@@ -53017,7 +52973,7 @@ if(window.__hkMap){
       function save(){
         const link=document.createElement('a');
         const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-        link.href=url;link.download='Victoria-Harbour-v36-Map1-F8-'+Date.now()+'.json';
+        link.href=url;link.download='Victoria-Harbour-v36-Map2-F8-'+Date.now()+'.json';
         document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
@@ -53056,7 +53012,7 @@ document.body.appendChild(el);
 const q=s=>el.querySelector(s),nav=q('nav'),cloud=q('.c');
 const mk=(t,x,z,d)=>{const b=document.createElement('b');b.textContent=t;if(d)b.className='d';el.appendChild(b);return{b,x,z,d}};
 const me=mk('▲ 你的位置',0,0);
-const marks=[me,mk('維多利亞港',-60,-340,1),mk('尖沙咀',20,190,1),mk('中環',-30,-880,1),mk('灣仔',290,-860,1),mk('西九',-390,190,1),
+const marks=[me,...hkMap.config.districts.map(([t,x,z])=>mk(t,x,z,1)),
  ...hkLandmarks.map(([x,z,n])=>mk('◆ '+n.split(' · ')[1],x,z))];
 const st={on:false,t:0,dir:1,last:0,x:0,z:0,d:1500,top:false,pitch:56,yaw:0,spin:false};
 const q0=new THREE.Quaternion(),qa=new THREE.Quaternion(),v=new THREE.Vector3();
@@ -53219,13 +53175,12 @@ const capLights=(()=>{
 {const prev=scene.onBeforeRender;scene.onBeforeRender=function(...a){capLights();prev.apply(this,a);};}
 function paintMinimap(g){
  const R=(c,x,z,w,h)=>{g.fillStyle=c;g.fillRect(x,z,w,h);};
- R('#3b3f40',-700,-1600,1400,2720);R('#1d333d',-680,-700,1360,758);
- for(const [x,z,w,h] of [[330,-1275,106,150],[104,-1140,64,56],[-64,221,44,102]])R('#43503f',x,z,w,h);
- const road='#b9bec0';
- for(const row of [...window.__islRoadRows,...window.__kowRoadRows])for(const [a,b] of row.spans)R(road,a,row.rz-row.w/2,b-a,row.w);
- hkNsI.forEach(x=>R(road,x-6,-1446,12,706));hkNsK.forEach(x=>R(road,x-hkKowWidth(x)/2,92,hkKowWidth(x),904));
- g.strokeStyle=road;g.lineCap='round';
- for(const [,list] of hkRibbons.entries())for(const [a,b,c,d,w] of list){g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();}
+ R('#3b3f40',MM_MIN_X,MM_MIN_Z,MM_MAX_X-MM_MIN_X,MM_MAX_Z-MM_MIN_Z);
+ R('#1d333d',...hkMap.waterRect);
+ for(const rect of hkMap.config.mapParks.slice(0,3))R('#43503f',...rect);
+ g.fillStyle=g.strokeStyle='#b9bec0';g.lineCap='round';
+ hkMap.paintGrid(g,true);
+ hkMap.paintDiagonals(g,true);
 }
 function styleMinimap(){
  if(styled)return;styled=true;ensureStaticMinimapBaked();
@@ -53297,7 +53252,8 @@ const zoom=f=>st.d=Math.max(300,Math.min(3200,st.d*f));
 const pts=new Map();
 const orbit=(dx,dy)=>{st.yaw-=dx*.006;st.top=false;st.pitch=Math.max(25,Math.min(80,st.pitch+dy*.25));};
 const pan=(dx,dy)=>{const k=st.d*.77/innerHeight,c=Math.cos(st.yaw),n=Math.sin(st.yaw),fy=dy/Math.sin(st.pitch*Math.PI/180);
- st.x=Math.max(-1200,Math.min(1200,st.x-(dx*c+fy*n)*k));st.z=Math.max(-1700,Math.min(1200,st.z-(fy*c-dx*n)*k));};
+  const [left,right,bottom,top]=hkMap.config.pan;
+ st.x=Math.max(left,Math.min(right,st.x-(dx*c+fy*n)*k));st.z=Math.max(bottom,Math.min(top,st.z-(fy*c-dx*n)*k));};
 const on=(type,fn)=>window.addEventListener(type,e=>{if(!st.on||e.target.tagName==='BUTTON')return;e.stopImmediatePropagation();fn(e);},true);
 on('pointerdown',e=>{e.preventDefault();tap=pts.size||e.button?null:{x:e.clientX,y:e.clientY};pts.set(e.pointerId,{x:e.clientX,y:e.clientY,r:e.button===2||e.shiftKey});});
 on('pointermove',e=>{
