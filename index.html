@@ -6508,9 +6508,11 @@ function hkPaintSign(c, title, sub, vertical, flat) {
       const v = renderer.getDrawingBufferSize(new THREE.Vector2());
       let B = hkRefl.bloom;
       if (!B || B.w !== v.x || B.h !== v.y) {
+        const attrs = renderer.getContext().getContextAttributes();
+        if (!attrs) return; // Context lost during a warm-up render.
         if (B) B.t.dispose();
         const t = new THREE.FramebufferTexture(v.x, v.y);
-        if (!renderer.getContext().getContextAttributes().alpha && THREE.RGBFormat) t.format = THREE.RGBFormat;
+        if (!attrs.alpha && THREE.RGBFormat) t.format = THREE.RGBFormat;
         t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
         const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
           uniforms: { t: { value: t }, px: { value: new THREE.Vector2(1 / v.x, 1 / v.y) } },
@@ -48681,7 +48683,7 @@ if(window.__hkMap){
             const standard=m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile;
             const variant=Object.create(m,{
               id:{value:identity.id},uuid:{value:identity.uuid},_listeners:{value:{},writable:true},
-              hkIndoorStock:{value:standard},
+              hkIndoorStock:{value:standard},hkRoomBase:{value:m},hkRoomMask:{value:coverage},
               customProgramCacheKey:{value:()=> 'HK36.room.'+m.customProgramCacheKey()},
               onBeforeCompile:{value:function(sh,r){
                 m.onBeforeCompile.call(this,sh,r);
@@ -51576,7 +51578,7 @@ if(window.__hkMap){
         casters(){return inView?depth:hkTrafficGroup.children;}};
     }
 
-    const hkPacked={parts:0,calls:0,pbr:0,traffic:0};
+    const hkPacked={parts:0,calls:0,pbr:0,traffic:0,cells:0,depth:0};
     let streetViews,actorViews;
     function setupHarbourRendering() {
       const indoor=scene.getObjectByName('hkSeamlessEnterableRoot');
@@ -51604,10 +51606,10 @@ if(window.__hkMap){
         }finally{actorViews.end();}
       };
       streetViews=createStreetViews();
-      installBlockCulling(stationary);
-      installDepthBatches(stationary);
+      const cellSpan=installBlockCulling(stationary);
+      installDepthBatches(stationary,cellSpan);
       const district=scene.getObjectByName('District streets & transit');
-      installSolidBatches(district?[...stationary,district]:stationary);
+      installSolidBatches(district?[...stationary,district]:stationary,stationary,cellSpan);
       const renderView=renderer.render;
       renderer.render=function(world,cam){
         if(world!==scene||(cam!==camera&&cam!==reflectionCam)||!renderer.capabilities.isWebGL2||
@@ -51801,7 +51803,7 @@ if(window.__hkMap){
           view={flags:new Uint32Array(b.length/15),count:0,index:null,epoch:-1};
           plan.views.set(cam,view);
         }
-        const stock=m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile||m.hkIndoorStock||!!m.userData.hkTrim||!!m.userData.hkFinish28||!!m.userData.metricCurtainWall;
+        const stock=m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile||m.userData.hkCellDepth||m.hkIndoorStock||!!m.userData.hkTrim||!!m.userData.hkFinish28||!!m.userData.metricCurtainWall;
         const cull=stock&&(m.side===THREE.FrontSide||m.side===THREE.BackSide)&&
           (m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshDepthMaterial)&&
           (cam.isPerspectiveCamera||cam.isOrthographicCamera);
@@ -51937,13 +51939,29 @@ if(window.__hkMap){
           return value;
         }finally{g.index=plan.idx;g.drawRange.count=Infinity;}
       };
+      // Same visibility policy as the individual draw path, after the scene
+      // list, layers and per-eye frustum have been evaluated by Three.js.
+      return function cellSpan(o,cam,m){
+        const g=o.geometry,b=tight.get(o);
+        if(b&&b.g===g&&b.p===g.attributes.position&&b.v===b.p.version&&o.material===b.m&&!b.m.displacementMap&&
+           b.m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile&&o.frustumCulled&&
+           o.matrixWorld.equals(b.world)&&outside(b,getVolume(cam).planes))return false;
+        const plan=plans.get(o);
+        if(!plan||plan.g!==g||m.wireframe||m.displacementMap||m.isShaderMaterial||g.index!==plan.idx||
+           plan.idx.version!==plan.iv||plan.p!==g.attributes.position||plan.p.version!==plan.pv||
+           g.drawRange.count!==Infinity||!o.matrixWorld.equals(plan.world))return null;
+        const view=select(plan,cam,m);
+        if(!view.count)return false;
+        if(plan.walls.length&&!m.isMeshDepthMaterial)chooseCover(plan,cam,m,view);
+        return view.count===plan.idx.count?null:view;
+      };
     }
 
     // The two directional shadow maps use exactly the source model-view
     // matrices and the same depth shader. Only plain opaque, rigid parts can
     // share a draw. Skins, cutouts, paint/geometry replacements, custom depth
     // and detached objects always go through the normal Three.js path.
-    function installDepthBatches(roots) {
+    function installDepthBatches(roots,span) {
       if(!renderer.capabilities.isWebGL2||renderer.capabilities.maxVertexTextures<1)return;
       const records=new WeakMap(),projection=new THREE.Matrix4();
       const passRoot=new THREE.Group(),active=[],list=passRoot.children;
@@ -51953,7 +51971,7 @@ if(window.__hkMap){
           !o.customDepthMaterial&&o.onBeforeShadow===THREE.Object3D.prototype.onBeforeShadow&&
           o.onAfterShadow===THREE.Object3D.prototype.onAfterShadow;
       }
-      function pack(parts,side,nv,ni){
+      function pack(parts,side,nv,ni,cell=false){
         if(parts.length<3)return;
         const count=parts.length,xyz=new Float32Array(nv*3),slot=new Uint16Array(nv);
         const source=new Uint16Array(ni);
@@ -51962,6 +51980,7 @@ if(window.__hkMap){
         g.setAttribute('position',new THREE.BufferAttribute(xyz,3));
         g.setAttribute('hkSlot',new THREE.BufferAttribute(slot,1));
         const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
+        depth.userData.hkCellDepth=cell;
         depth.customProgramCacheKey=()=>'hkRigidDepth162';
         depth.onBeforeCompile=shader=>{
           shader.uniforms.hkMvRows={value:tex};
@@ -51981,30 +52000,37 @@ if(window.__hkMap){
         proxy.matrixAutoUpdate=false;
         proxy.frustumCulled=false;
         proxy.layers.enableAll();
-        const group={side,proxy,used:[],lightViews:new Map()};
+        const group={side,proxy,cell,used:[],lightViews:new Map()};
 
         let vo=0,io=0;
         for(let j=0;j<count;j++){
           const o=parts[j],geom=o.geometry,p=geom.attributes.position,id=geom.index;
           xyz.set(p.array,vo*3);slot.fill(j,vo,vo+p.count);
           const start=io;
-          const mapped=hkSameVertex(geom,false);
+          const mapped=hkSameVertex(geom,false);const vertexBase=vo;
           if(id)for(let k=0;k<id.count;k++)source[io++]=vo+(mapped?mapped[id.array[k]]:id.array[k]);
           else for(let k=0;k<p.count;k++)source[io++]=vo+(mapped?mapped[k]:k);
-          records.set(o,{o,geom,p,id,pv:p.version,iv:id?.version,group,start,end:io,slot:j});
+          records.set(o,{o,geom,p,id,pv:p.version,iv:id?.version,group,start,end:io,slot:j,vertexBase});
           vo+=p.count;
         }
-        proxy.onBeforeShadow=(r,obj,eye,cam)=>{
+        proxy.onBeforeShadow=(r,obj,eye,cam,geometry,shadowMat)=>{
           const volume=(cam===hkNearSun.shadow.camera?hkNearSun:dirSunMoonLight).shadow.getFrustum();
           let state=group.lightViews.get(cam);
           if(!state){
-            state={mask:new Uint32Array(count),last:0,length:0,idx:new THREE.BufferAttribute(new Uint16Array(ni),1).setUsage(THREE.DynamicDrawUsage)};
+            state={slices:[],versions:[],mask:new Uint32Array(count),last:0,length:0,idx:new THREE.BufferAttribute(new Uint16Array(ni),1).setUsage(THREE.DynamicDrawUsage)};
             group.lightViews.set(cam,state);
           }
           let changed=false,k=0;
           for(const rec of group.used){
             const o=rec.o;
             if(o.frustumCulled&&!volume.intersectsObject(o))continue;
+            if(cell){
+              const piece=span(o,cam,shadowMat);
+              if(piece===false)continue;
+              const rev=piece?.index.version??-1;
+              if(state.versions[k]!==rev||state.slices[k]!==piece)changed=true;
+              state.versions[k]=rev;state.slices[k]=piece;
+            }
             projection.multiplyMatrices(cam.matrixWorldInverse,o.matrixWorld).toArray(data,rec.slot*16);
             if(state.mask[k]!==rec.slot)changed=true;
             state.mask[k++]=rec.slot;
@@ -52013,6 +52039,12 @@ if(window.__hkMap){
             let at=0;
             for(let j=0;j<k;j++){
               const rec=records.get(parts[state.mask[j]]);
+              const v=cell&&state.slices[j];
+              if(v){
+                const src=v.index.array,dst=state.idx.array,base=rec.vertexBase;
+                for(let h=0;h<v.count;h++)dst[at++]=base+src[h];
+                continue;
+              }
               state.idx.array.set(source.subarray(rec.start,rec.end),at);
               at+=rec.end-rec.start;
             }
@@ -52026,11 +52058,12 @@ if(window.__hkMap){
           g.index=state.idx;
           g.setDrawRange(0,state.length);
           if(k)tex.needsUpdate=true;
+          if(cell&&k>1)hkPacked.depth+=k-1;
         };
       }
       // Preserve locality so an entire distant group has no work in either map.
       for(const root of [hkTrafficGroup,...roots]){
-        const bySide=[[],[],[]];
+        const bySide=[[],[],[]],tiles=new Map(),center=new THREE.Vector3();
         root.traverse(o=>{
           if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.castShadow||o.children.length||
              !eligible(o,o.material))return;
@@ -52039,9 +52072,29 @@ if(window.__hkMap){
              g.isInstancedBufferGeometry||g.morphAttributes.position||g.drawRange.start||
              g.drawRange.count!==Infinity||p.count>12000||g.index?.count>24000)return;
           if(!g.boundingSphere)g.computeBoundingSphere();
-          if(g.boundingSphere.radius>9)return;
+          if(g.boundingSphere.radius>9){
+            // Static sun casters share a depth shader by side, not by colour.
+            // Keep road layers, dynamic attachments, custom depth and alpha separate.
+            if(root===hkTrafficGroup||o.matrixWorldAutoUpdate||o.matrixAutoUpdate||
+               o.userData.roadLayer||o.material.alphaMap||o.material.clippingPlanes||
+               o.material.polygonOffset||o.matrixWorld.determinant()<=0)return;
+            center.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+            const key=[o.material.side,Math.floor((center.x+96)/192),Math.floor((center.z+96)/192)].join('|');
+            if(!tiles.has(key))tiles.set(key,[]);
+            tiles.get(key).push(o);return;
+          }
           bySide[o.material.side]?.push(o);
         });
+        for(const tile of tiles.values()){
+          const side=tile[0].material.side;
+          let cluster=[],n=0,m=0;
+          for(const o of tile){
+            const g=o.geometry,count=g.attributes.position.count;
+            if(n+count>65535||cluster.length===256){pack(cluster,side,n,m,true);cluster=[];n=m=0;}
+            cluster.push(o);n+=count;m+=g.index?.count??count;
+          }
+          pack(cluster,side,n,m,true);
+        }
         bySide.forEach((nodes,side)=>{
           let batch=[],nv=0,ni=0;
           for(const o of nodes){
@@ -52067,6 +52120,7 @@ if(window.__hkMap){
           if(o.isInstancedMesh&&streetViews.register(o,list))return;
           const a=records.get(o),m=o.material;
           if(!a||o.children.length||o.geometry!==a.geom||a.p!==a.geom.attributes.position||
+             (a.group.cell&&(o.matrixWorldAutoUpdate||o.matrixAutoUpdate||m?.alphaMap||m?.clippingPlanes||m?.polygonOffset))||
              a.p.version!==a.pv||a.geom.index!==a.id||a.iv!==a.id?.version||!eligible(o,m)||
              m.side!==a.group.side||o.matrixWorld.determinant()<0||a.geom.drawRange.start||
              a.geom.drawRange.count!==Infinity){
@@ -52104,7 +52158,138 @@ if(window.__hkMap){
     // draws of the same material are eligible. Per-source matrices are computed
     // with the same Three.js routines as renderObject(), including the normal
     // matrix for non-uniform scales. No transform is baked into world space.
-    function installSolidBatches(roots) {
+    // Map1. Only frozen, opaque mesh leaves. Retain every original Object3D
+    // for traversal, picking, layer tests, time of day and all game systems.
+    // The render list already contains the surviving leaves in draw order.
+    function buildHarbourCells(roots,span,warm,hidden) {
+      const bySource=new WeakMap(),groups=new Map(),seen=[];
+      const proto=THREE.Object3D.prototype,matProto=THREE.Material.prototype;
+      const tmp=new THREE.Vector3();
+      const plain=(a,n)=>a&&a.itemSize===n&&!a.isInterleavedBufferAttribute&&
+        !a.normalized&&a.array instanceof Float32Array&&a.usage===THREE.StaticDrawUsage;
+      const validMat=m=>m&&(m.isMeshStandardMaterial||m.isMeshBasicMaterial)&&
+        m.depthWrite&&m.depthTest&&m.depthFunc===THREE.LessEqualDepth&&m.colorWrite&&
+        !m.wireframe&&!m.transparent&&!m.transmission&&!m.stencilWrite&&!m.alphaTest&&
+        !m.alphaHash&&!m.vertexColors&&!m.displacementMap&&!m.polygonOffset&&!m.clippingPlanes&&
+        m.onBeforeRender===matProto.onBeforeRender&&m.blending===THREE.NormalBlending;
+      const near=(o,g)=>{
+        if(!g.boundingSphere)g.computeBoundingSphere();
+        tmp.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);
+        return Math.floor((tmp.x+128)/256)+','+Math.floor((tmp.z+128)/256);
+      };
+      for(const root of roots)root.traverse(o=>{
+        if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||
+           o.matrixWorldAutoUpdate||o.matrixAutoUpdate||o.userData.roadLayer||
+           o.onBeforeRender!==proto.onBeforeRender||o.onAfterRender!==proto.onAfterRender||
+           o.customDepthMaterial||o.matrixWorld.determinant()<=0)return;
+        const m=o.material,g=o.geometry,a=g.attributes;
+        if(!validMat(m)||g.isInstancedBufferGeometry||Object.keys(g.morphAttributes).length||
+           g.drawRange.start||g.drawRange.count!==Infinity||!plain(a.position,3)||!plain(a.normal,3)||
+           !plain(a.uv,2)||a.position.count>12288||a.normal.count!==a.position.count||
+           a.uv.count!==a.position.count||Object.keys(a).length!==3||g.index?.count>49152)return;
+        const room=m.hkRoomBase;
+        if(!room&&m.onBeforeCompile!==matProto.onBeforeCompile&&!m.userData.hkTrim&&
+           !m.userData.metricCurtainWall&&!m.userData.hkFinish28)return;
+        const base=room||m;
+        // Same transform permits byte-identical vertex data and stock shaders.
+        const key=[root.id,near(o,g),base.id,!!room,o.receiveShadow,o.renderOrder,o.layers.mask,
+                   ...o.matrixWorld.elements].join('|');
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(o);
+      });
+      function pack(list,nv,ni){
+        if(list.length<2||nv<1)return;
+        const g=new THREE.BufferGeometry(),world=list[0].matrixWorld.clone();
+        const proxy=new THREE.Mesh(g,hidden);
+        proxy.frustumCulled=false;proxy.matrixAutoUpdate=proxy.matrixWorldAutoUpdate=false;
+        proxy.matrix.copy(world);proxy.matrixWorld.copy(world);proxy.layers.enableAll();
+        proxy.receiveShadow=list[0].receiveShadow;g.userData.hkCell36=true;
+        const batch={proxy,g,world,used:[],first:null,last:[]};
+        for(const [name,stride] of [['position',3],['normal',3],['uv',2]]){
+          const dest=new Float32Array(nv*stride);let offset=0;
+          for(const o of list){const arr=o.geometry.attributes[name].array;dest.set(arr,offset);offset+=arr.length;}
+          g.setAttribute(name,new THREE.BufferAttribute(dest,stride));
+        }
+        const idx=new THREE.BufferAttribute(new Uint16Array(ni),1).setUsage(THREE.DynamicDrawUsage);
+        g.setIndex(idx);g.boundingSphere=new THREE.Sphere();warm.add(proxy);
+        let base=0;
+        for(const o of list){
+          const geom=o.geometry,a=geom.attributes,p=a.position,n=a.normal,u=a.uv,id=geom.index;
+          bySource.set(o,{o,geom,m:o.material,mv:o.material.version,p,n,u,id,iv:id?.version,
+            pv:p.version,nv:n.version,uv:u.version,base,batch,last:-1,version:-1,len:-1});
+          base+=p.count;
+        }
+        // Resolve the original per-camera block tests here, in render order.
+        // A fresh stream is only uploaded when its sequence or a span changed.
+        proxy.onBeforeRender=(renderer,scene,cam)=>{
+          let offset=0,rewrite=false,live=0,slot=0;
+          for(const rec of batch.used){
+            const v=span(rec.o,cam,rec.m),id=v?v.index:rec.id,ver=id?.version??0;
+            const n=v===false?0:v?v.count:(id?.count??rec.p.count);
+            if(batch.last[slot]!==rec||rec.last!==offset||rec.version!==ver||rec.len!==n||rec.prev!==id){
+              batch.last[slot]=rec;rec.last=offset;rec.version=ver;rec.len=n;rec.prev=id;rewrite=true;
+            }
+            slot++;if(n>0)live++;
+            if(rewrite){
+              const dst=idx.array,b=rec.base;
+              if(id){const a=id.array;for(let k=0;k<n;k++)dst[offset+k]=b+a[k];}
+              else for(let k=0;k<n;k++)dst[offset+k]=b+k;
+            }
+            offset+=n;
+          }
+          batch.last.length=slot;
+          if(rewrite&&offset){
+            idx.clearUpdateRanges();idx.addUpdateRange(0,offset);idx.needsUpdate=true;
+          }
+          g.setDrawRange(0,offset);
+          if(cam===camera&&live>1){hkPacked.parts+=live;hkPacked.calls++;hkPacked.cells+=live-1;
+            if(batch.first.material.isMeshStandardMaterial)hkPacked.pbr+=live-1;}
+        };
+      }
+      for(const list of groups.values()){
+        let chunk=[],nv=0,ni=0;
+        for(const o of list){
+          const n=o.geometry.attributes.position.count;
+          if(nv+n>65535||ni>180000){pack(chunk,nv,ni);chunk=[];nv=ni=0;}
+          chunk.push(o);nv+=n;ni+=o.geometry.index?.count??n;
+        }
+        pack(chunk,nv,ni);
+      }
+      function reset(){for(const b of seen){for(const a of b.used)a.active=false;b.used.length=0;b.first=null;}seen.length=0;}
+      return function combineCells(queue,cam){
+        reset();
+        if(!cam||scene.overrideMaterial||!(cam===camera||cam===reflectionCam))return;
+        let changed=false;
+        for(let i=0;i<queue.length;i++){
+          const item=queue[i],o=item.object,r=bySource.get(o);
+          if(!r||item.group||r.active)continue;
+          const m=item.material,g=item.geometry,b=r.batch;
+          if(m!==r.m||m.version!==r.mv||g!==r.geom||g.index!==r.id||r.iv!==g.index?.version||
+             g.drawRange.start||g.drawRange.count!==Infinity||o.children.length||o.matrixWorldAutoUpdate||
+             g.attributes.position!==r.p||r.p.version!==r.pv||g.attributes.normal!==r.n||
+             r.n.version!==r.nv||g.attributes.uv!==r.u||r.u.version!==r.uv||
+             !o.matrixWorld.equals(b.world)||o.receiveShadow!==b.proxy.receiveShadow||
+             o.onBeforeRender!==proto.onBeforeRender||o.onAfterRender!==proto.onAfterRender||
+             !validMat(m)||(m.hkRoomMask&&m.hkRoomMask.value!==1))continue;
+          if(!b.first){b.first=item;seen.push(b);}
+          else if(b.first.groupOrder!==item.groupOrder||b.first.renderOrder!==item.renderOrder)continue;
+          else changed=true;
+          b.used.push(r);r.active=true;
+        }
+        if(!changed)return;
+        let w=0;
+        for(let i=0;i<queue.length;i++){
+          const item=queue[i],r=bySource.get(item.object);
+          if(r?.active&&r.batch.used.length>=2){
+            const b=r.batch;if(b.first!==item)continue;
+            item.object=b.proxy;item.geometry=b.g;
+          }
+          queue[w++]=item;
+        }
+        queue.length=w;
+      };
+    }
+    function installSolidBatches(roots,stationary,cellSpan) {
       if(!renderer.capabilities.isWebGL2||!renderer.capabilities.maxVertexTextures)return;
       const groups=new Map(),members=new WeakMap(),scratch=new THREE.Matrix4(),normal=new THREE.Matrix3();
       const lastView=new THREE.Matrix4();let viewStamp=0;
@@ -52152,7 +52337,7 @@ if(window.__hkMap){
         plane.tex=new THREE.DataTexture(plane.rows,11*16,height,THREE.RGBAFormat,THREE.FloatType);
         planes.push(plane);
       }
-      if(!chunks.length)return;
+      const cells=buildHarbourCells(stationary,cellSpan,warm,hidden);
       function patch(shader,plane){
         shader.uniforms.hkBasis={value:plane.tex};
         shader.vertexShader='attribute float hkRow;\nuniform highp sampler2D hkBasis;\n'+
@@ -52281,6 +52466,7 @@ if(window.__hkMap){
             lastView.copy(cam.matrixWorldInverse);viewStamp++;
           }
           combine(this.opaque);
+          cells(this.opaque,cam);
           if(this.transparent.length>1)combine(this.transparent);
           for(const plane of planes)if(plane.stamp===seq)plane.tex.needsUpdate=true;
         };
@@ -52609,6 +52795,7 @@ if(window.__hkMap){
       // These two subsets intersect. Time contiguous runs in existing draw order,
       // including the renderer's rigid city proxies and excluding shadow cameras.
       function cityDraw(o,g){
+        if(g.userData.hkCell36)return true;
         if(g.attributes.hkRow)return !g.userData.hkFleet;
         for(let p=o;p&&p!==scene;p=p.parent){
           if(p.name==='hkSeamlessIndoorNPCs')return false;
@@ -52656,7 +52843,7 @@ if(window.__hkMap){
         const stats={whole:row()};
         for(const key in labels)stats[key]=row();
         job={stats,prev:null,ms:0,frames:[],cpu:0,submit:0,draws:0,tris:0,disjoint:0,
-          initialView:sampleView0(),config:config(),left:20,done:false,skips:0,guided,packed:0,batches:0,pbr:0,fleet:0,
+          initialView:sampleView0(),config:config(),left:20,done:false,skips:0,guided,packed:0,batches:0,pbr:0,fleet:0,cells:0,depth:0,
           previous:null,still:row(),turn:row()};
         attach();status('效能分析 20 秒');
       }
@@ -52709,6 +52896,7 @@ if(window.__hkMap){
         j.cpu+=js;j.submit+=submit;
         j.packed+=hkPacked.parts;j.batches+=hkPacked.calls;
         j.pbr+=hkPacked.pbr;j.fleet+=hkPacked.traffic;
+        j.cells+=hkPacked.cells;j.depth+=hkPacked.depth;
         j.draws+=renderer.info.render.calls;j.tris+=renderer.info.render.triangles;
         const left=Math.ceil((20000-j.ms)/1000);
         if(left>0){
@@ -52725,7 +52913,7 @@ if(window.__hkMap){
         const budget=1000/30,slow=a.filter(x=>x>budget+.1).length;
         const split=r=>({frames:r.active,fps:avg(1000*r.active,r.dt),calls:avg(r.calls,r.active),cpuMs:avg(r.cpu,r.active),gpuMs:avg(r.gpu,r.count),gpuSamples:r.count});
         const result={
-          mapAudit:{build:'v36-map0',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
+          mapAudit:{build:'v36-map1',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
           budget30:{targetMs:33.333,slowerFrames:slow,overBudgetPct:+(100*slow/n).toFixed(1),
                     toleranceMs:.1,shadowCadence:hkCadence.enabled?'balanced':'original',
                     shadowUpdates:j.stats.shadow.active,mirrorAndShadow:j.both||0,resolution:hkScale.current,pixelRatio:graphicsConfig.activeDpr},
@@ -52734,6 +52922,8 @@ if(window.__hkMap){
           mainThreadMs:avg(j.cpu+j.submit,n),cameraMotion:{thresholdDeg:0.5,still:split(j.still),turn:split(j.turn)},
           simMs:avg(j.cpu,n),renderSubmitMs:avg(j.submit,n),gpuMs:avg(total.gpu,total.count),
           calls:Math.round(j.draws/n),triangles:Math.round(j.tris/n),
+          staticBatches:{mainJoinedSavings:avg(j.cells,n),shadowJoinedSavings:avg(j.depth,n),
+            note:'合併批次內節省的提交次數。舊版有部分合併，跨版請比較實測 calls、fps 及 p95Ms。'},
           mainBatching:{parts:avg(j.packed,n),draws:avg(j.batches,n),saved:avg(j.packed-j.batches,n),
             pbrSaved:avg(j.pbr,n),vehicleSaved:avg(j.fleet,n)},
           timerSupported:!!ext,gpuSamples:total.count,disjointEvents:j.disjoint,
@@ -52791,6 +52981,7 @@ if(window.__hkMap){
           if(v.frames)text(box,'div',label+' '+v.frames+' 幀 · CPU '+fmt(v.cpuMs)+' ms'+(v.gpuSamples?' · GPU '+fmt(v.gpuMs)+' ms':'') ,accent);
         }
         text(box,'div',num(r.calls)+' 次繪製 / 幀 · '+num(r.triangles)+' 個三角形 / 幀',dim+';margin:4px 0');
+        text(box,'div','Map1 · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
         const packed=r.mainBatching;
         if(packed.saved)text(box,'div','主畫面每幀合併省下 '+num(packed.saved)+' 次繪製，其中 PBR 占 '+num(packed.pbrSaved)+' 次。',accent+';margin-bottom:4px');
         const wrap=text(box,'div','');wrap.className='hk-stage';
@@ -52826,7 +53017,7 @@ if(window.__hkMap){
       function save(){
         const link=document.createElement('a');
         const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-        link.href=url;link.download='Victoria-Harbour-v36-Map0-F8-'+Date.now()+'.json';
+        link.href=url;link.download='Victoria-Harbour-v36-Map1-F8-'+Date.now()+'.json';
         document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
@@ -53195,7 +53386,7 @@ hkSkyMap.prewarm();
       // 1) 海面平面鏡像反射 Pass（隔幀更新 + 零 Mipmap 同步柵欄）
       hkIBL(globalUniforms.uDaylight.value,globalUniforms.uSunsetGlow.value);
       hkFrameMeter.stage('prep');
-      hkPacked.parts=hkPacked.calls=hkPacked.pbr=hkPacked.traffic=0;
+      hkPacked.cells=hkPacked.depth=hkPacked.parts=hkPacked.calls=hkPacked.pbr=hkPacked.traffic=0;
       // Refresh distance masks before the first reflected and main views
       // after a teleport. Normal travel keeps the 20-frame schedule.
       if(hkLandingCull30&&!window.__hkPreloading){
