@@ -6342,7 +6342,7 @@ k3.draw(g);
     const worldColliders=hkKow.colliders,centralColliders=hkIsl.colliders,marineObstacleAABBs=hkMap.marine;
     window.__kowRoadRows=hkKow.roads.rows;
     window.__islRoadRows=hkIsl.roads.rows;
-    window.__hkMap2=Object.freeze({version:'v36-map3',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
+    window.__hkMap2=Object.freeze({version:'v36-map3-fix',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
       isJunction:hkMap.junction,shoreAt:z=>hkMap.at(z).id,snapshot:()=>structuredClone(hkMap.config)});
 window.__hkMap3=window.__hkMap2;
 
@@ -30532,6 +30532,62 @@ pos.z=Math.min(pos.z,1490);
 
     const HK_SAVE_STORAGE_KEY = 'hk_victoria_harbour_save_v69';
     let hkPendingResume=null,hkLastSafe={...hkOpening},hkLastAuto=0,hkSafeTimer=0,hkReady=false;
+    // Map3 uses the same save key as the older rectangular map. Check against the
+    // finished scene, including door colliders and the revised polygon coastline.
+    function hkGroundBlock(b,height=1.75){
+      return !b.disabled && (b.minY===undefined ? (b.topY||120)>.12 :
+        !(b.minY>GROUND_Y+height||b.maxY<GROUND_Y+.12));
+    }
+    function hkKowFree(x,z,r=.45,h=1.75){
+      if(!k3.inside(x,z)||k3.edge(x,z).dist<r+.3)return false;
+      for(const b of queryNearbyColliders(false,x,z,r+.5)){
+        if(hkGroundBlock(b,h)&&(x-clamp(x,b.minX,b.maxX))**2+(z-clamp(z,b.minZ,b.maxZ))**2<r*r-1e-7)return false;
+      }
+      return true;
+    }
+    function hkSafeFoot(x,z){
+      if(hkKowFree(x,z))return {x,z};
+      const p={x,z};k3.protect(p,1.2);
+      if(hkKowFree(p.x,p.z))return p;
+      // Prefer an exterior edge near the original spot to the centre of a street.
+      const near=queryNearbyColliders(false,p.x,p.z,2),edges=[];
+      for(const b of near)if(hkGroundBlock(b)&&p.x>b.minX-.5&&p.x<b.maxX+.5&&p.z>b.minZ-.5&&p.z<b.maxZ+.5){
+        edges.push({x:b.minX-.9,z:p.z},{x:b.maxX+.9,z:p.z},{x:p.x,z:b.minZ-.9},{x:p.x,z:b.maxZ+.9});
+      }
+      const a=k3.near(p.x,p.z),gap=a.s.w/2+1.25;
+      for(const sign of [1,-1])edges.push({x:a.x+sign*a.nx*gap,z:a.z+sign*a.nz*gap});
+      const d=q=>Math.hypot(p.x-q.x,p.z-q.z);
+      return edges.sort((a,b)=>d(a)-d(b)).find(q=>hkKowFree(q.x,q.z))||
+        (hkKowFree(a.x,a.z)?{x:a.x,z:a.z}:{x:hkOpening.x,z:hkOpening.z});
+    }
+    function hkSafeCar(c,x,z,yaw){
+      const bus=c.kind==='bus',r=c.halfW||1.05,h=bus?4.35:2.25;
+      const offsets=bus?[-4.4,-2.2,0,2.2,4.4]:[-1.52,0,1.52];
+      function clear(x,z,angle){
+        for(const l of offsets){
+          const px=x+l*Math.sin(angle),pz=z+l*Math.cos(angle);
+          if(!hkKowFree(px,pz,r,h))return false;
+          for(const o of hkGTA.cars){
+            if(o===c||!o.mesh||o.mesh.position.z< -320)continue;
+            const dx=px-o.mesh.position.x,dz=pz-o.mesh.position.z;
+            if(Math.abs(dx)>9||Math.abs(dz)>9)continue;
+            const u=Math.sin(o.yaw),v=Math.cos(o.yaw),len=o.kind==='bus'?4.4:1.52;
+            const k=clamp(dx*u+dz*v,-len,len);
+            if((dx-u*k)**2+(dz-v*k)**2<(r+(o.halfW||1.05)+.1)**2)return false;
+          }
+        }
+        return true;
+      }
+      if(k3.road(x,z)&&clear(x,z,yaw))return {x,z,yaw};
+      const a=k3.near(x,z),s=a.s;
+      const sign=s.u*Math.sin(yaw)+s.v*Math.cos(yaw)>0?1:-1;
+      const angle=Math.atan2(sign*s.u,sign*s.v);
+      for(let d=0;d<=60;d+=4)for(const off of d?[d,-d]:[0]){
+        const px=a.x+s.u*off,pz=a.z+s.v*off;
+        if(k3.road(px,pz)&&clear(px,pz,angle))return {x:px,z:pz,yaw:angle};
+      }
+      return {x:a.x,z:a.z,yaw:angle};
+    }
 
     function hkRememberOutdoor(){
       const p=playerState.pos;
@@ -30567,8 +30623,9 @@ pos.z=Math.min(pos.z,1490);
       hkReady=true;
       const d=hkPendingResume;hkPendingResume=null;
       if(!d){hkRememberOutdoor();return;}
-      if(d.pos&&Number.isFinite(d.pos.x)&&Number.isFinite(d.pos.z)&&(k3.inside(d.pos.x,d.pos.z)||d.pos.z<=-701)){
+      if(d.pos&&Number.isFinite(d.pos.x)&&Number.isFinite(d.pos.z)&&(d.pos.z>=-32||d.pos.z<=-701)){
         hkLastSafe={x:clamp(d.pos.x,-1450,1850),z:clamp(d.pos.z,hkIsl.car.far,hkKow.car.far),yaw:Number.isFinite(d.pos.yaw)?d.pos.yaw:0};
+        if(hkLastSafe.z>=-32)Object.assign(hkLastSafe,hkSafeFoot(hkLastSafe.x,hkLastSafe.z));
         playerState.pos.set(hkLastSafe.x,hkRoadY(hkLastSafe.x,hkLastSafe.z),hkLastSafe.z);window.__notifyCameraTeleportCut();
         playerState.yaw=tpsCamera.yaw=hkLastSafe.yaw;
       }
@@ -30587,11 +30644,12 @@ pos.z=Math.min(pos.z,1490);
       for(let a of Array.isArray(d.cars)?d.cars:[]){
         if(a?.kind==='police') a={...a,kind:'van'}; // 原有存檔的車位、車牌和改色
         if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.z)||!Number.isFinite(a.yaw)||Math.abs(a.x)>(a.z< -380?590:1850)||
-          !(k3.inside(a.x,a.z)&&a.z<=hkKow.restoreFar || a.z<=hkIsl.coast&&a.z>=hkIsl.restoreFar))continue;
+          !(a.z>=-32&&a.x>=-1450&&a.z<=hkKow.restoreFar || a.z<=hkIsl.coast&&a.z>=hkIsl.restoreFar))continue;
         let c=hkGTA.cars[a.index];
         if(!c||c.kind!==a.kind||used.has(c)) c=hkGTA.cars.find(v=>v.kind===a.kind&&!used.has(v));
         if(!c?.mesh||c.kind==='tram')continue;
         used.add(c);
+        if(a.z>=-32)a={...a,...hkSafeCar(c,a.x,a.z,a.yaw)};
         c.axis='parked';c.curSpd=0;c.yaw=a.yaw;c._saveOwned=c._alreadyJackedByPlayer=true;
         c.mesh.position.set(a.x,hkRoadY(a.x,a.z),a.z);c.mesh.rotation.y=c.yaw;c.mesh.visible=true;
         hkSetY(c);
@@ -30651,7 +30709,7 @@ pos.z=Math.min(pos.z,1490);
         if (!raw) return;
         const data = JSON.parse(raw);
         if (!data || typeof data !== 'object') return;
-        if(data.v>=71) hkPendingResume=data;
+        if(data.v>=71) hkPendingResume=data;else if(data.pos)hkPendingResume={pos:data.pos};
         if (Number.isFinite(data.cash)) hkGTA.cash = Math.max(0, Math.round(data.cash));
         hkGTA.hasLeica = !!data.hasLeica;
         hkGTA.hasRolex = !!data.hasRolex;
@@ -32595,23 +32653,32 @@ function simplify(p,a,b,out){
  for(let i=a+1;i<b;i++){const d=Math.abs((p[i].x-A.x)*dz-(p[i].z-A.z)*dx)/l;if(d>m){m=d;k=i;}}
  if(m>3.5){simplify(p,a,k,out);simplify(p,k,b,out);}else out.push(B);
 }
+// Map3 maintenance: integer edge weights, lazy scratch storage, one visit per settled cell.
+let cost,prev,stamp,epoch=0;
 function route(sx,sz,tx,tz){
  if(!clear)build();
  const s0=snap(sx,sz),t=snap(tx,tz);if(s0<0||t<0)return null;
- const g=new Float32Array(W*H).fill(Infinity),prev=new Int32Array(W*H).fill(-1),heap=[];
- const push=(f,i)=>{let n=heap.length;heap.push([f,i]);while(n){const q=(n-1)>>1;if(heap[q][0]<=f)break;heap[n]=heap[q];n=q;}heap[n]=[f,i];};
+ if(!stamp){
+   cost=new Int32Array(W*H);prev=new Int32Array(W*H);stamp=new Uint8Array(W*H);
+ }
+ if((epoch+=2)>254){stamp.fill(0);epoch=2}
+ const done=epoch+1,heap=[];
+ const push=(f,i)=>{let n=heap.length;heap.push(null);while(n){const q=(n-1)>>1;if(heap[q][0]<=f)break;heap[n]=heap[q];n=q;}heap[n]=[f,i];};
  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){let n=0;for(;;){let c=n*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=last[0])break;heap[n]=heap[c];n=c;}heap[n]=last;}return top;};
- const h=i=>Math.hypot(i%W-t%W,(i/W|0)-(t/W|0));
- g[s0]=0;push(h(s0),s0);
+ const u=t%W,v=t/W|0;
+ const h=i=>{const x=Math.abs(i%W-u),z=Math.abs((i/W|0)-v);return 5000*Math.max(x,z)+2070*Math.min(x,z)};
+ cost[s0]=0;prev[s0]=-1;stamp[s0]=epoch;push(h(s0),s0);
  while(heap.length){
-  const [f,i]=pop();if(i===t)break;if(f>g[i]+h(i)+.01)continue;
+  const i=pop()[1];if(stamp[i]===done)continue;
+  stamp[i]=done;if(i===t)break;
+  const x=i%W;
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
-   const j=i+dz*W+dx;if(!(dx||dz)||!clear[j])continue;
-   const n=g[i]+(dx&&dz?1.414:1)*(1+(4-clear[j])*.6);
-   if(n<g[j]){g[j]=n;prev[j]=i;push(n+h(j),j);}
+   const j=i+dz*W+dx;if(!clear[j]||stamp[j]===done||x+dx<0||x+dx>=W)continue;
+   const n=cost[i]+(dx&&dz?1414:1000)*(5+(4-clear[j])*3);
+   if(stamp[j]!==epoch||n<cost[j]){stamp[j]=epoch;cost[j]=n;prev[j]=i;push(n+h(j),j);}
   }
  }
- if(t!==s0&&prev[t]<0)return null;
+ if(stamp[t]!==done)return null;
  const p=[];for(let i=t;i>=0;i=prev[i])p.push(at(i));p.reverse();
  const out=[p[0]];if(p.length>1)simplify(p,0,p.length-1,out);
  const e=out[out.length-1];if(Math.hypot(tx-e.x,tz-e.z)<12)out.push({x:tx,z:tz});
@@ -32695,11 +32762,73 @@ const gpsGraph = (() => {
         return out;
       }
 
+      // Only the short walk between the player, a road and a door uses this test.
+      // The through route still uses the baked road mask and the same street weights.
+      function footLine(a,b,boxes){
+        const dx=b.x-a.x,dz=b.z-a.z;
+        const r=.41;
+        for(const o of boxes){
+          if(Math.max(a.x,b.x)<o.minX-r||Math.min(a.x,b.x)>o.maxX+r||
+             Math.max(a.z,b.z)<o.minZ-r||Math.min(a.z,b.z)>o.maxZ+r)continue;
+          if(!dx||!dz)return false;
+          const l=(o.minX-r-a.x)/dx,h=(o.maxX+r-a.x)/dx,
+                f=(o.minZ-r-a.z)/dz,g=(o.maxZ+r-a.z)/dz;
+          if(Math.max(0,Math.min(l,h),Math.min(f,g))<=Math.min(1,Math.max(l,h),Math.max(f,g)))return false;
+        }
+        const steps=Math.ceil(Math.hypot(dx,dz)/1.4);
+        for(let i=1;i<steps;i++)if(!hkMap.isLand(a.x+i*dx/steps,a.z+i*dz/steps))return false;
+        return true;
+      }
+      function footLink(a,b,direct=false){
+        const mx=(a.x+b.x)*.5,mz=(a.z+b.z)*.5,wx=Math.abs(b.x-a.x)*.5+32,wz=Math.abs(b.z-a.z)*.5+32;
+        const boxes=queryNearbyColliders(false,mx,mz,Math.max(wx,wz)).filter(o=>hkGroundBlock(o)&&o.maxX>=mx-wx&&o.minX<=mx+wx&&o.maxZ>=mz-wz&&o.minZ<=mz+wz);
+        if(footLine(a,b,boxes))return [a,b];
+        if(direct)return null;
+        // Build a small visibility graph only when the straight link cuts a wall.
+        const points=[a,b];
+        for(const o of boxes){
+          if(points.length>=96)break;
+          for(const x of [o.minX-.95,o.maxX+.95])for(const z of [o.minZ-.95,o.maxZ+.95])
+            if(Math.abs(x-mx)<=wx&&Math.abs(z-mz)<=wz&&hkKowFree(x,z))points.push({x,z});
+        }
+        const dist=new Float64Array(points.length).fill(Infinity),seen=new Uint8Array(points.length),via=new Int16Array(points.length);
+        dist[0]=0;
+        for(;;){
+          let k=-1,best=Infinity;
+          for(let i=0;i<points.length;i++)if(!seen[i]&&dist[i]<best){k=i;best=dist[i]}
+          if(k<0)return null;
+          if(k===1){
+            const path=[b];while(k!==0){k=via[k];path.push(points[k])}
+            return path.reverse();
+          }
+          const p=points[k];seen[k]=1;
+          for(let i=1;i<points.length;i++){
+            if(seen[i])continue;
+            const q=points[i],next=best+Math.hypot(p.x-q.x,p.z-q.z);
+            if(next<dist[i]&&footLine(p,q,boxes)){dist[i]=next;via[i]=k}
+          }
+        }
+      }
+      function toStreet(p){
+        const q=k3.near(p.x,p.z),path=footLink(p,q);
+        if(path)return path;
+        const alt=k3.segs.map(s=>k3.near(p.x,p.z,[s])).sort((a,b)=>a.dist-b.dist);
+        for(const v of alt.slice(1,10)){
+          if(v.dist>300)break;
+          const way=footLink(p,v,true);if(way)return way;
+        }
+        return [p,q];
+      }
       function solveSingleShoreAStar(sx, sz, tx, tz, shore) {
 if(shore==='kow'){
- const a=k3.near(sx,sz),b=k3.near(tx,tz),path=hkRoadRouter.route(a.x,a.z,b.x,b.z)||[a,b];
- if(playerState.mode!=='driving_car'&&Math.hypot(tx-path.at(-1).x,tz-path.at(-1).z)>.9)path.push({x:tx,z:tz});
- return path;
+ const src={x:sx,z:sz},dst={x:tx,z:tz},drive=playerState.mode==='driving_car';
+ if(!drive&&Math.hypot(sx-tx,sz-tz)<100){
+   const local=footLink(src,dst);if(local)return local;
+ }
+ const first=drive?[k3.near(sx,sz)]:toStreet(src);
+ const last=drive?[k3.near(tx,tz)]:toStreet(dst);
+ const a=first.at(-1),b=last.at(-1),path=hkRoadRouter.route(a.x,a.z,b.x,b.z);
+ return dedupeWaypoints([...first,...(path||[]),...last.reverse()]).map(({x,z})=>({x,z}));
 }
 const onRoad=hkRoadRouter.route(sx,sz,tx,tz);if(onRoad)return onRoad;
         if (Math.hypot(tx - sx, tz - sz) < 28.0 && !isSegmentBlockedByBuilding(sx, sz, tx, tz)) {
@@ -32762,9 +32891,14 @@ const onRoad=hkRoadRouter.route(sx,sz,tx,tz);if(onRoad)return onRoad;
         if(sShore===tShore)return solveSingleShoreAStar(sx,sz,tx,tz,sShore);
         const isCarMode=playerState.mode==='driving_car'&&hkGTA.drivingCar&&hkGTA.drivingCar.kind!=='tram';
         const hub=isCarMode?{x:origin.tunnel.x,z:origin.tunnelApproach??origin.tunnel.z,mode:'tunnel'}
-          :{x:origin.pier.x,z:origin===hkKow?origin.pier.node:origin.car.near,mode:'ferry'};
-        const leg1 = solveSingleShoreAStar(sx, sz, hub.x, hub.z, sShore);
-        if (leg1.length > 0) leg1[leg1.length - 1].transitStop = hub.mode;
+          :{x:origin.pier.x,z:origin===hkKow?origin.pier.node:origin.roads.zs[0],mode:'ferry'};
+        const gate=!isCarMode&&interactivePortals.find(g=>g.type==='octopus_gate'&&g.shore===(origin===hkKow?'tst':'central'));
+        if(gate&&Math.abs(sx-gate.x)<=6&&Math.abs(sz-gate.z)<55){
+          return [{x:sx,z:sz},{x:gate.x,z:gate.z,transitStop:'ferry'}];
+        }
+        const leg1=solveSingleShoreAStar(sx,sz,hub.x,hub.z,sShore);
+        if(gate)leg1.push({x:gate.x,z:gate.z});
+        if(leg1.length)leg1.at(-1).transitStop=hub.mode;
         return leg1;
       }
 
@@ -32818,6 +32952,12 @@ const onRoad=hkRoadRouter.route(sx,sz,tx,tz);if(onRoad)return onRoad;
     }
     function setHKGpsDestination(tx, tz, destName = '自訂導航標記點', isBuildingDoor = false) {
 if(!isBuildingDoor&&tz> -320&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};k3.protect(p,2.4);tx=p.x;tz=p.z}
+      if(!isBuildingDoor&&hkMap.nav(tz)===hkKow&&k3.inside(tx,tz)){
+        const entry=window.__seamlessBuildingRegistry?.find(b=>Math.abs(b.cx-tx)<=b.w/2&&Math.abs(b.cz-tz)<=b.d/2);
+        if(entry){tx=entry.navX;tz=entry.navZ;isBuildingDoor=true}
+        else if(!hkKowFree(tx,tz)){const safe=hkSafeFoot(tx,tz);tx=safe.x;tz=safe.z}
+      }
+      hkGpsState._lastRx=playerState.pos.x;hkGpsState._lastRz=playerState.pos.z;
       hkGpsState.active = true;
       hkGpsState.destName = destName;
       hkGpsState.destX = tx;
@@ -32827,7 +32967,7 @@ if(!isBuildingDoor&&tz> -320&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};k3.prote
       hkGpsState._wasDriving  = (playerState.mode === 'driving_car');
       hkGpsState._rerouteCd   = 0.0;
       hkGpsState.waypoints = gpsGraph.computeRoute(playerState.pos.x, playerState.pos.z, tx, tz);
-{const E=hkGpsState.waypoints[hkGpsState.waypoints.length-1];if(E&&!E.transitStop&&!isBuildingDoor){hkGpsState.destX=E.x;hkGpsState.destZ=E.z;}}
+      if(hkMap.nav(tz)===hkIsl){const E=hkGpsState.waypoints[hkGpsState.waypoints.length-1];if(E&&!E.transitStop&&!isBuildingDoor){hkGpsState.destX=E.x;hkGpsState.destZ=E.z;}}
       hkGpsState.curWpIdx = 0;
       rebuild3dGpsRibbon();
       const banner = document.getElementById('gpsNavHudBanner');
@@ -32853,6 +32993,9 @@ if(!isBuildingDoor&&tz> -320&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};k3.prote
     document.getElementById('fmClearGpsBtn')?.addEventListener('click', () => clearHKGpsNavigation(false));
 
     window.__updateHKGpsNavigation = function (dt, nowSec) {
+      if(playerState.mode==='ferry_passenger'&&hkGpsState.active){
+        gps3dGroup.visible=false;hkGpsState._shoreWasIsl=undefined;return;
+      }
       if(hkTube.car){
         gps3dGroup.visible=false;
         const z=hkTube.car.mesh.position.z;
@@ -32890,7 +33033,7 @@ if(!isBuildingDoor&&tz> -320&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};k3.prote
 
       while (hkGpsState.curWpIdx < hkGpsState.waypoints.length - 1) {
         const wp = hkGpsState.waypoints[hkGpsState.curWpIdx];
-        if (Math.hypot(playerState.pos.x - wp.x, playerState.pos.z - wp.z) < 15.5) {
+        if (Math.hypot(playerState.pos.x - wp.x, playerState.pos.z - wp.z) < (!curDrv&&hkMap.nav(wp.z)===hkKow?1.9:15.5)) {
           hkGpsState.curWpIdx++;
         } else {
           break;
@@ -32904,12 +33047,13 @@ if(!isBuildingDoor&&tz> -320&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};k3.prote
         pathLen += Math.hypot(wk.x - px0, wk.z - pz0);
         px0 = wk.x; pz0 = wk.z;
       }
-      const crossHarbour = ((playerState.pos.z > 0 && hkGpsState.destZ < hkMap.config.navigationSplit) || (playerState.pos.z < hkMap.config.navigationSplit && hkGpsState.destZ > 0));
+      const crossHarbour = hkMap.nav(playerState.pos.z)!==hkMap.nav(hkGpsState.destZ);
       const remDist = Math.round(pathLen);
       const hudTxt = document.getElementById('gpsNavHudText');
+        const leaveCar=curDrv&&!crossHarbour&&remDist<12&&Math.hypot(playerState.pos.x-hkGpsState.destX,playerState.pos.z-hkGpsState.destZ)>8;
       if (hudTxt) {
         const lastLegWp = hkGpsState.waypoints[hkGpsState.waypoints.length - 1];
-        hkRouteText(hkGpsState.destName,remDist,crossHarbour?(lastLegWp?.transitStop==='tunnel'?'進紅隧':'乘船'):'前往');
+        hkRouteText(hkGpsState.destName,remDist,crossHarbour?(lastLegWp?.transitStop==='tunnel'?'進紅隧':'乘船'):leaveCar?'下車步行':'前往');
       }
 
       const directDist = Math.hypot(playerState.pos.x - hkGpsState.destX, playerState.pos.z - hkGpsState.destZ);
@@ -32951,17 +33095,26 @@ if(!isBuildingDoor&&tz> -320&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};k3.prote
       const inCarNow = !!(playerState.mode === 'driving_car' && hkGTA.drivingCar && hkGTA.drivingCar.kind !== 'tram');
       resetAllTransientPlayerActions(inCarNow);
       if (inCarNow && hkGTA.drivingCar) {
-        hkGTA.drivingCar.mesh.position.set(wx, GROUND_Y, wz);
+        const car=hkGTA.drivingCar;
+        if(hkMap.at(wz)===hkKow){
+          const spot=hkSafeCar(car,wx,wz,car.yaw);
+          wx=spot.x;wz=spot.z;car.mesh.rotation.y=car.yaw=spot.yaw;
+        }
+        car.mesh.position.set(wx,hkRoadY(wx,wz),wz);
         hkGTA.drivingCar.curSpd = 0;
         resolveVehicleOBBCollisions(hkGTA.drivingCar);
         playerState.pos.copy(hkGTA.drivingCar.mesh.position);
       } else {
-        playerState.pos.set(wx, GROUND_Y, wz);
+        if(hkMap.at(wz)===hkKow&&!(Math.abs(wx+36)<=11&&wz>=0&&wz<=46)){
+          const entry=window.__seamlessBuildingRegistry?.find(b=>Math.abs(b.cx-wx)<=b.w/2&&Math.abs(b.cz-wz)<=b.d/2);
+          const safe=entry?hkSafeFoot(entry.navX,entry.navZ):hkSafeFoot(wx,wz);wx=safe.x;wz=safe.z;
+        }
+        playerState.pos.set(wx,hkRoadY(wx,wz),wz);
         resolveWorldCollisions(playerState.pos, 0.45, false);
       }
       if (window.__notifyCameraTeleportCut) window.__notifyCameraTeleportCut();
       toggleFullInteractiveMap(false);
-      showToast(label ? `📍 已直達「${label}」正門入口！直接往前走即可推開自動門進入` : `📍 GPS 快速傳送抵達 (${Math.round(playerState.pos.x)}, ${Math.round(playerState.pos.z)})`);
+      showToast(label ? `📍 已直達「${label}」附近` : `📍 GPS 快速傳送抵達 (${Math.round(playerState.pos.x)}, ${Math.round(playerState.pos.z)})`);
     }
 
     function populateMapBuildingDirectory() {
@@ -52914,7 +53067,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         const budget=1000/30,slow=a.filter(x=>x>budget+.1).length;
         const split=r=>({frames:r.active,fps:avg(1000*r.active,r.dt),calls:avg(r.calls,r.active),cpuMs:avg(r.cpu,r.active),gpuMs:avg(r.gpu,r.count),gpuSamples:r.count});
         const result={
-          mapAudit:{build:'v36-map3',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
+          mapAudit:{build:'v36-map3-fix',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
           budget30:{targetMs:33.333,slowerFrames:slow,overBudgetPct:+(100*slow/n).toFixed(1),
                     toleranceMs:.1,shadowCadence:hkCadence.enabled?'balanced':'original',
                     shadowUpdates:j.stats.shadow.active,mirrorAndShadow:j.both||0,resolution:hkScale.current,pixelRatio:graphicsConfig.activeDpr},
@@ -53018,7 +53171,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       function save(){
         const link=document.createElement('a');
         const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-        link.href=url;link.download='Victoria-Harbour-v36-Map3-F8-'+Date.now()+'.json';
+        link.href=url;link.download='Victoria-Harbour-v36-Map3-Fix-F8-'+Date.now()+'.json';
         document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
