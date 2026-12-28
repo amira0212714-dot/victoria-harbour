@@ -6532,7 +6532,7 @@ const bank4=z=>hkMap.at(z)===hkIsl?i4:k3;
     const worldColliders=hkKow.colliders,centralColliders=hkIsl.colliders,marineObstacleAABBs=hkMap.marine;
     window.__kowRoadRows=hkKow.roads.rows;
     window.__islRoadRows=hkIsl.roads.rows;
-    window.__hkMap2=Object.freeze({version:'v36-map7',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
+    window.__hkMap2=Object.freeze({version:'v36-map7-fix',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
       isJunction:hkMap.junction,shoreAt:z=>hkMap.at(z).id,snapshot:()=>structuredClone(hkMap.config)});
 window.__hkMap3=window.__hkMap2;
 window.__hkMap4=window.__hkMap2;
@@ -9308,9 +9308,8 @@ window.__hkMap5=window.__hkMap4;
           u.buffer.clearUpdateRanges();u.buffer.addUpdateRange(0,count*8);u.buffer.needsUpdate=true;
           u.fade.clearUpdateRanges();u.fade.addUpdateRange(0,count*2);u.fade.needsUpdate=true;
         }
-        hkArcades.update=(view=null)=>{
+        hkArcades.update=(view=null,eye=camera.position)=>{
           uniforms.fogK.value=scene.fog.density;
-          const eye=camera.position;
           // The reflection camera is mirrored about y=0, so each box also encloses its inverted image.
           let changed=false;
           for(const lot of facings){
@@ -53200,8 +53199,13 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       const plans=new WeakMap(), viewCache=new WeakMap();
       const scratchBox=new THREE.Box3(), matrix=new THREE.Matrix4();
       let serial=0;
-      const sync=syncWorldForRendering;
-      syncWorldForRendering=()=>{ sync(); serial++; };
+      // Map animation and preloading can render repeatedly while simulation is paused.
+      // Invalidate per-pass visibility before shadows, retaining unchanged camera matrices.
+      const beginPass7=scene.onBeforeRender;
+      scene.onBeforeRender=function(r,world,cam,target){
+        ++serial;
+        return beginPass7.call(this,r,world,cam,target);
+      };
       function getVolume(cam){
         let v=viewCache.get(cam);
         if(!v){
@@ -54524,7 +54528,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         const budget=1000/30,slow=a.filter(x=>x>budget+.1).length;
         const split=r=>({frames:r.active,fps:avg(1000*r.active,r.dt),calls:avg(r.calls,r.active),cpuMs:avg(r.cpu,r.active),gpuMs:avg(r.gpu,r.count),gpuSamples:r.count});
         const result={
-          mapAudit:{build:'v36-map7',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
+          mapAudit:{build:'v36-map7-fix',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
           budget30:{targetMs:33.333,slowerFrames:slow,overBudgetPct:+(100*slow/n).toFixed(1),
                     toleranceMs:.1,shadowCadence:hkCadence.enabled?'balanced':'original',
                     shadowUpdates:j.stats.shadow.active,mirrorAndShadow:j.both||0,resolution:hkScale.current,pixelRatio:graphicsConfig.activeDpr},
@@ -54592,7 +54596,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           if(v.frames)text(box,'div',label+' '+v.frames+' 幀 · CPU '+fmt(v.cpuMs)+' ms'+(v.gpuSamples?' · GPU '+fmt(v.gpuMs)+' ms':'') ,accent);
         }
         text(box,'div',num(r.calls)+' 次繪製 / 幀 · '+num(r.triangles)+' 個三角形 / 幀',dim+';margin:4px 0');
-        text(box,'div','Map7 · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
+        text(box,'div','Map7 Fix · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
         const packed=r.mainBatching;
         if(packed.saved)text(box,'div','主畫面每幀合併省下 '+num(packed.saved)+' 次繪製，其中 PBR 占 '+num(packed.pbrSaved)+' 次。',accent+';margin-bottom:4px');
         const wrap=text(box,'div','');wrap.className='hk-stage';
@@ -54628,7 +54632,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       function save(){
         const link=document.createElement('a');
         const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-        link.href=url;link.download='Victoria-Harbour-v36-Map7-F8-'+Date.now()+'.json';
+        link.href=url;link.download='Victoria-Harbour-v36-Map7-Fix-F8-'+Date.now()+'.json';
         document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
@@ -54645,6 +54649,17 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
     /* === 立體地圖：鏡頭升空轉場 === */
 const hkSkyMap=(()=>{
 const DUR=2.4,cam=new THREE.PerspectiveCamera(42,1,1,14000);
+// Storefronts use a separate camera-dependent instance stream. During the map
+// transition the gameplay camera stays still, even when the map is panned.
+const mapVP7=new THREE.Matrix4(),lastVP7=new THREE.Matrix4(),mapFrustum7=new THREE.Frustum();
+let mapShells7=false;
+function syncStorefronts7(c,inMap){
+ mapVP7.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);
+ if(inMap&&mapShells7&&lastVP7.equals(mapVP7))return;
+ mapFrustum7.setFromProjectionMatrix(mapVP7);
+ hkArcades.update(mapFrustum7,c.position);
+ lastVP7.copy(mapVP7);mapShells7=inMap;
+}
 const css=document.createElement('style');
 css.textContent=`#hkskymap .s{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;display:none;gap:8px;align-items:center;background:#000c;border-radius:30px;padding:6px 14px;white-space:nowrap}#hkskymap .s button{font-size:16px;letter-spacing:2px}
 .minimap-ring>*:not(canvas){display:none!important}.minimap-ring::after{content:"N";position:absolute;left:50%;top:3px;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;background:#111c;color:#fff;font:800 11px/16px sans-serif;text-align:center;pointer-events:none}
@@ -54874,9 +54889,10 @@ function open(){
  syncModalPauseState();
 }
 function finish(){
- st.on=false;restoreWater();el.close();el.style.display='none';pts.clear();document.body.classList.remove('hkmap');renderer.shadowMap.autoUpdate=saved.shadow;
+ st.on=false;restoreWater();el.close();el.style.display='none';resetPointers7();document.body.classList.remove('hkmap');renderer.shadowMap.autoUpdate=saved.shadow;
  renderer.setPixelRatio(saved.pr);renderer.toneMappingExposure=saved.exp;
  if(scene.fog)scene.fog.density=saved.fog;
+ if(mapShells7){camera.updateMatrixWorld();syncStorefronts7(camera,false);}
  if(el.dataset.pause){delete el.dataset.pause;document.getElementById('escToFullMapBtn')?.focus({preventScroll:true});}
  syncModalPauseState();
 }
@@ -54894,6 +54910,7 @@ function frame(now){
   mix(f.p,st.pitch*R,up)+Math.sin(Math.PI*k)*Math.max(0,1.35-mix(f.p,st.pitch*R,up))*.6,f.yaw+turn*k);
  qa.copy(cam.quaternion);cam.quaternion.copy(q0).slerp(qa,ease(Math.min(1,t/(DUR*.3))));
  cam.updateMatrixWorld();
+ syncStorefronts7(cam,true);
  renderer.setRenderTarget(null);renderer.render(scene,cam);
  const fade=Math.max(0,Math.min(1,(t-1.5)/.8));
  cloud.style.opacity=Math.sin(Math.PI*Math.min(1,t/DUR))*.8+fade*.35;
@@ -54917,7 +54934,17 @@ const orbit=(dx,dy)=>{st.yaw-=dx*.006;st.top=false;st.pitch=Math.max(25,Math.min
 const pan=(dx,dy)=>{const k=st.d*.77/innerHeight,c=Math.cos(st.yaw),n=Math.sin(st.yaw),fy=dy/Math.sin(st.pitch*Math.PI/180);
   const [left,right,bottom,top]=hkMap.config.pan;
  st.x=Math.max(left,Math.min(right,st.x-(dx*c+fy*n)*k));st.z=Math.max(bottom,Math.min(top,st.z-(fy*c-dx*n)*k));};
-const on=(type,fn)=>window.addEventListener(type,e=>{if(!st.on||e.target.tagName==='BUTTON')return;e.stopImmediatePropagation();fn(e);},true);
+function resetPointers7(){pts.clear();tap=null;}
+window.addEventListener('blur',resetPointers7);
+const on=(type,fn)=>window.addEventListener(type,e=>{
+ if(!st.on)return;
+ // A drag can end over a control. Release its pointer without selecting a pin.
+ if(e.target.closest?.('button')){
+  if((type==='pointerup'||type==='pointercancel')&&pts.delete(e.pointerId))tap=null;
+  return;
+ }
+ e.stopImmediatePropagation();fn(e);
+},true);
 on('pointerdown',e=>{e.preventDefault();tap=pts.size||e.button?null:{x:e.clientX,y:e.clientY};pts.set(e.pointerId,{x:e.clientX,y:e.clientY,r:e.button===2||e.shiftKey});});
 on('pointermove',e=>{
  const o=pts.get(e.pointerId);if(!o||st.t<DUR)return;
@@ -54928,7 +54955,7 @@ on('pointermove',e=>{
   orbit(0,(n.y-o.y)/2);}
  pts.set(e.pointerId,n);
 });
-on('pointerup',e=>{pts.delete(e.pointerId);if(tap&&st.t>=DUR&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<10)pick(tap.x,tap.y);tap=null;});on('pointercancel',e=>pts.delete(e.pointerId));
+on('pointerup',e=>{if(!pts.delete(e.pointerId))return;if(tap&&st.t>=DUR&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<10)pick(tap.x,tap.y);tap=null;});on('pointercancel',e=>{if(pts.delete(e.pointerId))tap=null;});
 el.addEventListener('contextmenu',e=>e.preventDefault());
 el.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();zoom(Math.exp(e.deltaY*.0012));},{passive:false});
 el.addEventListener('click',e=>{
