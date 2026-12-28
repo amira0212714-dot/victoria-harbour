@@ -6532,7 +6532,7 @@ const bank4=z=>hkMap.at(z)===hkIsl?i4:k3;
     const worldColliders=hkKow.colliders,centralColliders=hkIsl.colliders,marineObstacleAABBs=hkMap.marine;
     window.__kowRoadRows=hkKow.roads.rows;
     window.__islRoadRows=hkIsl.roads.rows;
-    window.__hkMap2=Object.freeze({version:'v36-map6',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
+    window.__hkMap2=Object.freeze({version:'v36-map6-fix',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
       isJunction:hkMap.junction,shoreAt:z=>hkMap.at(z).id,snapshot:()=>structuredClone(hkMap.config)});
 window.__hkMap3=window.__hkMap2;
 window.__hkMap4=window.__hkMap2;
@@ -19565,8 +19565,8 @@ function treeLine(pts){
       };
       function obstacle(x,z,w,d,h,name,y=GROUND_Y){
         const b={minX:x-w*.5,maxX:x+w*.5,minZ:z-d*.5,maxZ:z+d*.5,
-          minY:y-.22,maxY:y+h,topY:y+h,label:name,garden6:true};
-        (z< -175?centralColliders:worldColliders).push(b);
+          minY:y-.22,maxY:y+h,topY:y+h-GROUND_Y,label:name,garden6:true,foot6:y};
+        (z< -175?centralColliders:worldColliders).push(b);return b;
       }
       const meshSet=new Map(),shape=new T.BoxGeometry(1,1,1);
       const stone=hkPack31.surface('worn'),grass=hkPack31.surface('turf');
@@ -19599,7 +19599,11 @@ function treeLine(pts){
           box(x+i,.215,z,.098,.43,.43,0x354748);
           box(x+i,.62,z+s*.273,.073,.61,.073,0x354748);
         }
-        obstacle(x,z,2.22,.61,.94,'花園長椅');stats.benches++;
+        const seat=obstacle(x,z,2.22,.534,gy+.4775-GROUND_Y,'花園長椅');
+        const back=obstacle(x,z+s*.254,2.22,.113,gy+.934-GROUND_Y,'花園椅背');
+        seat.bench6=back.bench6={minX:seat.minX,maxX:seat.maxX,minZ:Math.min(seat.minZ,back.minZ),
+          maxZ:Math.max(seat.maxZ,back.maxZ),topY:back.topY};
+        stats.benches++;
       }
       function lamp(x,z){
         box(x,1.63,z,.093,3.29,.093,0x385252);
@@ -19620,7 +19624,7 @@ function treeLine(pts){
         for(let i=-8;i<=8;i++)box(x+i*.374,3.38,z,.16,.23,4.84,style===2?0xa79b7c:0x926447);
         if(style===1)box(x,3.524,z,6.46,.068,4.91,0x416665);
         const roof=(z< -175?centralColliders:worldColliders);
-        roof.push({minX:x-3.23,maxX:x+3.23,minZ:z-2.45,maxZ:z+2.45,minY:gy+2.99,maxY:gy+3.56,topY:gy+3.56,label:'花架頂',garden6:true});
+        roof.push({minX:x-3.23,maxX:x+3.23,minZ:z-2.45,maxZ:z+2.45,minY:gy+2.99,maxY:gy+3.56,topY:gy+3.56-GROUND_Y,label:'花架頂',garden6:true});
         seat(x,z+.95,1);stats.pavilions++;
       }
       const mainTree='tree_small_02',real=hkFlora(mainTree);
@@ -27458,6 +27462,8 @@ if(k3barriers.some(o=>Math.hypot(o.x-px,o.z-pz)<.7))hitBox={minX:px-.4,maxX:px+.
 
       if (!hitBox) return false;
 
+      const bench6=hitBox.bench6;
+      if(bench6)hitBox=bench6;
       const obsTopY = GROUND_Y + (hitBox.topY || 1.0);
       const relH = obsTopY - curFloorY;
       const boxThickness = Math.min(hitBox.maxX - hitBox.minX, hitBox.maxZ - hitBox.minZ);
@@ -27465,7 +27471,15 @@ if(k3barriers.some(o=>Math.hypot(o.x-px,o.z-pz)<.7))hitBox={minX:px-.4,maxX:px+.
       // 根據障礙厚度與高度自動決策：「單手流暢跨越落地 (Speed-Vault)」 vs 「雙手撐頂攀上台面 (Mid-Obstacle Mantle)」！
       const canVaultAcross = (relH <= 1.32 && boxThickness <= 1.85);
       if (canVaultAcross) {
-        const clearDist = hitDist + boxThickness + 0.72;
+        let clearDist=hitDist+boxThickness+.72;
+        if(bench6){
+          // Vault the seat and the back together, also when approached end-on.
+          const exit=(p,d,a,b)=>Math.abs(d)<1e-6?Infinity:((d>0?b+.70:a-.70)-p)/d;
+          clearDist=Math.min(exit(playerState.pos.x,fwdX,bench6.minX,bench6.maxX),
+                             exit(playerState.pos.z,fwdZ,bench6.minZ,bench6.maxZ));
+          if(!Number.isFinite(clearDist)||clearDist<=0||clearDist>5.2||
+             !hkKowFree(playerState.pos.x+fwdX*clearDist,playerState.pos.z+fwdZ*clearDist,.45))return false;
+        }
         const destX = playerState.pos.x + fwdX * clearDist;
         const destZ = playerState.pos.z + fwdZ * clearDist;
         if (playerState.isSliding) endCombatSlide('stand');
@@ -27474,10 +27488,11 @@ if(k3barriers.some(o=>Math.hypot(o.x-px,o.z-pz)<.7))hitBox={minX:px-.4,maxX:px+.
         playerState.vaultTask = {
           kind: 'low_vault',
           elapsed: 0.0,
-          duration: 0.48 * fastMult,
+          duration: (.48+(bench6 ? .11*Math.max(0,clearDist-2.35):0))*fastMult,
+          bench6:!!bench6,
           sx: playerState.pos.x, sy: playerState.pos.y, sz: playerState.pos.z,
           tx: destX, ty: GROUND_Y, tz: destZ,
-          apexY: obsTopY + 0.24,
+          apexY: obsTopY + (bench6 ? .32:.24),
           yaw: Math.atan2(-fwdX, -fwdZ),
           exitSpeed: Math.max(playerState.speed * 0.92, 3.6)
         };
@@ -29651,7 +29666,8 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
         playerState.pos.z = THREE.MathUtils.lerp(vt.sz, vt.tz, smoothT);
         // 拋物線越障高度曲線，保證腿部與身體完美越過障礙頂端絕不穿模！
         const baseLineY = THREE.MathUtils.lerp(vt.sy, vt.ty, smoothT);
-        const clearanceArc = Math.sin(t * Math.PI) * Math.max(0.18, vt.apexY - Math.max(vt.sy, vt.ty));
+        const lift=Math.sin(t*Math.PI);
+        const clearanceArc=(vt.bench6?lift*(2-lift):lift)*Math.max(.18,vt.apexY-Math.max(vt.sy,vt.ty));
         playerState.pos.y = baseLineY + clearanceArc;
         playerState.yaw = vt.yaw;
         playerState.speed = vt.exitSpeed;
@@ -31727,7 +31743,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
     // finished scene, including door colliders and the revised polygon coastline.
     function hkGroundBlock(b,height=1.75){
       return !b.disabled && (b.minY===undefined ? (b.topY||120)>.12 :
-        !(b.minY>GROUND_Y+height||b.maxY<GROUND_Y+.12));
+        !(b.minY>(b.foot6??GROUND_Y)+height||b.maxY<(b.foot6??GROUND_Y)+.12));
     }
     function hkKowFree(x,z,r=.45,h=1.75){
       if(!bank4(z).inside(x,z)||bank4(z).edge(x,z).dist<r+.3)return false;
@@ -33933,7 +33949,7 @@ const gpsGraph = (() => {
         const out = [];
         for (let i = 0; i < pts.length; i++) {
           const p = pts[i];
-          if (!out.length || Math.hypot(p.x - out[out.length - 1].x, p.z - out[out.length - 1].z) > 0.65 || p.transitStop) {
+          if (!out.length || Math.hypot(p.x - out[out.length - 1].x, p.z - out[out.length - 1].z) > 0.0001 || p.transitStop) {
             out.push(p);
           }
         }
@@ -33944,7 +33960,7 @@ const gpsGraph = (() => {
       // The through route still uses the baked road mask and the same street weights.
       function footLine(a,b,boxes){
         const dx=b.x-a.x,dz=b.z-a.z;
-        const r=.41;
+        const r=.435;
         for(const o of boxes){
           if(Math.max(a.x,b.x)<o.minX-r||Math.min(a.x,b.x)>o.maxX+r||
              Math.max(a.z,b.z)<o.minZ-r||Math.min(a.z,b.z)>o.maxZ+r)continue;
@@ -33987,7 +34003,87 @@ const gpsGraph = (() => {
           }
         }
       }
+      // A long approach to a hillside or a large block may have too many
+      // obstacles for the short corner search. Only run this on a failed link.
+      function localWalk6(a,b,step,margin){
+        const i0=Math.ceil((Math.max(0,a.x-b.x)+margin)/step),j0=Math.ceil((Math.max(0,a.z-b.z)+margin)/step);
+        const W=i0+1+Math.ceil((Math.max(0,b.x-a.x)+margin)/step),H=j0+1+Math.ceil((Math.max(0,b.z-a.z)+margin)/step);
+        const size=W*H,first=i0+W*j0;
+        if(size>145000)return null;
+        const x0=a.x-i0*step,z0=a.z-j0*step,sx=(W-1)*step*.5,sz=(H-1)*step*.5;
+        const island=a.z< -175,land=island?i4:k3;
+        const boxes=queryNearbyColliders(island,x0+sx,z0+sz,Math.max(sx,sz)+2)
+          .filter(o=>hkGroundBlock(o)&&o.minX<=x0+2*sx+1&&o.maxX>=x0-1&&o.minZ<=z0+2*sz+1&&o.maxZ>=z0-1);
+        // Index the boxes overlapping one grid step. Each candidate edge
+        // is checked as a segment so thin barriers cannot be crossed.
+        const bins=new Array(size),pad=step+.5;
+        for(const o of boxes){
+          const u=Math.max(0,Math.ceil((o.minX-pad-x0)/step)),v=Math.min(W-1,Math.floor((o.maxX+pad-x0)/step));
+          const r=Math.max(0,Math.ceil((o.minZ-pad-z0)/step)),s=Math.min(H-1,Math.floor((o.maxZ+pad-z0)/step));
+          for(let j=r;j<=s;j++)for(let i=u;i<=v;i++)(bins[j*W+i]??=[]).push(o);
+        }
+        const point=k=>({x:x0+k%W*step,z:z0+Math.floor(k/W)*step});
+        const cost=new Float64Array(size).fill(Infinity),prev=new Int32Array(size),closed=new Uint8Array(size);
+        const heap=[],empty=[];
+        function push(k,f){
+          let i=heap.length;
+          while(i>0){
+            const j=(i-1)>>1;if(heap[j].f<=f)break;
+            heap[i]=heap[j];i=j;
+          }
+          heap[i]={k,f};
+        }
+        function pop(){
+          const k=heap[0].k,tail=heap.pop();
+          if(heap.length){
+            let i=0;
+            while(i*2+1<heap.length){
+              let j=i*2+1;if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;
+              if(heap[j].f>=tail.f)break;
+              heap[i]=heap[j];i=j;
+            }
+            heap[i]=tail;
+          }
+          return k;
+        }
+        cost[first]=0;prev[first]=-1;push(first,0);
+        let n=0;
+        while(heap.length&&n<18000){
+          const k=pop();if(closed[k])continue;closed[k]=1;n++;
+          const p=point(k),i=k%W;
+          if(Math.abs(p.x-b.x)+Math.abs(p.z-b.z)<28&&footLine(p,b,boxes)){
+            const rev=[b];
+            for(let t=k;t>=0;t=prev[t])rev.push(point(t));
+            const out=[a];let tail=rev.length-1;
+            while(tail>0){
+              let j=0;
+              while(j<tail-1&&!footLine(rev[tail],rev[j],boxes))j++;
+              out.push(rev[j]);tail=j;
+            }
+            return out;
+          }
+          for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
+            const t=k+dj*W+di;if(i+di<0||i+di>=W||t<0||t>=size||closed[t])continue;
+            const g=cost[k]+(di&&dj?Math.SQRT2:1)*step;
+            if(g>=cost[t])continue;
+            const q=point(t);
+            if(!land.inside(q.x,q.z)||!footLine(p,q,bins[k]||empty))continue;
+            prev[t]=k;cost[t]=g;push(t,g+1.07*Math.hypot(b.x-q.x,b.z-q.z));
+          }
+        }
+        return null;
+      }
       function toStreet(p){
+        // The old mountain trail has a 1,136 m continuous guardrail.
+        // Join the path around the open end instead of crossing the rail.
+        if(p.z< -2124&&Math.abs(p.x)<568.5){
+          const gate={x:p.x<0?-573:573,z:-2124};
+          const across=footLink(p,gate,true)||localWalk6(p,gate,3,20)||localWalk6(p,gate,1.4,32);
+          if(across){
+            const leg=toStreet(gate);
+            if(leg)return [...across,...leg.slice(1)];
+          }
+        }
         const q=bank4(p.z).near(p.x,p.z),path=footLink(p,q);
         if(path)return path;
         const alt=bank4(p.z).segs.map(s=>bank4(p.z).near(p.x,p.z,[s])).sort((a,b)=>a.dist-b.dist);
@@ -33995,7 +34091,7 @@ const gpsGraph = (() => {
           if(v.dist>300)break;
           const way=footLink(p,v,true);if(way)return way;
         }
-        return [p,q];
+        return localWalk6(p,q,3,50)||localWalk6(p,q,1.4,95);
       }
       function solveSingleShoreAStar(sx, sz, tx, tz, shore) {
 const lanes=shore==="isl"?i4:k3;
@@ -34005,7 +34101,8 @@ const lanes=shore==="isl"?i4:k3;
  }
  const first=drive?[lanes.near(sx,sz)]:toStreet(src);
  const last=drive?[lanes.near(tx,tz)]:toStreet(dst);
- const a=first.at(-1),b=last.at(-1),path=hkRoadRouter.route(a.x,a.z,b.x,b.z);
+ if(!first||!last)return [];
+        const a=first.at(-1),b=last.at(-1),path=hkRoadRouter.route(a.x,a.z,b.x,b.z);
  return dedupeWaypoints([...first,...(path||[]),...last.reverse()]).map(({x,z})=>({x,z}));
 
       }
@@ -34034,7 +34131,9 @@ const lanes=shore==="isl"?i4:k3;
           const entry=endBoom?moleAccess:{x:tx,z:tz};
           const pre=!isCarMode&&pierLeg(origin,sx,sz),post=!isCarMode&&pierLeg(origin,entry.x,entry.z);
           const a=pre?pre.at(-1):{x:sx,z:sz},b=post?post.at(-1):entry;
-          const route=dedupeWaypoints([...(pre||[]),...solveSingleShoreAStar(a.x,a.z,b.x,b.z,sShore),...(post?post.reverse():[])]);
+          const link=solveSingleShoreAStar(a.x,a.z,b.x,b.z,sShore);
+          if(!link.length)return [];
+          const route=dedupeWaypoints([...(pre||[]),...link,...(post?post.reverse():[])]);
           if(endBoom&&route.length)route.at(-1).transitStop='swim';
           return route;
         }
@@ -34051,12 +34150,13 @@ const lanes=shore==="isl"?i4:k3;
           }
           const j=hkPierExit(origin);
           const q=solveSingleShoreAStar(sx,sz,j.x,j.z,sShore);
+          if(!q.length)return [];
           return dedupeWaypoints([...q,{x:gate.x,z:gate.z,transitStop:'ferry'}]);
         }
 
 
         const leg1=solveSingleShoreAStar(sx,sz,hub.x,hub.z,sShore);
-        if(gate)leg1.push({x:gate.x,z:gate.z});
+        if(gate&&leg1.length)leg1.push({x:gate.x,z:gate.z});
         if(leg1.length)leg1.at(-1).transitStop=hub.mode;
         return dedupeWaypoints(leg1);
       }
@@ -34076,7 +34176,7 @@ const lanes=shore==="isl"?i4:k3;
         const a = pts[i], b = pts[i + 1];
         const dx = b.x - a.x, dz = b.z - a.z;
         const len = Math.hypot(dx, dz);
-        if (len < 1.2) continue;
+        if (len < .05) continue;
         let seg = gpsSegPool[i];
         if (!seg) {
           seg = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.0, 1, 96), gpsRibbonMat);
@@ -34162,6 +34262,7 @@ if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(
         hkShelterNav();return;
       }
       hkGpsState.waypoints = gpsGraph.computeRoute(playerState.pos.x, playerState.pos.z, tx, tz);
+      if(!hkGpsState.waypoints.length){clearHKGpsNavigation(true);showToast('此位置暫無可通行的路線，請改選附近的空地。');return;}
 
       hkGpsState.curWpIdx = 0;
       rebuild3dGpsRibbon();
@@ -34225,6 +34326,7 @@ if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(
         hkGpsState._shoreWasIsl = curIsl;
         hkGpsState._wasDriving  = curDrv;
         hkGpsState.waypoints = gpsGraph.computeRoute(playerState.pos.x, playerState.pos.z, hkGpsState.destX, hkGpsState.destZ);
+          if(!hkGpsState.waypoints.length){clearHKGpsNavigation(true);showToast('目前位置沒有可通行的路線。');return;}
         hkGpsState.curWpIdx = 0;
         rebuild3dGpsRibbon();
       } else if (hkGpsState._rerouteCd <= 0 && hkGpsState.waypoints.length > 0) {
@@ -34237,6 +34339,7 @@ if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(
         if (offDist > 32.0) {
           hkGpsState._rerouteCd = 1.6;
           hkGpsState.waypoints = gpsGraph.computeRoute(playerState.pos.x, playerState.pos.z, hkGpsState.destX, hkGpsState.destZ);
+          if(!hkGpsState.waypoints.length){clearHKGpsNavigation(true);showToast('目前位置沒有可通行的路線。');return;}
           hkGpsState.curWpIdx = 0;
           rebuild3dGpsRibbon();
         }
@@ -54286,7 +54389,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         const budget=1000/30,slow=a.filter(x=>x>budget+.1).length;
         const split=r=>({frames:r.active,fps:avg(1000*r.active,r.dt),calls:avg(r.calls,r.active),cpuMs:avg(r.cpu,r.active),gpuMs:avg(r.gpu,r.count),gpuSamples:r.count});
         const result={
-          mapAudit:{build:'v36-map6',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
+          mapAudit:{build:'v36-map6-fix',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
           budget30:{targetMs:33.333,slowerFrames:slow,overBudgetPct:+(100*slow/n).toFixed(1),
                     toleranceMs:.1,shadowCadence:hkCadence.enabled?'balanced':'original',
                     shadowUpdates:j.stats.shadow.active,mirrorAndShadow:j.both||0,resolution:hkScale.current,pixelRatio:graphicsConfig.activeDpr},
@@ -54354,7 +54457,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           if(v.frames)text(box,'div',label+' '+v.frames+' 幀 · CPU '+fmt(v.cpuMs)+' ms'+(v.gpuSamples?' · GPU '+fmt(v.gpuMs)+' ms':'') ,accent);
         }
         text(box,'div',num(r.calls)+' 次繪製 / 幀 · '+num(r.triangles)+' 個三角形 / 幀',dim+';margin:4px 0');
-        text(box,'div','Map6 · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
+        text(box,'div','Map6 Fix · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
         const packed=r.mainBatching;
         if(packed.saved)text(box,'div','主畫面每幀合併省下 '+num(packed.saved)+' 次繪製，其中 PBR 占 '+num(packed.pbrSaved)+' 次。',accent+';margin-bottom:4px');
         const wrap=text(box,'div','');wrap.className='hk-stage';
@@ -54390,7 +54493,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       function save(){
         const link=document.createElement('a');
         const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-        link.href=url;link.download='Victoria-Harbour-v36-Map6-F8-'+Date.now()+'.json';
+        link.href=url;link.download='Victoria-Harbour-v36-Map6-Fix-F8-'+Date.now()+'.json';
         document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
