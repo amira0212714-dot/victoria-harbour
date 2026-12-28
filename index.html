@@ -6030,7 +6030,7 @@ const k3barriers=[];
           park(c.mapParks[j+2],n)
         }
         park(c.market,10);
-        [[285.6,126.9],[-274,1045],[251,927],[88,1402]].forEach(([x,z],i)=>c.metro[i].splice(0,2,x,z));
+        [[285.6,125],[-271.5,1042.5],[251,927],[92.5,1402.5]].forEach(([x,z],i)=>c.metro[i].splice(0,2,x,z));
         [[0,-36,78],[3,-923,783],[4,322,169.4]].forEach(([i,x,z])=>c.landmarks[i].splice(0,2,x,z));
         [[-24,121],[255,306],[-710,716],[-921,737],[-292,949],[105,1260],[-93,1284],[908,784],[1198,1015]].forEach(([x,z],i)=>{
           const t=near(x,z);place(k.taxi[i],[t.x,t.z])
@@ -6425,12 +6425,18 @@ const markerZ=(z,x=0)=>z;
         roadAt,nearest,clampRoad,walkBounds,driveBounds,clearSwim,paintGrid,paintDiagonals,markerZ};
     })();
     const hkKow=hkMap.kow,hkIsl=hkMap.isl;
+    function hkPierExit(bank) {
+      return {x:bank.pier.x,z:bank.coast+bank.sign*(bank===hkKow?7:12)};
+    }
+    function hkYachtSpot(bank) {
+      return new THREE.Vector3(bank.pier.x+28,0,bank.coast-bank.sign*(bank===hkKow?20:33));
+    }
 const bank4=z=>hkMap.at(z)===hkIsl?i4:k3;
     const hkRibbons=hkMap.banks.map(b=>b.roads.localDiag);
     const worldColliders=hkKow.colliders,centralColliders=hkIsl.colliders,marineObstacleAABBs=hkMap.marine;
     window.__kowRoadRows=hkKow.roads.rows;
     window.__islRoadRows=hkIsl.roads.rows;
-    window.__hkMap2=Object.freeze({version:'v36-map4',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
+    window.__hkMap2=Object.freeze({version:'v36-map4-fix',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
       isJunction:hkMap.junction,shoreAt:z=>hkMap.at(z).id,snapshot:()=>structuredClone(hkMap.config)});
 window.__hkMap3=window.__hkMap2;
 window.__hkMap4=window.__hkMap2;
@@ -19074,10 +19080,10 @@ const damp=glslSmooth(0,6,Math.min(k3.edge(x,z).dist,i4.edge(x,z).dist));
       heave: 0.0, heaveVel: 0.0
     };
 
-    // 停泊於尖沙咀天星碼頭旁（x = -9.6, z = 46.8）的可親自駕駛「維港豪華觀光遊艇」流體物理狀態
+    // Moor clear of the terminal and both ferry approaches.
     const yachtPhysics = {
-      pos: new THREE.Vector3(-23.5, 0.0, 45.5),
-      dockPos: new THREE.Vector3(-23.5, 0.0, 42.5),
+      pos: hkYachtSpot(hkKow),
+      dockPos: hkYachtSpot(hkKow),
       yaw: 0.0,         // 0 = 船頭正對北岸維多利亞港 (-Z)！
       speed: 0.0,
       steerRate: 0.0,
@@ -20194,7 +20200,7 @@ float wall=texture2D(uEdge4,(xz+vec2(2100.,2200.))/vec2(4200.,3752.)).r*7.97;
       const redNavMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 0.2, 0.2) });
       const greenNavMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 1.9, 0.45) });
 
-      [-340, -242, -146, -50, 50, 146, 242, 340].forEach((bx, idx) => {
+      [-340, -267, -146, -50, 50, 146, 242, 340].forEach((bx, idx) => {
         const bz = -248.0 + (idx % 2) * -26.0;
         const g = new THREE.Group();
         g.position.set(bx, 0, bz);
@@ -24764,6 +24770,7 @@ if(wz<0){wx-=562;wz-=8}else{wx-=32;wz-=20}
     // 支援玩家是否已拍八達通入閘標記
     playerState.paidOctopusTst = false;
     playerState.paidOctopusCentral = false;
+    playerState.unusedFerryFare = '';
 
     const SPATIAL_CELL=hkMap.config.cellSize;
     function buildColliderSpatialGrids() {
@@ -25073,7 +25080,7 @@ if(wz<0){wx-=562;wz-=8}else{wx-=32;wz-=20}
       });
     }
 
-    // 雙岸碼頭皆可掌舵駕駛「維港豪華觀光快艇」橫渡 338m 維多利亞港！
+    // Both terminals share the same launch and return coordinates.
     function startDrivingHarbourYacht() {
       if (playerState.isSitting) standUpFromBench(false);
       const fromCentral = (playerState.pos.z < hkMap.config.collisionSplit);
@@ -25082,13 +25089,17 @@ if(wz<0){wx-=562;wz-=8}else{wx-=32;wz-=20}
         playerState.speed = 0;
         playerState.velY = 0;
         playerState.grounded = true;
-        if (fromCentral) {
-          yachtPhysics.pos.set(-534.0, 0.0, -675.0);
-          yachtPhysics.yaw = Math.PI; // 船頭朝南 (+Z) 望向尖沙咀
-        } else {
-          yachtPhysics.pos.set(-23.5, 0.0, 41.5);
-          yachtPhysics.yaw = 0.0;     // 船頭朝北 (-Z) 望向中環
-        }
+        yachtPhysics.pos.copy(hkYachtSpot(fromCentral?hkIsl:hkKow));
+        yachtPhysics.yaw=fromCentral?Math.PI:0;
+        yachtPhysics.steerRate=0;
+        playerState.paidOctopusCentral=playerState.paidOctopusTst=false;
+        playerState.unusedFerryFare='';
+
+
+
+
+
+
         yachtPhysics.speed = 0.0;
         tpsCamera.yaw = yachtPhysics.yaw;
         tpsCamera.pitch = 0.16;
@@ -25097,29 +25108,35 @@ if(wz<0){wx-=562;wz-=8}else{wx-=32;wz-=20}
       });
     }
 
-    // 智慧判斷當前船隻靠近哪一岸（z < -110 登陸中環 7 號碼頭；否則登陸尖沙咀天星碼頭！）
+    // The eastern shoreline extends past the old fixed Z threshold.
     function disembarkToPier() {
       const wasYacht = (playerState.mode === 'yacht_driver');
-      const vesselZ = wasYacht ? yachtPhysics.pos.z : ferryPhysics.pos.z;
-      const landCentral = (vesselZ < -340.0);
+      const vessel=wasYacht?yachtPhysics.pos:ferryPhysics.pos;
+      const landCentral=i4.edge(vessel.x,vessel.z).dist<k3.edge(vessel.x,vessel.z).dist;
+      const bank=landCentral?hkIsl:hkKow,landing=hkPierExit(bank);
+
       runSmoothTransition(() => {
         if (wasYacht) {
           yachtPhysics.speed = 0;
           yachtPhysics.steerRate = 0;
-          yachtPhysics.pos.set(landCentral ? -534.0 : -23.5, 0.0, landCentral ? -675.0 : 42.5);
+          yachtPhysics.pos.copy(hkYachtSpot(bank));
           yachtPhysics.yaw = landCentral ? Math.PI : 0.0;
         }
         playerState.mode = 'outdoor';
         playerState.speed = 0;
         playerState.velY = 0;
         playerState.grounded = true;
+        playerState.paidOctopusTst=playerState.paidOctopusCentral=false;
+        playerState.pos.set(landing.x,GROUND_Y,landing.z);
         if (landCentral) {
-playerState.pos.set(hkIsl.pier.x,GROUND_Y,-694);
-          playerState.yaw = Math.PI; // 面向中環摩天輪與畢打街摩天樓群！
-          tpsCamera.yaw = Math.PI;
+          playerState.yaw=tpsCamera.yaw=0;
           showToast('⚓ 已登陸港島「中環 7 號天星碼頭」');
+
+
+
+
         } else {
-          playerState.pos.set(hkKow.pier.x, GROUND_Y, 30.2);
+
           playerState.yaw = Math.PI; // 面向尖沙咀鐘樓與彌敦道
           tpsCamera.yaw = Math.PI;
           showToast('⚓ 已登陸九龍「尖沙咀天星碼頭」');
@@ -25213,6 +25230,7 @@ playerState.pos.set(hkIsl.pier.x,GROUND_Y,-694);
           if (!alreadyPaid) {
             if (hkGTA.cash < 5) { showToast('❌ 八達通餘額不足 HK$5！可按 [P] 街拍賺取港幣'); return true; }
             updateCashUI(-5);
+            playerState.unusedFerryFare=nearGate.shore;
             if (nearGate.shore === 'tst') playerState.paidOctopusTst = true;
             else playerState.paidOctopusCentral = true;
           }
@@ -25227,6 +25245,7 @@ playerState.pos.set(hkIsl.pier.x,GROUND_Y,-694);
           });
           return true;
         } else {
+          playerState.unusedFerryFare='';
           if (nearGate.shore === 'tst') playerState.paidOctopusTst = false;
           else playerState.paidOctopusCentral = false;
           nearGate.holdTimer = 4.0;
@@ -25262,6 +25281,7 @@ playerState.pos.set(hkIsl.pier.x,GROUND_Y,-694);
               }
               if (f.pos.z > 0) playerState.paidOctopusTst = false;
               else playerState.paidOctopusCentral = false;
+              playerState.unusedFerryFare='';
               attachPlayerToFerrySeamless(i);
             });
             return true;
@@ -25434,10 +25454,11 @@ playerState.pos.set(-457.9,GROUND_Y,-795.6);
     // 統一處理 [G] 鍵情境互動（碼頭自駕遊艇 / 離船 / 頂樓直返街道）
     function triggerSecondaryInteractG() {
       if(playerState.mode==='swimming')return;
-      if (playerState.mode === 'yacht_driver' || playerState.mode === 'ferry_passenger') {
-        disembarkToPier();
-        return;
-      }
+      if(playerState.mode==='ferry_passenger'){handleTerminalAndFerryInteract();return;}
+      if(playerState.mode==='yacht_driver'){disembarkToPier();return;}
+
+
+
       if (playerState.mode === 'interior' && playerState.currentInterior === 'peninsula_rooftop') {
         exitInteriorToStreet(-14.0, 102.6, 0.0);
         return;
@@ -30635,7 +30656,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       return edges.sort((a,b)=>d(a)-d(b)).find(q=>hkKowFree(q.x,q.z))||
         (hkKowFree(a.x,a.z)?{x:a.x,z:a.z}:(z< -175?{x:-562,z:-720}:{x:hkOpening.x,z:hkOpening.z}));
     }
-    function hkSafeCar(c,x,z,yaw){
+    function hkSafeCar(c,x,z,yaw,restoring=false){
       const bus=c.kind==='bus',r=c.halfW||1.05,h=bus?4.35:2.25;
       const offsets=bus?[-4.4,-2.2,0,2.2,4.4]:[-1.52,0,1.52];
       function clear(x,z,angle){
@@ -30653,7 +30674,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
         }
         return true;
       }
-      if(bank4(z).road(x,z)&&clear(x,z,yaw))return {x,z,yaw};
+      if((restoring||bank4(z).road(x,z))&&clear(x,z,yaw))return {x,z,yaw};
       const a=bank4(z).near(x,z),s=a.s;
       const sign=s.u*Math.sin(yaw)+s.v*Math.cos(yaw)>0?1:-1;
       const angle=Math.atan2(sign*s.u,sign*s.v);
@@ -30724,7 +30745,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
         if(!c||c.kind!==a.kind||used.has(c)) c=hkGTA.cars.find(v=>v.kind===a.kind&&!used.has(v));
         if(!c?.mesh||c.kind==='tram')continue;
         used.add(c);
-        a={...a,...hkSafeCar(c,a.x,a.z,a.yaw)};
+        a={...a,...hkSafeCar(c,a.x,a.z,a.yaw,true)};
         c.axis='parked';c.curSpd=0;c.yaw=a.yaw;c._saveOwned=c._alreadyJackedByPlayer=true;
         c.mesh.position.set(a.x,hkRoadY(a.x,a.z),a.z);c.mesh.rotation.y=c.yaw;c.mesh.visible=true;
         hkSetY(c);
@@ -32387,6 +32408,7 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
       if (playerState.isSitting) standUpFromBench(false);
       if (playerState.activeLadder) detachFromLadder(false);
       if (playerState.isSliding) endCombatSlide('stand');
+      playerState.unusedFerryFare='';playerState.paidOctopusTst=playerState.paidOctopusCentral=false;
       kinematicWalkTask = null;
       playerState.vaultTask = null;
       playerState.dodgeTask = null;
@@ -32582,9 +32604,13 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
       if(isDriving)return hkEnterTunnel(hkGTA.drivingCar);
 
       const px = playerState.pos.x, pz = playerState.pos.z;
-      const nearTST=Math.hypot(px+4,pz-55)<18, nearCen=Math.hypot(px,pz+692)<20;
-      if(!nearTST&&!nearCen)return;
-      const toll=5;
+      if(kinematicWalkTask || hkGTA.ridingWheel || !playerState.grounded || Math.abs(playerState.pos.y-GROUND_Y)>2)return;
+      const from=hkMap.at(pz),nearTST=from===hkKow;
+      if(Math.hypot(px-from.pier.x,pz-from.pier.gate)>23||!hkMap.isLand(px,pz))return;
+      const paid=playerState.unusedFerryFare===from.shore && (nearTST?playerState.paidOctopusTst:playerState.paidOctopusCentral);
+      const toll=paid?0:5;
+
+
       if (hkGTA.cash < toll) {
         showToast(`❌ 港幣餘額不足 HK$${toll}！可開紅色的士載客或按 [P] 街拍賺取收入！`);
         return;
@@ -32598,16 +32624,22 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
           resetAllTransientPlayerActions(false);
           playerState.paidOctopusTst = false;
           playerState.paidOctopusCentral = false;
-          if (nearTST) {
-            playerState.pos.set(0.0, GROUND_Y, -704.5);
-            playerState.yaw = Math.PI; tpsCamera.yaw = Math.PI;
-            showCantonSub('天星小輪船長', '已橫渡 758m 維多利亞港抵達「中環 7 號碼頭」！扣除船費 HK$5！');
-          } else {
-            playerState.pos.set(hkKow.pier.x, GROUND_Y, 78);
-            playerState.yaw = 0.0; tpsCamera.yaw = 0.0;
-            showCantonSub('天星小輪船長', '已橫渡 758m 維多利亞港抵達「尖沙咀天星碼頭」！扣除船費 HK$5！');
-          }
+          const to=nearTST?hkIsl:hkKow,landing=hkPierExit(to);
+          playerState.pos.set(landing.x,GROUND_Y,landing.z);
+          playerState.yaw=tpsCamera.yaw=nearTST?0:Math.PI;
+          playerState.grounded=true;playerState.velY=0;
+          const title=nearTST?'中環 7 號碼頭':'尖沙咀天星碼頭';
+          showCantonSub('天星小輪船長','已抵達「'+title+'」'+(paid?'，沿用已付船票。':'，已扣船費 HK$5。'));
         }
+
+
+
+
+
+
+
+
+
       }, () => {
         __crossHarbourInProgress = false;
       });
@@ -32848,23 +32880,58 @@ const lanes=shore==="isl"?i4:k3;
 
       }
 
+      const moleAccess={x:1204,z:-1052.4},moleStep={x:1204,z:-805.5};
+      function pierLeg(bank,x,z){
+        const end=hkPierExit(bank),gate=bank.pier.gate,side=bank.sign;
+        if(Math.abs(x-end.x)>10.85||(z-bank.coast)*side>.9||(z-bank.pier.waterEnd)*side<0)return null;
+        const q=[{x,z}];
+        const along=(z-gate)*side;
+        if(Math.abs(along)<1.6)q.push({x,z:gate+side*2.1});
+        q.push({x:end.x,z:q.at(-1).z});
+        if(along< -1.6)q.push({x:end.x,z:gate+side*2.2});
+        q.push(end);return q;
+      }
       function computeRoute(sx, sz, tx, tz) {
         const origin=hkMap.nav(sz),sShore=origin.id,tShore=hkMap.nav(tz).id;
-        if(sShore===tShore)return solveSingleShoreAStar(sx,sz,tx,tz,sShore);
+
         const isCarMode=playerState.mode==='driving_car'&&hkGTA.drivingCar&&hkGTA.drivingCar.kind!=='tram';
+        const startBoom=i4.onBoom(sx,sz),endBoom=i4.onBoom(tx,tz);
+        if(startBoom){
+          if(endBoom)return [{x:sx,z:sz},{x:tx,z:tz}];
+          return [{x:sx,z:sz},{...moleStep,transitStop:'swim'}];
+        }
+        if(sShore===tShore){
+          const entry=endBoom?moleAccess:{x:tx,z:tz};
+          const pre=!isCarMode&&pierLeg(origin,sx,sz),post=!isCarMode&&pierLeg(origin,entry.x,entry.z);
+          const a=pre?pre.at(-1):{x:sx,z:sz},b=post?post.at(-1):entry;
+          const route=dedupeWaypoints([...(pre||[]),...solveSingleShoreAStar(a.x,a.z,b.x,b.z,sShore),...(post?post.reverse():[])]);
+          if(endBoom&&route.length)route.at(-1).transitStop='swim';
+          return route;
+        }
         const hub=isCarMode?{x:origin.tunnel.x,z:origin.tunnelApproach??origin.tunnel.z,mode:'tunnel'}
           :{x:origin.pier.x,z:origin.pier.node,mode:'ferry'};
         const gate=!isCarMode&&interactivePortals.find(g=>g.type==='octopus_gate'&&g.shore===(origin===hkKow?'tst':'central'));
-        if(gate&&Math.abs(sx-gate.x)<=6&&Math.abs(sz-gate.z)<55){
-          return [{x:sx,z:sz},{x:gate.x,z:gate.z,transitStop:'ferry'}];
+        if(gate&&Math.abs(sx-gate.x)<10&&Math.abs(sz-gate.z)<46){
+          const path=pierLeg(origin,sx,sz);
+          if(path&&((sz-origin.pier.gate)*origin.sign<=3.4)){
+            const via=gate.z-origin.sign*2.8;
+            const x=gate.x+clamp(Math.round((sx-gate.x)/2.2),-2,2)*2.2;
+            if(Math.abs(sz-gate.z)<3.6)return [{x:sx,z:sz},{x,z:gate.z,transitStop:'ferry'}];
+            return dedupeWaypoints([{x:sx,z:sz},{x,z:sz},{x,z:via},{x,z:gate.z,transitStop:'ferry'}]);
+          }
+          const j=hkPierExit(origin);
+          const q=solveSingleShoreAStar(sx,sz,j.x,j.z,sShore);
+          return dedupeWaypoints([...q,{x:gate.x,z:gate.z,transitStop:'ferry'}]);
         }
+
+
         const leg1=solveSingleShoreAStar(sx,sz,hub.x,hub.z,sShore);
         if(gate)leg1.push({x:gate.x,z:gate.z});
         if(leg1.length)leg1.at(-1).transitStop=hub.mode;
-        return leg1;
+        return dedupeWaypoints(leg1);
       }
 
-      return { computeRoute };
+      return { computeRoute,moleAccess,moleStep };
     })();
 
     function rebuild3dGpsRibbon() {
@@ -32955,7 +33022,7 @@ if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(
     document.getElementById('fmClearGpsBtn')?.addEventListener('click', () => clearHKGpsNavigation(false));
 
     window.__updateHKGpsNavigation = function (dt, nowSec) {
-      if(playerState.mode==='ferry_passenger'&&hkGpsState.active){
+      if((playerState.mode==='ferry_passenger'||kinematicWalkTask)&&hkGpsState.active){
         gps3dGroup.visible=false;hkGpsState._shoreWasIsl=undefined;return;
       }
       if(hkTube.car){
@@ -32963,6 +33030,20 @@ if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(
         const z=hkTube.car.mesh.position.z;
         if(hkGpsState.active)hkRouteText(hkGpsState.destName,Math.max(0,Math.round(hkTube.side>0?z+736:82-z)),'出口');
         return;
+      }
+      if(hkGpsState.active && hkSwim.active()){
+        const toMole=i4.onBoom(hkGpsState.destX,hkGpsState.destZ);
+        const leg=hkGpsState.waypoints.at(-1);
+        if(toMole||leg?.transitStop==='swim'){
+          const p=playerState.pos,v=toMole?gpsGraph.moleStep:gpsGraph.moleAccess;
+          if(hkGpsState._shoreWasIsl!==undefined){
+            gps3dGroup.clear();gps3dGroup.visible=true;
+            gpsBeaconMesh.position.set(v.x,GROUND_Y+11,v.z);
+            gps3dGroup.add(gpsBeaconMesh);
+          }
+          hkRouteText(hkGpsState.destName,Math.round(Math.hypot(v.x-p.x,v.z-p.z)),toMole?'游向防波堤':'游向港島岸邊');
+        }else gps3dGroup.visible=false;
+        hkGpsState._shoreWasIsl=undefined;return;
       }
       if (!hkGpsState.active || hkGpsState.waypoints.length === 0) return;
       gpsChevronTex.offset.y = -(nowSec * 1.65) % 1.0;
@@ -33015,11 +33096,11 @@ if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(
         const leaveCar=curDrv&&!crossHarbour&&remDist<12&&Math.hypot(playerState.pos.x-hkGpsState.destX,playerState.pos.z-hkGpsState.destZ)>8;
       if (hudTxt) {
         const lastLegWp = hkGpsState.waypoints[hkGpsState.waypoints.length - 1];
-        hkRouteText(hkGpsState.destName,remDist,crossHarbour?(lastLegWp?.transitStop==='tunnel'?'進紅隧':'乘船'):leaveCar?'下車步行':'前往');
+        hkRouteText(hkGpsState.destName,remDist,lastLegWp?.transitStop==='swim'?(curDrv?'下車前往岸邊':remDist<5?'從這裡下水':'前往下水處'):crossHarbour?(lastLegWp?.transitStop==='tunnel'?'進紅隧':'乘船'):leaveCar?'下車步行':'前往');
       }
 
       const directDist = Math.hypot(playerState.pos.x - hkGpsState.destX, playerState.pos.z - hkGpsState.destZ);
-      const sameFloor = Math.abs(playerState.pos.y - GROUND_Y) < 2.6;
+      const sameFloor = Math.abs(playerState.pos.y - hkRoadY(playerState.pos.x,playerState.pos.z)) < 2.6;
       const arriveRadius = hkGpsState.isBuildingDoor ? 6.8 : 8.2;
       if (!crossHarbour && sameFloor && directDist <= arriveRadius && pathLen <= arriveRadius + 4.5) {
         playThemeChord([659.25, 880.0, 1046.50]);
@@ -53032,7 +53113,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         const budget=1000/30,slow=a.filter(x=>x>budget+.1).length;
         const split=r=>({frames:r.active,fps:avg(1000*r.active,r.dt),calls:avg(r.calls,r.active),cpuMs:avg(r.cpu,r.active),gpuMs:avg(r.gpu,r.count),gpuSamples:r.count});
         const result={
-          mapAudit:{build:'v36-map4',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
+          mapAudit:{build:'v36-map4-fix',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
           budget30:{targetMs:33.333,slowerFrames:slow,overBudgetPct:+(100*slow/n).toFixed(1),
                     toleranceMs:.1,shadowCadence:hkCadence.enabled?'balanced':'original',
                     shadowUpdates:j.stats.shadow.active,mirrorAndShadow:j.both||0,resolution:hkScale.current,pixelRatio:graphicsConfig.activeDpr},
@@ -53100,7 +53181,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           if(v.frames)text(box,'div',label+' '+v.frames+' 幀 · CPU '+fmt(v.cpuMs)+' ms'+(v.gpuSamples?' · GPU '+fmt(v.gpuMs)+' ms':'') ,accent);
         }
         text(box,'div',num(r.calls)+' 次繪製 / 幀 · '+num(r.triangles)+' 個三角形 / 幀',dim+';margin:4px 0');
-        text(box,'div','Map3 · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
+        text(box,'div','Map4 Fix · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
         const packed=r.mainBatching;
         if(packed.saved)text(box,'div','主畫面每幀合併省下 '+num(packed.saved)+' 次繪製，其中 PBR 占 '+num(packed.pbrSaved)+' 次。',accent+';margin-bottom:4px');
         const wrap=text(box,'div','');wrap.className='hk-stage';
@@ -53136,7 +53217,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       function save(){
         const link=document.createElement('a');
         const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-        link.href=url;link.download='Victoria-Harbour-v36-Map4-F8-'+Date.now()+'.json';
+        link.href=url;link.download='Victoria-Harbour-v36-Map4-Fix-F8-'+Date.now()+'.json';
         document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
