@@ -5956,7 +5956,7 @@ const k3barriers=[];
       function deck(x,z,r=0){return Math.abs(x-pier.x)<=pier.w/2-r&&Math.abs(z-pier.z)<=pier.d/2-r}
       function target(x,z){
         // Clicking a named map pin targets the entrance, never the core of a solid tower.
-        for(const a of sites)if(Math.abs(a.x-x)<.35&&Math.abs(a.z-z)<.35)return a;
+        for(const a of sites)if(a.id===47?(a.x===x&&a.z===z):(Math.abs(a.x-x)<.35&&Math.abs(a.z-z)<.35))return a;
         return null
       }
       function map(g,small){
@@ -6496,7 +6496,7 @@ const bank4=z=>hkMap.at(z)===hkIsl?i4:k3;
     const worldColliders=hkKow.colliders,centralColliders=hkIsl.colliders,marineObstacleAABBs=hkMap.marine;
     window.__kowRoadRows=hkKow.roads.rows;
     window.__islRoadRows=hkIsl.roads.rows;
-    window.__hkMap2=Object.freeze({version:'v36-map5',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
+    window.__hkMap2=Object.freeze({version:'v36-map5-fix',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
       isJunction:hkMap.junction,shoreAt:z=>hkMap.at(z).id,snapshot:()=>structuredClone(hkMap.config)});
 window.__hkMap3=window.__hkMap2;
 window.__hkMap4=window.__hkMap2;
@@ -26232,9 +26232,18 @@ playerState.pos.set(-457.9,GROUND_Y,-795.6);
         const sz = yachtPhysics.pos.z;
         const fwdX = -Math.sin(yachtPhysics.yaw);
         const fwdZ = -Math.cos(yachtPhysics.yaw);
+        // Keep this visual effect local even when the boat is far from the old harbour centre.
+        const dx=fwdX*18+rand(-4,4),dz=fwdZ*18+rand(-4,4);
+        let tx=sx,tz=sz;
+        for(const a of [0,.61,-.61,1.28,-1.28,2.2,-2.2,Math.PI]){
+          const x=sx+dx*Math.cos(a)-dz*Math.sin(a),z=sz+dx*Math.sin(a)+dz*Math.cos(a);
+          if(hkMap.clearSwim(x,z,.25)&&hkMap.clearSwim((x+sx)*.5,(z+sz)*.5,.1)){
+            tx=x;tz=z;break
+          }
+        }
         activeShellRockets.push(new AerialMortarShell(
           sx, 1.6, sz,
-          clamp(sx + fwdX * 18.0 + rand(-4, 4), -65, 65), rand(30, 44), clamp(sz + fwdZ * 18.0 + rand(-4, 4), -48, 38),
+          tx, rand(30, 44), tz,
           state.shellMode, 1.25
         ));
         spawnDynamicBurstLight(sx, 3.0, sz, [1.55, 1.05, 0.35], 1.15, 45.0, 5.0);
@@ -30641,7 +30650,7 @@ g.save();g.strokeStyle='#a4b1b2';g.lineWidth=5;g.beginPath();g.moveTo(1009,-817)
 
       // 即時繪製 GPS 導航青藍流光路徑！
       const gps = window.__hkGpsState;
-      if (gps && gps.active && gps.waypoints && gps.waypoints.length > 0) {
+      if (gps && gps.active && !gps.waterMark && gps.waypoints && gps.waypoints.length > 0) {
         mmCtx.strokeStyle = 'rgba(0, 245, 212, 0.32)';
         mmCtx.lineWidth = 8.5;
         mmCtx.lineCap = 'round'; mmCtx.lineJoin = 'round';
@@ -30661,6 +30670,9 @@ g.save();g.strokeStyle='#a4b1b2';g.lineWidth=5;g.beginPath();g.moveTo(1009,-817)
       }
 
 
+      if(gps?.active&&gps.waterMark){
+        mmCtx.fillStyle='#fde047';mmCtx.beginPath();mmCtx.arc(gps.destX,gps.destZ,5.2,0,Math.PI*2);mmCtx.fill();
+      }
       if (window.__drawGarageMap34) window.__drawGarageMap34(mmCtx, false, 1.0);
 
       mmCtx.fillStyle = '#52ffa8';
@@ -31403,7 +31415,42 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       }
       return true;
     }
+    // Pedestrian structures outside the shoreline polygon. Cars still use bank4().
+    function hkWalkwayPoint(x,z){
+      if(i4.onBoom(x,z)){
+        const e=i4.near(x,z,[i4.boom]),k=Math.min(1,1.95/Math.max(e.dist,1e-6));
+        return {x:e.x+(x-e.x)*k,z:e.z+(z-e.z)*k};
+      }
+      if(!hkSites5.deck(x,z))return null;
+      const a=hkSites5.byId[47],r=.45;
+      // The last railing is recessed from the water edge. Project onto the usable deck first.
+      const X=clamp(x,a.x-a.w/2,a.x+a.w/2-1.06);
+      const Z=clamp(z,a.z-a.d/2+1,a.z+a.d/2-1);
+      const open=(u,v)=>!a.colliders.some(t=>
+        (u-clamp(u,t.minX,t.maxX))**2+(v-clamp(v,t.minZ,t.maxZ))**2<r*r-1e-7);
+      if(open(X,Z))return {x:X,z:Z};
+      let best=Infinity,px=X,pz=a.z;
+      for(const t of a.colliders){
+        if(X<t.minX-r||X>t.maxX+r||Z<t.minZ-r||Z>t.maxZ+r)continue;
+        for(const u of [X,t.minX-.55,t.maxX+.55])for(const v of [Z,t.minZ-.55,t.maxZ+.55]){
+          const d=(u-x)**2+(v-z)**2;
+          if(d<best&&Math.abs(v-a.z)<=a.d/2-1&&u<=a.x+a.w/2-1.06&&open(u,v)){
+            best=d;px=u;pz=v;
+          }
+        }
+      }
+      return {x:px,z:pz};
+    }
+    function hkFootCorner(x,z){
+      if(hkSites5.deck(x,z)){
+        const p=hkWalkwayPoint(x,z);
+        return Math.abs(p.x-x)+Math.abs(p.z-z)<1e-5
+      }
+      return hkKowFree(x,z);
+    }
+
     function hkSafeFoot(x,z){
+      const walk=hkWalkwayPoint(x,z);if(walk)return walk;
       if(hkKowFree(x,z))return {x,z};
       const p={x,z};bank4(z).protect(p,1.2);
       if(hkKowFree(p.x,p.z))return p;
@@ -31455,7 +31502,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
         if((k3.inside(v.x,v.z)||i4.inside(v.x,v.z))&&Math.abs(v.y-hkRoadY(v.x,v.z))<.7) car._lastShorePose={x:v.x,z:v.z,yaw:car.yaw};
       }
       if(playerState.mode==='outdoor' && playerState.grounded && !pendingCarBoarding &&
-        Math.abs(p.y-hkRoadY(p.x,p.z))<0.6 && (i4.inside(p.x,p.z) || k3.inside(p.x,p.z)) && !isPointOverVictoriaHarbourWater(p.x,p.z))
+        Math.abs(p.y-hkRoadY(p.x,p.z))<0.6 && (i4.inside(p.x,p.z) || k3.inside(p.x,p.z) || hkSites5.deck(p.x,p.z) || i4.onBoom(p.x,p.z)) && !isPointOverVictoriaHarbourWater(p.x,p.z))
         hkLastSafe={x:p.x,z:p.z,yaw:playerState.yaw};
     }
     function hkProgressSnapshot(){
@@ -31584,7 +31631,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
             }
           });
         }
-        if (data.pos && (k3.inside(data.pos.x,data.pos.z)||i4.inside(data.pos.x,data.pos.z)) && Number.isFinite(data.pos.x) && Number.isFinite(data.pos.z)) {
+        if (data.pos && (k3.inside(data.pos.x,data.pos.z)||i4.inside(data.pos.x,data.pos.z)||hkSites5.deck(data.pos.x,data.pos.z)||i4.onBoom(data.pos.x,data.pos.z)) && Number.isFinite(data.pos.x) && Number.isFinite(data.pos.z)) {
           playerState.pos.set(clamp(data.pos.x, -1800,1900), GROUND_Y, clamp(data.pos.z,...hkMap.at(data.pos.z).save));
           if (Number.isFinite(data.pos.yaw)) { playerState.yaw = data.pos.yaw; tpsCamera.yaw = data.pos.yaw; }
         }
@@ -33599,7 +33646,7 @@ const gpsGraph = (() => {
         for(const o of boxes){
           if(points.length>=96)break;
           for(const x of [o.minX-.95,o.maxX+.95])for(const z of [o.minZ-.95,o.maxZ+.95])
-            if(Math.abs(x-mx)<=wx&&Math.abs(z-mz)<=wz&&hkKowFree(x,z))points.push({x,z});
+            if(Math.abs(x-mx)<=wx&&Math.abs(z-mz)<=wz&&hkFootCorner(x,z))points.push({x,z});
         }
         const dist=new Float64Array(points.length).fill(Infinity),seen=new Uint8Array(points.length),via=new Int16Array(points.length);
         dist[0]=0;
@@ -33741,10 +33788,40 @@ const lanes=shore==="isl"?i4:k3;
       if(e.textContent!==name){e.textContent=name;e.title=name;}
       if(n.textContent!==next)n.textContent=next;
     }
+    // The shelter pin represents the shore viewpoint on land and the open channel at the helm.
+    function hkShelterNav(){
+      const g=hkGpsState;
+      if(!g.active||!g.shelterPin)return false;
+      const site=hkSites5.byId[52];
+      if(playerState.mode!=='yacht_driver'){
+        if(g.waterMark){
+          g.waterMark=false;g.destX=site.navX;g.destZ=site.navZ;
+          g._shoreWasIsl=undefined;
+        }
+        return false;
+      }
+      if(!g.waterMark){
+        g.waterMark=true;g.destX=site.x;g.destZ=site.z;
+        g.waypoints=[{x:site.x,z:site.z}];g.curWpIdx=0;
+        gps3dGroup.clear();gps3dGroup.visible=true;
+        gpsBeaconMesh.position.set(site.x,11,site.z);
+        gpsRingMesh.position.set(site.x,.4,site.z);gps3dGroup.add(gpsBeaconMesh,gpsRingMesh);
+      }
+      const y=yachtPhysics.pos,dist=Math.hypot(y.x-site.x,y.z-site.z);
+      if(dist<8.2){showToast('已抵達銅鑼灣避風塘船群');clearHKGpsNavigation(true)}
+      else hkRouteText(g.destName,Math.round(dist),'水上目標 · 直線距離');
+      return true;
+    }
+
     function setHKGpsDestination(tx, tz, destName = '自訂導航標記點', isBuildingDoor = false) {
-      {const t=hkSites5.target(tx,tz);if(t){tx=t.navX;tz=t.navZ}}
+      const site=hkSites5.target(tx,tz);
+      hkGpsState.shelterPin=site?.id===52;
+      hkGpsState.waterMark=false;
+      if(site){tx=site.navX;tz=site.navZ}
+      const walk=!isBuildingDoor&&hkWalkwayPoint(tx,tz);
+      if(walk){tx=walk.x;tz=walk.z}
 if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(p,2.4);tx=p.x;tz=p.z}
-      if(!isBuildingDoor&&bank4(tz).inside(tx,tz)){
+      if(!walk&&!isBuildingDoor&&bank4(tz).inside(tx,tz)){
         const entry=window.__seamlessBuildingRegistry?.find(b=>Math.abs(b.cx-tx)<=b.w/2&&Math.abs(b.cz-tz)<=b.d/2);
         if(entry){tx=entry.navX;tz=entry.navZ;isBuildingDoor=true}
         else if(!hkKowFree(tx,tz)){const safe=hkSafeFoot(tx,tz);tx=safe.x;tz=safe.z}
@@ -33758,6 +33835,11 @@ if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(
       hkGpsState._shoreWasIsl = (playerState.pos.z < hkMap.config.navigationSplit);
       hkGpsState._wasDriving  = (playerState.mode === 'driving_car');
       hkGpsState._rerouteCd   = 0.0;
+      if(hkGpsState.shelterPin&&playerState.mode==='yacht_driver'){
+        const banner=document.getElementById('gpsNavHudBanner');
+        if(banner)banner.style.display='inline-flex';
+        hkShelterNav();return;
+      }
       hkGpsState.waypoints = gpsGraph.computeRoute(playerState.pos.x, playerState.pos.z, tx, tz);
 
       hkGpsState.curWpIdx = 0;
@@ -33772,6 +33854,7 @@ if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(
 
     function clearHKGpsNavigation(silent = false) {
       hkGpsState.active = false;
+      hkGpsState.shelterPin=hkGpsState.waterMark=false;
       hkGpsState.waypoints = [];
       gps3dGroup.visible = false;
       const banner = document.getElementById('gpsNavHudBanner');
@@ -33785,6 +33868,7 @@ if(!isBuildingDoor&&!hkMap.isLand(tx,tz)){const p={x:tx,z:tz};bank4(tz).protect(
     document.getElementById('fmClearGpsBtn')?.addEventListener('click', () => clearHKGpsNavigation(false));
 
     window.__updateHKGpsNavigation = function (dt, nowSec) {
+      if(hkShelterNav())return;
       if((playerState.mode==='ferry_passenger'||kinematicWalkTask)&&hkGpsState.active){
         gps3dGroup.visible=false;hkGpsState._shoreWasIsl=undefined;return;
       }
@@ -33912,7 +33996,9 @@ const p={x:wx,z:wz};bank4(wz).protect(p,3);wx=p.x;wz=p.z;
         resolveVehicleOBBCollisions(hkGTA.drivingCar);
         playerState.pos.copy(hkGTA.drivingCar.mesh.position);
       } else {
-        if(!hkSites5.deck(wx,wz,.7)&&!i4.onBoom(wx,wz)&&!(Math.abs(wx+562)<11&&wz<=-670&&wz>=-712)&&!(Math.abs(wx+36)<=11&&wz>=0&&wz<=46)){
+        const walk=hkWalkwayPoint(wx,wz);
+        if(walk){wx=walk.x;wz=walk.z}
+        else if(!(Math.abs(wx+562)<11&&wz<=-670&&wz>=-712)&&!(Math.abs(wx+36)<=11&&wz>=0&&wz<=46)){
           const entry=window.__seamlessBuildingRegistry?.find(b=>Math.abs(b.cx-wx)<=b.w/2&&Math.abs(b.cz-wz)<=b.d/2);
           const safe=entry?hkSafeFoot(entry.navX,entry.navZ):hkSafeFoot(wx,wz);wx=safe.x;wz=safe.z;
         }
@@ -53879,7 +53965,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         const budget=1000/30,slow=a.filter(x=>x>budget+.1).length;
         const split=r=>({frames:r.active,fps:avg(1000*r.active,r.dt),calls:avg(r.calls,r.active),cpuMs:avg(r.cpu,r.active),gpuMs:avg(r.gpu,r.count),gpuSamples:r.count});
         const result={
-          mapAudit:{build:'v36-map5',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
+          mapAudit:{build:'v36-map5-fix',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
           budget30:{targetMs:33.333,slowerFrames:slow,overBudgetPct:+(100*slow/n).toFixed(1),
                     toleranceMs:.1,shadowCadence:hkCadence.enabled?'balanced':'original',
                     shadowUpdates:j.stats.shadow.active,mirrorAndShadow:j.both||0,resolution:hkScale.current,pixelRatio:graphicsConfig.activeDpr},
@@ -53947,7 +54033,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           if(v.frames)text(box,'div',label+' '+v.frames+' 幀 · CPU '+fmt(v.cpuMs)+' ms'+(v.gpuSamples?' · GPU '+fmt(v.gpuMs)+' ms':'') ,accent);
         }
         text(box,'div',num(r.calls)+' 次繪製 / 幀 · '+num(r.triangles)+' 個三角形 / 幀',dim+';margin:4px 0');
-        text(box,'div','Map5 · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
+        text(box,'div','Map5 Fix · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
         const packed=r.mainBatching;
         if(packed.saved)text(box,'div','主畫面每幀合併省下 '+num(packed.saved)+' 次繪製，其中 PBR 占 '+num(packed.pbrSaved)+' 次。',accent+';margin-bottom:4px');
         const wrap=text(box,'div','');wrap.className='hk-stage';
@@ -53983,7 +54069,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       function save(){
         const link=document.createElement('a');
         const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-        link.href=url;link.download='Victoria-Harbour-v36-Map5-F8-'+Date.now()+'.json';
+        link.href=url;link.download='Victoria-Harbour-v36-Map5-Fix-F8-'+Date.now()+'.json';
         document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
