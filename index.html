@@ -6532,12 +6532,13 @@ const bank4=z=>hkMap.at(z)===hkIsl?i4:k3;
     const worldColliders=hkKow.colliders,centralColliders=hkIsl.colliders,marineObstacleAABBs=hkMap.marine;
     window.__kowRoadRows=hkKow.roads.rows;
     window.__islRoadRows=hkIsl.roads.rows;
-    window.__hkMap2=Object.freeze({version:'v36-map6-fix',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
+    window.__hkMap2=Object.freeze({version:'v36-map7',isLand:hkMap.isLand,isRoad:(x,z)=>!!hkMap.roadAt(x,z),
       isJunction:hkMap.junction,shoreAt:z=>hkMap.at(z).id,snapshot:()=>structuredClone(hkMap.config)});
 window.__hkMap3=window.__hkMap2;
 window.__hkMap4=window.__hkMap2;
 window.__hkMap5=window.__hkMap4;
     window.__hkMap6=window.__hkMap5;
+    window.__hkMap7=window.__hkMap6;
 
 
     function enableSharpMipmaps(tex, maxAniso = 16) {
@@ -8646,6 +8647,19 @@ window.__hkMap5=window.__hkMap4;
       return {shared,glsl,registerBay,uniformSet,towerMaterials,tag,init,attach};
     })();
 
+        // A hidden batch may miss one or more WebGL uploads. Keep all pending writes.
+        // A compacted list can drop pending writes past its live end. Any growth
+        // necessarily fills those slots again before the draw range increases.
+        function dirtySpan7(buf,start,end,live=Infinity){
+          const ranges=buf.updateRanges;
+          if(ranges.length){
+            for(let i=0;i<ranges.length;i++){
+              const r=ranges[i];start=Math.min(start,r.start);end=Math.max(end,r.start+r.count);
+            }
+            buf.clearUpdateRanges();
+          }
+          buf.addUpdateRange(start,Math.min(live,end)-start);buf.needsUpdate=true;
+        }
     const hkArcades=(()=>{
       const rows=[],corners=[],facings=[],units=[],pi=Math.PI;
       const brands=[
@@ -9305,12 +9319,26 @@ window.__hkMap5=window.__hkMap4;
             if(inside!==lot.inside){lot.inside=inside;changed=true}
           }
           if(changed)for(const u of shells){
-            let n=0;
+            let n=0,first=Infinity,end=0;
             for(const bin of u.groups){
-              if(!bin.lot.inside)continue;
-              u.data.set(bin.xform,8*n);u.fade.array.set(bin.ids,n*2);n+=bin.ids.length/2;
+              if(!bin.lot.inside){bin.offset7=-1;continue;}
+              const next=n+bin.ids.length/2;
+              if(bin.offset7!==n){
+                bin.offset7=n;first=Math.min(first,n);end=next;
+                u.data.set(bin.xform,8*n);u.fade.array.set(bin.ids,n*2);
+              }
+              n=next;
             }
-            commit(u,n);
+            u.mesh.geometry.instanceCount=n;u.mesh.visible=n>0;
+            if(end>first){
+              dirtySpan7(u.buffer,8*first,8*end);
+              dirtySpan7(u.fade,2*first,2*end);
+            }
+
+
+
+
+
           }
           for(const u of units){
             const {mesh,range,data,buffer,fade,start,span}=u;
@@ -52790,16 +52818,62 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         plane.setComponents(e[1]+t*e[3],e[5]+t*e[7],e[9]+t*e[11],e[13]+t*e[15]).normalize();
       }
 
+    // Padded parent hulls preserve original index order, including transparent draws.
+    // 0 = outside, 64 = inside, low six bits = planes still requiring a leaf test.
+    function cluster7(b,stride){
+      if(b.length<16*stride)return null;
+      const groups=new Float64Array(6*Math.ceil(b.length/(16*stride)));
+      for(let j=0,g=0;j<b.length;g+=6){
+        let x=Infinity,y=Infinity,z=Infinity,X=-Infinity,Y=-Infinity,Z=-Infinity;
+        const stop=Math.min(j+16*stride,b.length);
+        for(;j<stop;j+=stride){
+          x=Math.min(x,b[j]-b[j+3]);X=Math.max(X,b[j]+b[j+3]);
+          y=Math.min(y,b[j+1]-b[j+4]);Y=Math.max(Y,b[j+1]+b[j+4]);
+          z=Math.min(z,b[j+2]-b[j+5]);Z=Math.max(Z,b[j+2]+b[j+5]);
+        }
+        groups[g]=(x+X)*.5;groups[g+1]=(y+Y)*.5;groups[g+2]=(z+Z)*.5;
+        groups[g+3]=(X-x)*.5+.001;groups[g+4]=(Y-y)*.5+.001;groups[g+5]=(Z-z)*.5+.001;
+      }
+      return groups;
+    }
+    function classify7(b,i,t){
+      const x=b[i],y=b[i+1],z=b[i+2],w=b[i+3],h=b[i+4],d=b[i+5];
+      let mask=0;
+      for(let j=0,p=0;j<6;j++,p+=7){
+        const distance=t[p]*x+t[p+1]*y+t[p+2]*z+t[p+3];
+        const radius=t[p+4]*w+t[p+5]*h+t[p+6]*d;
+        if(distance+radius<0)return 0;
+        if(distance<=radius)mask|=1<<j;
+      }
+      return mask||64;
+    }
+    function touches7(b,i,t,mask){
+      const x=b[i],y=b[i+1],z=b[i+2],w=b[i+3],h=b[i+4],d=b[i+5];
+      for(;mask;mask&=mask-1){
+        const p=(31-Math.clz32(mask&-mask))*7;
+        if(t[p]*x+t[p+1]*y+t[p+2]*z+t[p+3]+t[p+4]*w+t[p+5]*h+t[p+6]*d<0)return false;
+      }
+      return true;
+    }
     function createStreetViews(){
       const plans=new Map(),states=new WeakMap(),restore=[],slots=[];
       const frustum=new THREE.Frustum(),vp=new THREE.Matrix4(),mat=new THREE.Matrix4(),box=new THREE.Box3();
       const regular=THREE.Material.prototype;
+      // Only these local programs leave positions and instance order independent of the slot.
+      const shaders7=new WeakMap();
+      function fixedSlot7(m){
+        if(m.onBeforeCompile===regular.onBeforeCompile)return true;
+        if(shaders7.has(m))return shaders7.get(m)===m.onBeforeCompile;
+        const key=m.customProgramCacheKey();
+        const ok=/^(?:hk-grove-leaves-6|HK36\.(?:atrium|frame|stone)|(?:onBeforeCompile\(\)\{\}|pc_std_micro_hd_v58|pbr_u55_[01_]+)(?:\|harbour28-\d+|-hkwet28-(?:brick|plain)))$/.test(key);
+        shaders7.set(m,ok?m.onBeforeCompile:null);return ok;
+      }
       function supported(o){
         const m=o.material,g=o.geometry;
         return o.isInstancedMesh&&o.frustumCulled&&o.count>=8&&!o.children.length&&
           !o.isSkinnedMesh&&!o.customDepthMaterial&&!o.morphTexture&&!g.morphAttributes.position&&
           (m?.isMeshStandardMaterial||m?.isMeshBasicMaterial||m?.isMeshLambertMaterial)&&
-          !m.displacementMap&&!m.wireframe&&m.onBeforeCompile===regular.onBeforeCompile&&
+          !m.displacementMap&&!m.wireframe&&fixedSlot7(m)&&
           o.onBeforeRender===THREE.Object3D.prototype.onBeforeRender&&
           o.onBeforeShadow===THREE.Object3D.prototype.onBeforeShadow&&
           !Object.values(g.attributes).some(a=>a.isInstancedBufferAttribute);
@@ -52819,7 +52893,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           bounds[j]=(a.x+b.x)*.5;bounds[j+1]=(a.y+b.y)*.5;bounds[j+2]=(a.z+b.z)*.5;
           bounds[j+3]=(b.x-a.x)*.5;bounds[j+4]=(b.y-a.y)*.5;bounds[j+5]=(b.z-a.z)*.5;
         }
-        plans.set(o,{o,g:o.geometry,world:o.matrixWorld.clone(),im,col,count,bounds,
+        plans.set(o,{o,g:o.geometry,world:o.matrixWorld.clone(),im,col,count,bounds,clusters:cluster7(bounds,6),
           iv:im.version,cv:col?.version,p,pv:p.version,views:new WeakMap(),swapped:false});
       });
       function valid(a){
@@ -52858,27 +52932,48 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         if(v.epoch===s.epoch)return v;
         v.epoch=s.epoch;
         const b=a.bounds,t=s.planes;
-        let size=0,first=-1;
-        outer:for(let i=0,j=0;i<a.count;i++,j+=6){
-          const x=b[j],y=b[j+1],z=b[j+2],w=b[j+3],h=b[j+4],d=b[j+5];
-          for(let p=0;p<42;p+=7){
-            if(t[p]*x+t[p+1]*y+t[p+2]*z+t[p+3]+t[p+4]*w+t[p+5]*h+t[p+6]*d<0)continue outer;
+        let size=0,first=-1,end=0;
+        const clusters=a.clusters,ids=v.indices,src=a.im.array,dst=v.im.array;
+        for(let start=0,g=0;start<a.count;start+=16,g+=6){
+          const mask=clusters?classify7(clusters,g,t):63;
+          if(!mask)continue;
+          const stop=Math.min(start+16,a.count);
+          for(let i=start;i<stop;i++){
+            if(mask!==64&&!touches7(b,6*i,t,mask))continue;
+            if(size>=v.size||ids[size]!==i){
+              ids[size]=i;if(first<0)first=size;end=size+1;
+              for(let k=0;k<16;k++)dst[size*16+k]=src[i*16+k];
+              if(v.col)for(let k=0;k<3;k++)v.col.array[size*3+k]=a.col.array[i*3+k];
+            }
+            size++;
           }
-          if(size>=v.size||v.indices[size]!==i){
-            v.indices[size]=i;
-            if(first<0)first=size;
-            for(let k=0;k<16;k++)v.im.array[size*16+k]=a.im.array[i*16+k];
-            if(v.col)for(let k=0;k<3;k++)v.col.array[size*3+k]=a.col.array[i*3+k];
-          }
-          size++;
         }
         v.size=size;
-        // A view can have changed while the whole mesh was rejected upstream.
-        // Keep the entire current prefix dirty until WebGL consumes it.
-        if(first>=0)for(const buf of [v.im,v.col]){
-          if(!buf)continue;
-          buf.clearUpdateRanges();buf.addUpdateRange(0,size*buf.itemSize);buf.needsUpdate=true;
+        if(first>=0){
+          dirtySpan7(v.im,16*first,16*end);
+          if(v.col)dirtySpan7(v.col,3*first,3*end);
         }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         return v;
       }
       function enter(cam){
@@ -53118,6 +53213,13 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           const crop=cam===reflectionCam&&reflectionRT.scissorTest?reflectionRT.scissor.y/reflectionRT.height:0;
           if(!v.volume.epoch||!v.matrix.equals(matrix)||v.crop!==crop){
             v.matrix.copy(matrix);v.volume.setFromProjectionMatrix(matrix);v.crop=crop;trimVolume(cam,v.volume,matrix);v.volume.epoch++;
+            const packed=v.volume.packed7||(v.volume.packed7=new Float64Array(42));
+            let j=0;
+            for(const p of v.volume.planes){
+              const n=p.normal;
+              packed[j++]=n.x;packed[j++]=n.y;packed[j++]=n.z;packed[j++]=p.constant;
+              packed[j++]=Math.abs(n.x);packed[j++]=Math.abs(n.y);packed[j++]=Math.abs(n.z);
+            }
           }
           v.volume.vp=v.matrix;v.volume.cover=null;
           v.stamp=serial;
@@ -53197,9 +53299,10 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         const scale=1/Math.sqrt(inv[0]**2+inv[1]**2+inv[2]**2+inv[4]**2+inv[5]**2+inv[6]**2+
                                 inv[8]**2+inv[9]**2+inv[10]**2);
         let from=0;
+        const runLimit=o.name==='獅子山 · 太平山 · 海峽遠岬'?72:384;
         for(let i=0;i<ids.length;){
           let x=Infinity,y=Infinity,z=Infinity,X=-Infinity,Y=-Infinity,Z=-Infinity,dirs=0;
-          for(;i<ids.length&&i-from<384;i+=3){
+          for(;i<ids.length&&i-from<runLimit;i+=3){
             const k=ids[i]*3,l=ids[i+1]*3,h=ids[i+2]*3;
             const ax=a[k],ay=a[k+1],az=a[k+2];
             if(i-from>=36&&(ax<x-4||ax>X+4||ay<y-6||ay>Y+6||az<z-4||az>Z+4))break;
@@ -53232,7 +53335,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         const n=g.attributes.normal,u=g.attributes.uv;
         plans.set(o,{g,idx,p,pv:p.version,iv:idx.version,world:o.matrixWorld.clone(),
           n,nv:n?.version,u,uv:u?.version,depth:undefined,color:undefined,
-          inverse,scale,views:new Map(),faces,walls,blocks:new Float64Array(blocks)});
+          inverse,scale,views:new Map(),faces,walls,clusters:cluster7(blocks,15),blocks:new Float64Array(blocks)});
       }
       // A sphere enclosing a tower or a long platform can intersect both
       // shadow volumes even when not a single vertex can reach the texture.
@@ -53303,7 +53406,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         view.focal=focal;
         view.cover=cover;
         view.epoch=volume.epoch;view.side=side;view.mapped=mapped;
-        let fixed=0,changed=false,first=b.length;
+        let fixed=0,changed=false,first=b.length,last=-1;
         const flip=side===THREE.BackSide;
         if(cull){
           if(cam.isPerspectiveCamera)eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(plan.inverse);
@@ -53317,13 +53420,27 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         }
         const dynamic=cull&&cam.isPerspectiveCamera,cm=cam.matrixWorld.elements;
         const gain=focal*plan.scale*plan.scale;
+        const t=volume.packed7,clusters=plan.clusters,flags=view.flags;
+        let mask7=63;
         for(let i=0,k=0;i<b.length;i+=15,k++){
-          const x=b[i],y=b[i+1],z=b[i+2],w=b[i+3],h=b[i+4],d=b[i+5];
-          let flag=16777216;
-          for(let j=0;j<6;j++){
-            const p=planes[j],a=p.normal;
-            if(a.x*x+a.y*y+a.z*z+p.constant+Math.abs(a.x)*w+Math.abs(a.y)*h+Math.abs(a.z)*d<0){flag=0;break;}
+          if((k&15)===0&&clusters){
+            mask7=classify7(clusters,(k>>4)*6,t);
+            if(!mask7){
+              const to=Math.min(k+16,flags.length);
+              for(;k<to;k++,i+=15)if(flags[k]){
+                flags[k]=0;last=k;if(!changed)first=i;changed=true;
+              }
+              k--;i-=15;continue;
+            }
           }
+          const x=b[i],y=b[i+1],z=b[i+2],w=b[i+3],h=b[i+4],d=b[i+5];
+          let flag=mask7===64||touches7(b,i,t,mask7)?16777216:0;
+
+
+
+
+
+
           if(flag&&cover&&covered(cover,x,y,z,w,h,d))flag=0;
           if(flag&&b[i+8]){
             let mask=fixed;
@@ -53340,24 +53457,30 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
             flag|=mask&b[i+8];
           }
           if(view.flags[k]!==flag){
-            view.flags[k]=flag;if(!changed)first=i;changed=true;
+            view.flags[k]=flag;if(!changed)first=i;changed=true;last=k;
           }
         }
-        if(reset&&view.index){changed=true;first=0;}
+        if(reset&&view.index){changed=true;first=0;last=view.flags.length-1;}
         if(!changed)return view;
         if(!view.index){
           view.index=new THREE.BufferAttribute(new src.constructor(src.length),1).setUsage(THREE.DynamicDrawUsage);
           view.offsets=new Uint32Array(view.flags.length);
         }
         const dst=view.index.array,faces=plan.faces,offsets=view.offsets,source=mapped||src;
-        let at=offsets[first/15],start=at;
+        let at=offsets[first/15],start=at,tail=false;
         for(let i=first,k=first/15;i<b.length;i+=15,k++){
+          if(k>last&&offsets[k]===at){tail=true;break;}
           offsets[k]=at;
           const flag=view.flags[k];
           if(!flag)continue;
           const from=b[i+6],end=b[i+7];
           if(flag===16777216){
-            for(let j=from;j<end;j++)dst[at++]=source[j];
+            let until=end;
+            while(k+1<flags.length&&flags[k+1]===16777216){
+              offsets[++k]=at+until-from;i+=15;until=b[i+7];
+            }
+            if(until-from>=216){dst.set(source.subarray(from,until),at);at+=until-from;}
+            else for(let j=from;j<until;j++)dst[at++]=source[j];
           }else{
             for(let j=from;j<end;j+=3)if(!(faces[j/3]&flag)){
               dst[at++]=source[j];dst[at++]=source[j+1];dst[at++]=source[j+2];
@@ -53365,12 +53488,13 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           }
         }
 
-        view.count=at;
-        if(at>start){
-          const idx=view.index;
-          if(idx.updateRanges.length)start=Math.min(start,idx.updateRanges[0].start);
-          idx.clearUpdateRanges();idx.addUpdateRange(start,at-start);idx.needsUpdate=true;
-        }
+        if(!tail)view.count=at;
+        if(at>start)dirtySpan7(view.index,start,at,view.count);
+
+
+
+
+
         return view;
       }
       // A skinned mesh may have different colour materials but identical
@@ -53381,9 +53505,11 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         if(!Array.isArray(mats)||g.groups.length<2||!g.index||o.customDepthMaterial||
            o.onBeforeShadow!==stock.onBeforeShadow||o.onAfterShadow!==stock.onAfterShadow)return false;
         let next=0;
+        const side7=mats[g.groups[0].materialIndex]?.side;
+        if(side7!==THREE.FrontSide&&side7!==THREE.BackSide&&side7!==THREE.DoubleSide)return false;
         for(const part of g.groups){
           const a=mats[part.materialIndex];
-          if(!a?.visible||a.side!==THREE.FrontSide||a.shadowSide!=null||a.wireframe||a.alphaTest||
+          if(!a?.visible||a.side!==side7||a.shadowSide!=null||a.wireframe||a.alphaTest||
              a.alphaMap||a.map||a.displacementMap||a.clipShadows||a.alphaHash||a.transparent||
              part.start!==next||!part.count)return false;
           next+=part.count;
@@ -53408,7 +53534,10 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           return draw.call(this,cam,world,g,m,o,group);
         const v=select(plan,cam,m);
         if(!v.count)return;
-        if(v.count!==plan.idx.count){g.index=v.index;g.drawRange.count=v.count;}
+        // Keep the static GPU buffer when <=1.5% of a large direct draw was culled.
+        // Extra faces are rejected by the original depth/frustum and rasterizer.
+        const whole7=cam===camera&&plan.idx.count>=54000&&v.count>=plan.idx.count*.985;
+        if(!whole7&&v.count!==plan.idx.count){g.index=v.index;g.drawRange.count=v.count;}
         try {
           const value=draw.call(this,cam,world,g,m,o,group);
           if(plan.walls.length)chooseCover(plan,cam,m,v);
@@ -53493,10 +53622,10 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           const volume=(cam===hkNearSun.shadow.camera?hkNearSun:dirSunMoonLight).shadow.getFrustum();
           let state=group.lightViews.get(cam);
           if(!state){
-            state={slices:[],versions:[],mask:new Uint32Array(count),last:0,length:0,idx:new THREE.BufferAttribute(new Uint16Array(ni),1).setUsage(THREE.DynamicDrawUsage)};
+            state={slices:[],versions:[],lengths:new Uint32Array(count),mask:new Uint32Array(count),last:0,length:0,idx:new THREE.BufferAttribute(new Uint16Array(ni),1).setUsage(THREE.DynamicDrawUsage)};
             group.lightViews.set(cam,state);
           }
-          let changed=false,k=0;
+          let changed=false,k=0,prefix7=0,prefixParts7=0;
           for(const rec of group.used){
             const o=rec.o;
             if(o.frustumCulled&&!volume.intersectsObject(o))continue;
@@ -53504,16 +53633,19 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
               const piece=span(o,cam,shadowMat);
               if(piece===false)continue;
               const rev=piece?.index.version??-1;
-              if(state.versions[k]!==rev||state.slices[k]!==piece)changed=true;
+              if(state.versions[k]!==rev||state.slices[k]!==piece||state.lengths[k]!== (piece?.count||0))changed=true;
               state.versions[k]=rev;state.slices[k]=piece;
+              state.lengths[k]=piece?.count||0;
             }
             projection.multiplyMatrices(cam.matrixWorldInverse,o.matrixWorld).toArray(data,rec.slot*16);
-            if(state.mask[k]!==rec.slot)changed=true;
+            if(k>=state.last||state.mask[k]!==rec.slot)changed=true;
+            if(!changed)prefixParts7++;
+            if(!changed)prefix7+=cell&&state.slices[k]?state.slices[k].count:rec.end-rec.start;
             state.mask[k++]=rec.slot;
           }
           if(k!==state.last||changed){
-            let at=0;
-            for(let j=0;j<k;j++){
+            let at=prefix7;
+            for(let j=prefixParts7;j<k;j++){
               const rec=records.get(parts[state.mask[j]]);
               const v=cell&&state.slices[j];
               if(v){
@@ -53524,11 +53656,11 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
               state.idx.array.set(source.subarray(rec.start,rec.end),at);
               at+=rec.end-rec.start;
             }
-            if(at>0){
-              state.idx.clearUpdateRanges();
-              state.idx.addUpdateRange(0,at);
-              state.idx.needsUpdate=true;
-            }
+            if(at>prefix7)dirtySpan7(state.idx,prefix7,at);
+
+
+
+
             state.last=k;state.length=at;
           }
           g.index=state.idx;
@@ -53698,15 +53830,17 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         // Resolve the original per-camera block tests here, in render order.
         // A fresh stream is only uploaded when its sequence or a span changed.
         proxy.onBeforeRender=(renderer,scene,cam)=>{
-          let offset=0,rewrite=false,live=0,slot=0;
+          let offset=0,lo=Infinity,hi=0,live=0,slot=0;
           for(const rec of batch.used){
             const v=span(rec.o,cam,rec.m),id=v?v.index:rec.id,ver=id?.version??0;
             const n=v===false?0:v?v.count:(id?.count??rec.p.count);
-            if(batch.last[slot]!==rec||rec.last!==offset||rec.version!==ver||rec.len!==n||rec.prev!==id){
-              batch.last[slot]=rec;rec.last=offset;rec.version=ver;rec.len=n;rec.prev=id;rewrite=true;
+            const rewrite=batch.last[slot]!==rec||rec.last!==offset||rec.version!==ver||rec.len!==n||rec.prev!==id;
+            if(rewrite){
+              batch.last[slot]=rec;rec.last=offset;rec.version=ver;rec.len=n;rec.prev=id;
             }
             slot++;if(n>0)live++;
-            if(rewrite){
+            if(rewrite&&n){
+              lo=Math.min(lo,offset);hi=offset+n;
               const dst=idx.array,b=rec.base;
               if(id){const a=id.array;for(let k=0;k<n;k++)dst[offset+k]=b+a[k];}
               else for(let k=0;k<n;k++)dst[offset+k]=b+k;
@@ -53714,9 +53848,9 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
             offset+=n;
           }
           batch.last.length=slot;
-          if(rewrite&&offset){
-            idx.clearUpdateRanges();idx.addUpdateRange(0,offset);idx.needsUpdate=true;
-          }
+          if(hi>lo)dirtySpan7(idx,lo,hi);
+
+
           g.setDrawRange(0,offset);
           if(cam===camera&&live>1){hkPacked.parts+=live;hkPacked.calls++;hkPacked.cells+=live-1;
             if(batch.first.material.isMeshStandardMaterial)hkPacked.pbr+=live-1;}
@@ -53893,10 +54027,11 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           if(end-i<(c.plane.traffic||c.m.transparent?2:3)){while(i<end)queue[w++]=queue[i++];continue;}
           const rows=c.plane.rows;
           c.stamp=seq;
-          let changed=c.len!==end-i;
+          const sameMax=Math.min(c.len||0,end-i);let changed=false,skip=0,base=0;
           for(let j=i;j<end;j++){
             const o=queue[j].object,a=members.get(o),at=a.row*44;
             if(c.last[j-i]!==a.row){changed=true;c.last[j-i]=a.row;}
+            if(!changed&&skip<sameMax){skip++;base+=a.end-a.start;}
             if(a.view===viewStamp&&a.world.equals(o.matrixWorld))continue;
             a.view=viewStamp;a.world.copy(o.matrixWorld);c.plane.stamp=seq;
             scratch.multiplyMatrices(cam.matrixWorldInverse,o.matrixWorld).toArray(rows,at);
@@ -53904,16 +54039,16 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
             const e=normal.getNormalMatrix(scratch).elements;
             for(let k=0;k<3;k++){const t=at+32+k*4;rows[t]=e[3*k];rows[t+1]=e[3*k+1];rows[t+2]=e[3*k+2];}
           }
-          if(changed){
+          if(changed||c.len!==end-i){
             const idx=c.g.index;
-            let at=0;
-            for(let j=i;j<end;j++){
+            let at=base;
+            for(let j=i+skip;j<end;j++){
               const a=members.get(queue[j].object);
               const end=a.end,source=c.src,dst=idx.array;
               if(end-a.start<=64){for(let k=a.start;k<end;k++)dst[at++]=source[k];}
               else{dst.set(source.subarray(a.start,end),at);at+=end-a.start;}
             }
-            idx.clearUpdateRanges();idx.addUpdateRange(0,at);idx.needsUpdate=true;
+            if(at>base)dirtySpan7(idx,base,at);
             c.g.setDrawRange(0,at);c.len=end-i;
           }
           c.proxy.receiveShadow=receives;
@@ -54389,7 +54524,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         const budget=1000/30,slow=a.filter(x=>x>budget+.1).length;
         const split=r=>({frames:r.active,fps:avg(1000*r.active,r.dt),calls:avg(r.calls,r.active),cpuMs:avg(r.cpu,r.active),gpuMs:avg(r.gpu,r.count),gpuSamples:r.count});
         const result={
-          mapAudit:{build:'v36-map6-fix',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
+          mapAudit:{build:'v36-map7',start:j.initialView,end:sampleView0(),measuredAt:new Date().toISOString()},
           budget30:{targetMs:33.333,slowerFrames:slow,overBudgetPct:+(100*slow/n).toFixed(1),
                     toleranceMs:.1,shadowCadence:hkCadence.enabled?'balanced':'original',
                     shadowUpdates:j.stats.shadow.active,mirrorAndShadow:j.both||0,resolution:hkScale.current,pixelRatio:graphicsConfig.activeDpr},
@@ -54457,7 +54592,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           if(v.frames)text(box,'div',label+' '+v.frames+' 幀 · CPU '+fmt(v.cpuMs)+' ms'+(v.gpuSamples?' · GPU '+fmt(v.gpuMs)+' ms':'') ,accent);
         }
         text(box,'div',num(r.calls)+' 次繪製 / 幀 · '+num(r.triangles)+' 個三角形 / 幀',dim+';margin:4px 0');
-        text(box,'div','Map6 Fix · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
+        text(box,'div','Map7 · 靜態合併　主畫面 '+fmt(r.staticBatches.mainJoinedSavings)+' 次／幀 · 陰影 '+fmt(r.staticBatches.shadowJoinedSavings)+' 次／幀',dim);
         const packed=r.mainBatching;
         if(packed.saved)text(box,'div','主畫面每幀合併省下 '+num(packed.saved)+' 次繪製，其中 PBR 占 '+num(packed.pbrSaved)+' 次。',accent+';margin-bottom:4px');
         const wrap=text(box,'div','');wrap.className='hk-stage';
@@ -54493,7 +54628,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       function save(){
         const link=document.createElement('a');
         const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-        link.href=url;link.download='Victoria-Harbour-v36-Map6-Fix-F8-'+Date.now()+'.json';
+        link.href=url;link.download='Victoria-Harbour-v36-Map7-F8-'+Date.now()+'.json';
         document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
