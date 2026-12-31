@@ -1,0 +1,743 @@
+{
+ "name": "維港風雲 P1",
+ "source": "香港特別行政區政府地政總署 Open3Dhk https://3d.map.gov.hk/ — 香港特別行政區政府及有關機構擁有資料知識產權",
+ "sheet": "11-SW-14A",
+ "date": "2026-12-28",
+ "l0": 50,
+ "l1": 300,
+ "geo": "meshoptimizer",
+ "format": "KTX2 / WebP",
+ "note": "Existing game plots, uniform scale, local street reconstruction. Tower coordinates are not survey coordinates.",
+ "models": [
+  {
+   "key": "boc",
+   "model": "B346831557701063A0",
+   "zh": "中銀大廈",
+   "label": "BANK OF CHINA",
+   "x": -506.9,
+   "z": -1297.6,
+   "width": 34.736,
+   "depth": 34.736,
+   "base": 10.9,
+   "style": 0,
+   "replacedBaseMeters": 15.75,
+   "angle": 15.832,
+   "uniformScale": 0.64179,
+   "above10pct": true,
+   "sourceHeight": 365.844,
+   "height": 235.267,
+   "block": "west",
+   "triangles": 1774,
+   "bounds": [
+    [
+     -16.7204,
+     10.68,
+     -16.743
+    ],
+    [
+     16.7204,
+     235.2669,
+     16.743
+    ]
+   ],
+   "mid": 1774,
+   "far": 745,
+   "shell": 1188,
+   "near": 3296
+  },
+  {
+   "key": "north",
+   "model": "B346271515201063A0",
+   "zh": "皇后大道中",
+   "label": "QUEEN’S ROAD CENTRAL",
+   "x": -489.547,
+   "z": -1188.5224,
+   "width": 27.92,
+   "depth": 29.38,
+   "base": 8.6,
+   "style": 1,
+   "replacedBaseMeters": 0,
+   "angle": 29.937,
+   "uniformScale": 0.7599,
+   "above10pct": true,
+   "sourceHeight": 127.766,
+   "height": 105.37,
+   "block": "west",
+   "triangles": 2016,
+   "bounds": [
+    [
+     -12.684,
+     8.38,
+     -14.065
+    ],
+    [
+     12.684,
+     105.3699,
+     14.065
+    ]
+   ],
+   "mid": 2016,
+   "far": 846,
+   "shell": 564,
+   "near": 4904
+  },
+  {
+   "key": "harcourt",
+   "model": "B345781551101063A0",
+   "zh": "金鐘廊",
+   "label": "ADMIRALTY ARCADE",
+   "x": -439.4526,
+   "z": -1294.3003,
+   "width": 32.94,
+   "depth": 28,
+   "base": 9.5,
+   "style": 2,
+   "replacedBaseMeters": 3.6,
+   "angle": 42.2721,
+   "uniformScale": 0.46719,
+   "above10pct": true,
+   "sourceHeight": 207.176,
+   "height": 104.288,
+   "block": "west",
+   "triangles": 10145,
+   "bounds": [
+    [
+     -15.845,
+     9.28,
+     -9.3358
+    ],
+    [
+     15.845,
+     104.2882,
+     9.3358
+    ]
+   ],
+   "mid": 10145,
+   "far": 4259,
+   "shell": 564,
+   "near": 4904
+  },
+  {
+   "key": "garden",
+   "model": "B345821504101063A0",
+   "zh": "花園道",
+   "label": "GARDEN ROAD",
+   "x": -428.5183,
+   "z": -1197.198,
+   "width": 29.39,
+   "depth": 28.32,
+   "base": 8.6,
+   "style": 3,
+   "replacedBaseMeters": 0,
+   "angle": -34.32,
+   "uniformScale": 0.91298,
+   "above10pct": false,
+   "sourceHeight": 120.454,
+   "height": 118.252,
+   "block": "west",
+   "triangles": 3157,
+   "bounds": [
+    [
+     -13.2286,
+     8.38,
+     -13.535
+    ],
+    [
+     13.2286,
+     118.2518,
+     13.535
+    ]
+   ],
+   "mid": 3157,
+   "far": 1324,
+   "shell": 564,
+   "near": 4904
+  },
+  {
+   "key": "court",
+   "model": "B350711550101063A0",
+   "zh": "嘉庭",
+   "label": "THE COURTYARD",
+   "x": -392.552,
+   "z": -1311.6337,
+   "width": 30.46,
+   "depth": 28.21,
+   "base": 9.25,
+   "style": 4,
+   "replacedBaseMeters": 0,
+   "angle": -35.1938,
+   "uniformScale": 0.46139,
+   "above10pct": true,
+   "sourceHeight": 136.964,
+   "height": 72.124,
+   "block": "centre",
+   "triangles": 2380,
+   "bounds": [
+    [
+     -13.4563,
+     9.03,
+     -13.48
+    ],
+    [
+     13.4563,
+     72.1237,
+     13.48
+    ]
+   ],
+   "mid": 2380,
+   "far": 1186,
+   "shell": 564,
+   "near": 4904
+  },
+  {
+   "key": "chater",
+   "model": "B351791541301063A0",
+   "zh": "中環步廊",
+   "label": "CENTRAL WALK",
+   "x": -386.6358,
+   "z": -1217.893,
+   "width": 30.03,
+   "depth": 26.93,
+   "base": 8.95,
+   "style": 2,
+   "replacedBaseMeters": 14.9,
+   "angle": 8.3518,
+   "uniformScale": 0.63592,
+   "above10pct": true,
+   "sourceHeight": 150.743,
+   "height": 95.016,
+   "block": "centre",
+   "triangles": 4603,
+   "bounds": [
+    [
+     -12.8418,
+     8.73,
+     -12.84
+    ],
+    [
+     12.8418,
+     95.0158,
+     12.84
+    ]
+   ],
+   "mid": 4603,
+   "far": 1933,
+   "shell": 564,
+   "near": 4904
+  },
+  {
+   "key": "lippo",
+   "model": "B349111558201063A0",
+   "zh": "力寶中心",
+   "label": "LIPPO CENTRE",
+   "x": -351.1,
+   "z": -1328.4,
+   "width": 29.6,
+   "depth": 29.6,
+   "base": 10.5,
+   "style": 5,
+   "replacedBaseMeters": 5.8,
+   "angle": -7.1917,
+   "uniformScale": 0.68954,
+   "above10pct": true,
+   "sourceHeight": 165.56,
+   "height": 120.341,
+   "block": "centre",
+   "triangles": 4228,
+   "bounds": [
+    [
+     -14.175,
+     10.28,
+     -14.1415
+    ],
+    [
+     14.175,
+     120.3407,
+     14.1415
+    ]
+   ],
+   "mid": 4228,
+   "far": 1775,
+   "shell": 588,
+   "near": 3008
+  },
+  {
+   "key": "pacific",
+   "model": "B349581546901063A0",
+   "zh": "金鐘道",
+   "label": "QUEENSWAY",
+   "x": -300.427,
+   "z": -1348.0107,
+   "width": 27.81,
+   "depth": 27.12,
+   "base": 9,
+   "style": 1,
+   "replacedBaseMeters": 4,
+   "angle": 38.079,
+   "uniformScale": 0.44359,
+   "above10pct": true,
+   "sourceHeight": 221.281,
+   "height": 105.063,
+   "block": "east",
+   "triangles": 4617,
+   "bounds": [
+    [
+     -13.0057,
+     8.78,
+     -12.9351
+    ],
+    [
+     13.0057,
+     105.0635,
+     12.935
+    ]
+   ],
+   "mid": 4617,
+   "far": 1923,
+   "shell": 540,
+   "near": 4336
+  },
+  {
+   "key": "east",
+   "model": "B346361551001063A0",
+   "zh": "港島東街",
+   "label": "ISLAND WALK",
+   "x": -254.1064,
+   "z": -1283.4732,
+   "width": 28.94,
+   "depth": 27.5,
+   "base": 8.45,
+   "style": 3,
+   "replacedBaseMeters": 0,
+   "angle": 43.4211,
+   "uniformScale": 0.37131,
+   "above10pct": true,
+   "sourceHeight": 163.061,
+   "height": 68.676,
+   "block": "east",
+   "triangles": 6131,
+   "bounds": [
+    [
+     -6.7933,
+     8.23,
+     -13.125
+    ],
+    [
+     6.7933,
+     68.6763,
+     13.125
+    ]
+   ],
+   "mid": 6131,
+   "far": 2575,
+   "shell": 540,
+   "near": 4336
+  },
+  {
+   "key": "south",
+   "model": "B350001519601063A0",
+   "zh": "皇后大道東",
+   "label": "QUEEN’S ROAD EAST",
+   "x": -217.9209,
+   "z": -1379.9369,
+   "width": 30.87,
+   "depth": 32.88,
+   "base": 9.45,
+   "style": 4,
+   "replacedBaseMeters": 1,
+   "angle": -16.7619,
+   "uniformScale": 0.60806,
+   "above10pct": true,
+   "sourceHeight": 132.072,
+   "height": 88.83,
+   "block": "east",
+   "triangles": 5664,
+   "bounds": [
+    [
+     -14.81,
+     9.23,
+     -11.9681
+    ],
+    [
+     14.81,
+     88.8299,
+     11.9681
+    ]
+   ],
+   "mid": 5664,
+   "far": 3201,
+   "shell": 588,
+   "near": 5472
+  }
+ ],
+ "chunks": {
+  "core": [
+   {
+    "id": "boc",
+    "n": 4849,
+    "ic": 5322,
+    "stride": 8,
+    "off": 0,
+    "v": 84734,
+    "i": 1800
+   },
+   {
+    "id": "bocf",
+    "n": 1557,
+    "ic": 2235,
+    "stride": 8,
+    "off": 86534,
+    "v": 34463,
+    "i": 979
+   },
+   {
+    "id": "bocs",
+    "n": 2376,
+    "ic": 3564,
+    "stride": 12,
+    "off": 121976,
+    "v": 38254,
+    "i": 1205
+   },
+   {
+    "id": "north",
+    "n": 4490,
+    "ic": 6048,
+    "stride": 8,
+    "off": 161435,
+    "v": 67575,
+    "i": 2078
+   },
+   {
+    "id": "northf",
+    "n": 1628,
+    "ic": 2538,
+    "stride": 8,
+    "off": 231088,
+    "v": 30436,
+    "i": 1089
+   },
+   {
+    "id": "norths",
+    "n": 1128,
+    "ic": 1692,
+    "stride": 12,
+    "off": 262613,
+    "v": 14763,
+    "i": 581
+   },
+   {
+    "id": "harcourt",
+    "n": 24194,
+    "ic": 30435,
+    "stride": 8,
+    "off": 277957,
+    "v": 298381,
+    "i": 10747
+   },
+   {
+    "id": "harcourtf",
+    "n": 9124,
+    "ic": 12777,
+    "stride": 8,
+    "off": 587085,
+    "v": 155331,
+    "i": 5499
+   },
+   {
+    "id": "harcourts",
+    "n": 1128,
+    "ic": 1692,
+    "stride": 12,
+    "off": 747915,
+    "v": 14705,
+    "i": 581
+   },
+   {
+    "id": "garden",
+    "n": 7504,
+    "ic": 9471,
+    "stride": 8,
+    "off": 763201,
+    "v": 108690,
+    "i": 3301
+   },
+   {
+    "id": "gardenf",
+    "n": 2666,
+    "ic": 3972,
+    "stride": 8,
+    "off": 875192,
+    "v": 49893,
+    "i": 1788
+   },
+   {
+    "id": "gardens",
+    "n": 1128,
+    "ic": 1692,
+    "stride": 12,
+    "off": 926873,
+    "v": 14755,
+    "i": 581
+   },
+   {
+    "id": "court",
+    "n": 5124,
+    "ic": 7140,
+    "stride": 8,
+    "off": 942209,
+    "v": 76203,
+    "i": 2458
+   },
+   {
+    "id": "courtf",
+    "n": 2286,
+    "ic": 3558,
+    "stride": 8,
+    "off": 1020870,
+    "v": 44240,
+    "i": 1476
+   },
+   {
+    "id": "courts",
+    "n": 1128,
+    "ic": 1692,
+    "stride": 12,
+    "off": 1066586,
+    "v": 14911,
+    "i": 581
+   },
+   {
+    "id": "chater",
+    "n": 12543,
+    "ic": 13809,
+    "stride": 8,
+    "off": 1082078,
+    "v": 185597,
+    "i": 4670
+   },
+   {
+    "id": "chaterf",
+    "n": 4139,
+    "ic": 5799,
+    "stride": 8,
+    "off": 1272345,
+    "v": 70779,
+    "i": 2328
+   },
+   {
+    "id": "chaters",
+    "n": 1128,
+    "ic": 1692,
+    "stride": 12,
+    "off": 1345452,
+    "v": 15067,
+    "i": 581
+   },
+   {
+    "id": "lippo",
+    "n": 10484,
+    "ic": 12684,
+    "stride": 8,
+    "off": 1361100,
+    "v": 150686,
+    "i": 4393
+   },
+   {
+    "id": "lippof",
+    "n": 3858,
+    "ic": 5325,
+    "stride": 8,
+    "off": 1516179,
+    "v": 69548,
+    "i": 2260
+   },
+   {
+    "id": "lippos",
+    "n": 1176,
+    "ic": 1764,
+    "stride": 12,
+    "off": 1587987,
+    "v": 15488,
+    "i": 605
+   },
+   {
+    "id": "pacific",
+    "n": 11287,
+    "ic": 13851,
+    "stride": 8,
+    "off": 1604080,
+    "v": 156254,
+    "i": 4969
+   },
+   {
+    "id": "pacificf",
+    "n": 3914,
+    "ic": 5769,
+    "stride": 8,
+    "off": 1765303,
+    "v": 70925,
+    "i": 2655
+   },
+   {
+    "id": "pacifics",
+    "n": 1080,
+    "ic": 1620,
+    "stride": 12,
+    "off": 1838883,
+    "v": 14283,
+    "i": 557
+   },
+   {
+    "id": "east",
+    "n": 14916,
+    "ic": 18393,
+    "stride": 8,
+    "off": 1853723,
+    "v": 192030,
+    "i": 6308
+   },
+   {
+    "id": "eastf",
+    "n": 5826,
+    "ic": 7725,
+    "stride": 8,
+    "off": 2052061,
+    "v": 95444,
+    "i": 3084
+   },
+   {
+    "id": "easts",
+    "n": 1080,
+    "ic": 1620,
+    "stride": 12,
+    "off": 2150589,
+    "v": 14387,
+    "i": 557
+   },
+   {
+    "id": "south",
+    "n": 12612,
+    "ic": 16992,
+    "stride": 8,
+    "off": 2165533,
+    "v": 176819,
+    "i": 5857
+   },
+   {
+    "id": "southf",
+    "n": 6984,
+    "ic": 9603,
+    "stride": 8,
+    "off": 2348209,
+    "v": 123859,
+    "i": 3825
+   },
+   {
+    "id": "souths",
+    "n": 1176,
+    "ic": 1764,
+    "stride": 12,
+    "off": 2475893,
+    "v": 15590,
+    "i": 605
+   }
+  ],
+  "west": [
+   {
+    "id": "bocn",
+    "n": 6592,
+    "ic": 9888,
+    "stride": 12,
+    "off": 0,
+    "v": 91105,
+    "i": 3313
+   },
+   {
+    "id": "northn",
+    "n": 9808,
+    "ic": 14712,
+    "stride": 12,
+    "off": 94418,
+    "v": 138738,
+    "i": 4921
+   },
+   {
+    "id": "harcourtn",
+    "n": 9808,
+    "ic": 14712,
+    "stride": 12,
+    "off": 238077,
+    "v": 138314,
+    "i": 4921
+   },
+   {
+    "id": "gardenn",
+    "n": 9808,
+    "ic": 14712,
+    "stride": 12,
+    "off": 381312,
+    "v": 138229,
+    "i": 4921
+   }
+  ],
+  "centre": [
+   {
+    "id": "courtn",
+    "n": 9808,
+    "ic": 14712,
+    "stride": 12,
+    "off": 0,
+    "v": 138397,
+    "i": 4921
+   },
+   {
+    "id": "chatern",
+    "n": 9808,
+    "ic": 14712,
+    "stride": 12,
+    "off": 143318,
+    "v": 137964,
+    "i": 4921
+   },
+   {
+    "id": "lippon",
+    "n": 6016,
+    "ic": 9024,
+    "stride": 12,
+    "off": 286203,
+    "v": 84104,
+    "i": 3025
+   }
+  ],
+  "east": [
+   {
+    "id": "pacificn",
+    "n": 8672,
+    "ic": 13008,
+    "stride": 12,
+    "off": 0,
+    "v": 123358,
+    "i": 4353
+   },
+   {
+    "id": "eastn",
+    "n": 8672,
+    "ic": 13008,
+    "stride": 12,
+    "off": 127711,
+    "v": 123302,
+    "i": 4353
+   },
+   {
+    "id": "southn",
+    "n": 10944,
+    "ic": 16416,
+    "stride": 12,
+    "off": 255366,
+    "v": 154668,
+    "i": 5489
+   }
+  ]
+ }
+}

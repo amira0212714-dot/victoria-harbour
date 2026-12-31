@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head><base href="/"><link rel="modulepreload" href="/p2/banks.js"><link rel="modulepreload" href="/p1/district.js"><link rel="modulepreload" href="/p1/lib/mesh.js">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>維港風雲 · 兩岸海濱｜P2</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #010307;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "PingFang SC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+      color: #eef4ff;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 烘焙與初始化進度遮罩 */
+    .boot-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: radial-gradient(circle at 50% 62%, #071226 0%, #010307 76%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+
+    .boot-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .boot-ring {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 210, 120, 0.16);
+      border-top-color: #ffd166;
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .boot-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      color: #f2f7ff;
+    }
+
+    .boot-sub {
+      font-size: 12px;
+      letter-spacing: 1.2px;
+      color: rgba(185, 210, 242, 0.78);
+      text-align: center;
+      padding: 0 24px;
+      line-height: 1.6;
+    }
+
+    /* 即時 FPS 與幀耗時監測徽章 */
+    .fps-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(6, 14, 28, 0.84);
+      border: 1px solid rgba(87, 227, 137, 0.55);
+      color: #57e389;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+    .fps-badge.hidden { display: none; }
+
+    /* 頂部輕量互動狀態提示 */
+    .toast-banner {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 35;
+      pointer-events: none;
+      background: rgba(7, 14, 28, 0.82);
+      border: 1px solid rgba(255, 212, 120, 0.42);
+      color: #ffe6a6;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+      white-space: nowrap;
+    }
+
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 右上角極簡半透明控制面板 */
+    .ui-dock {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    button, input {
+      font-family: inherit;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .dock-toggle {
+      pointer-events: auto;
+      background: rgba(7, 14, 28, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #eef4ff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.52);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .dock-toggle:hover {
+      background: rgba(16, 30, 58, 0.9);
+      border-color: rgba(255, 214, 120, 0.55);
+    }
+
+    .dock-panel {
+      pointer-events: auto;
+      width: 272px;
+      background: rgba(6, 12, 24, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 14px 15px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.68);
+    }
+
+    .dock-panel.collapsed {
+      display: none;
+      pointer-events: none;
+    }
+
+    .ui-row {
+      margin-bottom: 12px;
+    }
+
+    .ui-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: rgba(220, 232, 250, 0.88);
+      margin-bottom: 6px;
+    }
+
+    .val-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #ffd475;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .switch-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: rgba(226, 236, 252, 0.92);
+    }
+
+    .pill-switch {
+      position: relative;
+      width: 42px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.22s ease, border-color 0.22s ease;
+    }
+
+    .pill-switch .dot {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      transition: transform 0.22s ease;
+      pointer-events: none;
+    }
+
+    .pill-switch.on {
+      background: rgba(255, 186, 56, 0.86);
+      border-color: rgba(255, 220, 130, 0.72);
+    }
+
+    .pill-switch.on .dot {
+      transform: translateX(20px);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      width: 25px;
+      height: 25px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(18, 32, 58, 0.82);
+      color: #f0f6ff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mini-btn:hover {
+      background: rgba(36, 62, 108, 0.92);
+      border-color: rgba(255, 214, 120, 0.55);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+      user-select: auto;
+      -webkit-user-select: auto;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffd166;
+      border: 2px solid #fff8e8;
+      box-shadow: 0 0 10px rgba(255, 209, 102, 0.85);
+      cursor: pointer;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .mode-chip {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 27, 50, 0.76);
+      color: rgba(224, 235, 252, 0.86);
+      border-radius: 7px;
+      padding: 6px 4px;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .mode-chip:hover {
+      background: rgba(28, 48, 86, 0.9);
+      border-color: rgba(255, 214, 120, 0.45);
+    }
+
+    .mode-chip.active {
+      background: rgba(255, 190, 62, 0.22);
+      border-color: #ffd166;
+      color: #ffe8a6;
+      font-weight: 600;
+    }
+
+    .finale-trigger {
+      width: 100%;
+      border: 1px solid rgba(255, 238, 185, 0.55);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #1c1102;
+      background: linear-gradient(135deg, #ffe6a6 0%, #ffb703 52%, #fb8500 100%);
+      box-shadow: 0 4px 18px rgba(255, 183, 3, 0.36);
+      cursor: pointer;
+      transition: filter 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .finale-trigger:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 6px 24px rgba(255, 183, 3, 0.62);
+    }
+
+    .finale-trigger.firing {
+      background: linear-gradient(135deg, #fff5d6 0%, #ffd166 50%, #ff9f1c 100%);
+      box-shadow: 0 0 28px rgba(255, 214, 102, 0.92);
+    }
+
+    @media (max-width: 600px) {
+      .dock-panel { width: 242px; padding: 12px; }
+    }
+
+    /* 第三人稱準星與滑鼠鎖定提示 */
+    .tps-reticle {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 50%;
+      background: rgba(255, 232, 165, 0.88);
+      box-shadow: 0 0 8px rgba(255, 200, 90, 0.9), 0 0 0 1.5px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      z-index: 22;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.08s ease;
+    }
+    .tps-reticle.locked, .tps-reticle.aiming {
+      opacity: 1;
+    }
+    .tps-reticle.aiming {
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8, 0 0 0 1.5px rgba(0, 0, 0, 0.75);
+    }
+    .aim-cross-tick {
+      position: absolute;
+      background: rgba(248, 250, 252, 0.94);
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.85), 0 0 2px #000;
+      border-radius: 2px;
+      opacity: 0;
+      transition: opacity 0.14s ease, transform 0.07s ease-out;
+    }
+    .tps-reticle.aiming .aim-cross-tick { opacity: 1; }
+    .aim-cross-tick.t { width: 2px; height: 9px; left: 2px; top: -15px; }
+    .aim-cross-tick.b { width: 2px; height: 9px; left: 2px; bottom: -15px; }
+    .aim-cross-tick.l { width: 9px; height: 2px; top: 2px; left: -15px; }
+    .aim-cross-tick.r { width: 9px; height: 2px; top: 2px; right: -15px; }
+    .tps-reticle.recoil .aim-cross-tick.t { transform: translateY(-6px); }
+    .tps-reticle.recoil .aim-cross-tick.b { transform: translateY(6px); }
+    .tps-reticle.recoil .aim-cross-tick.l { transform: translateX(-6px); }
+    .tps-reticle.recoil .aim-cross-tick.r { transform: translateX(6px); }
+    .aim-hitmarker {
+      position: absolute;
+      inset: -11px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s ease;
+    }
+    .aim-hitmarker.hit { opacity: 1; }
+    .aim-hitmarker::before, .aim-hitmarker::after {
+      content: '';
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 20px; height: 2px;
+      margin: -1px 0 0 -10px;
+      background: #fbbf24;
+      box-shadow: 0 0 8px #f43f5e;
+    }
+    .aim-hitmarker::before { transform: rotate(45deg); }
+    .aim-hitmarker::after  { transform: rotate(-45deg); }
+    .gta-weapon-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(8, 15, 28, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      color: #e0f2fe; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+      pointer-events: auto; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+    }
+    .gta-weapon-pill.armed {
+      border-color: #facc15; color: #fef08a;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 58, 138, 0.78));
+    }
+
+    .lock-prompt {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 24;
+      pointer-events: none;
+      background: rgba(6, 12, 24, 0.78);
+      border: 1px solid rgba(255, 212, 120, 0.42);
+      color: #ffe8ab;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.25s ease;
+      white-space: nowrap;
+    }
+    .lock-prompt.hidden {
+      opacity: 0;
+    }
+
+    /* GTA 風格左下角圓形小地圖雷達 (Minimap Radar) */
+    .gta-minimap-wrap {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 20;
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+      pointer-events: none;
+    }
+    .minimap-ring {
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      border: 3px solid rgba(215, 228, 248, 0.55);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.78), inset 0 0 16px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      background: #07101f;
+      position: relative;
+      flex-shrink: 0;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .minimap-ring:hover {
+      transform: scale(1.05);
+      border-color: #ffd166;
+    }
+    .minimap-click-tag {
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(6, 14, 28, 0.82);
+      border: 1px solid rgba(255, 209, 102, 0.55);
+      color: #ffe8a3;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .fullmap-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(3, 8, 18, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .fullmap-modal.open { display: flex; }
+    .fullmap-card {
+      width: min(1060px, 95vw);
+      height: min(720px, 90vh);
+      background: rgba(7, 15, 30, 0.96);
+      border: 1.5px solid rgba(125, 211, 252, 0.38);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.88);
+    }
+    .fullmap-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      background: rgba(4, 10, 22, 0.94);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .fullmap-body {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: #061325;
+      cursor: grab;
+    }
+    .fullmap-body:active { cursor: grabbing; }
+    #fullMapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .fullmap-legend {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      background: rgba(5, 12, 24, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 11.5px;
+      color: #dbeafe;
+      line-height: 1.65;
+      pointer-events: none;
+    }
+        #minimapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .minimap-north {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #ffd166;
+      text-shadow: 0 1px 3px #000;
+      letter-spacing: 0.5px;
+    }
+    .hud-info-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92);
+      padding-bottom: 4px;
+    }
+    .hud-zone-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      color: #f6f9ff;
+    }
+    .hud-controls-hint {
+      font-size: 11px;
+      color: rgba(202, 222, 248, 0.86);
+      letter-spacing: 0.6px;
+      line-height: 1.5;
+    }
+    .key-cap {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffe39e;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 720px) {
+      .minimap-ring { width: 104px; height: 104px; }
+      .hud-controls-hint { display: none; }
+    }
+
+
+    /* 行動端/觸控螢幕虛擬搖桿與跳躍/施放按鈕（僅在觸控裝置顯示，桌面端保持純淨電影 HUD） */
+    .touch-controls {
+      display: none;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 26;
+    }
+    @media (pointer: coarse) {
+      .touch-controls { display: block; }
+      .lock-prompt, .hud-controls-hint { display: none !important; }
+      .gta-minimap-wrap { bottom: 14px; left: 14px; }
+      .joy-zone { left: 18px; bottom: 132px; }
+    }
+    @media (max-width: 980px) {
+      .aaa-compass-wrap { width: min(260px, 34vw); top: 10px; }
+      .interact-prompt { top: auto; bottom: 154px; max-width: 92vw; white-space: normal; text-align: center; font-size: 12px; padding: 6px 14px; }
+    }
+    @media (max-width: 760px) {
+      .aaa-compass-wrap { display: none; }
+      .status-badges { top: 10px; left: 10px; gap: 4px; max-width: 44vw; }
+      .status-badges .theme-pill { display: none; }
+      .fps-badge, .loco-state-pill { font-size: 10px; padding: 3px 8px; }
+      .gta-status-hud { top: 10px !important; right: 10px !important; left: auto !important; max-width: 53vw; }
+      .ui-dock { top: auto; bottom: 138px; right: 10px; }
+      .hud-zone-title { font-size: 12.5px; letter-spacing: 1px; max-width: 145px; }
+    }
+    .joy-zone {
+      pointer-events: auto;
+      position: fixed;
+      left: 22px;
+      bottom: 142px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(12, 22, 42, 0.42);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      touch-action: none;
+    }
+    .joy-knob {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      left: 34px;
+      top: 34px;
+      border-radius: 50%;
+      background: rgba(255, 214, 120, 0.78);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+    .action-pad {
+      pointer-events: auto;
+      position: fixed;
+      right: 22px;
+      bottom: 28px;
+      display: flex;
+      gap: 12px;
+    }
+    .act-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 214, 120, 0.55);
+      background: rgba(10, 20, 40, 0.68);
+      color: #ffe8a6;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+
+    /* 海濱長椅互動提示橫幅 (按 [E] 坐下 / 起身) */
+    .interact-prompt {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 34;
+      pointer-events: none;
+      background: rgba(8, 18, 36, 0.86);
+      border: 1.5px solid rgba(255, 214, 102, 0.68);
+      color: #fff2c6;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 196, 70, 0.24);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+      white-space: nowrap;
+    }
+    .interact-prompt.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+    .act-btn.sit-btn {
+      display: none;
+      border-color: rgba(130, 232, 255, 0.78);
+      background: rgba(12, 34, 58, 0.82);
+      color: #d8f7ff;
+    }
+    .act-btn.sit-btn.available {
+      display: flex;
+    }
+
+    /* 室內/登船平滑黑場過渡遮罩 */
+    .scene-fade {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: #02050c;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+    .scene-fade.active {
+      opacity: 1;
+    }
+
+    /* 左上角「精力充沛」奶茶菠蘿油 Buff 倒數徽章與煙花主題徽章 */
+    .status-badges {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      z-index: 32;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .buff-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(12, 26, 20, 0.86);
+      border: 1.5px solid rgba(92, 255, 168, 0.68);
+      color: #d8ffea;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(56, 235, 142, 0.28);
+      font-variant-numeric: tabular-nums;
+    }
+    .buff-pill.active {
+      display: inline-flex;
+    }
+    .theme-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(8, 16, 32, 0.76);
+      border: 1px solid rgba(130, 198, 255, 0.42);
+      color: #d4ebff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+    }
+
+    .act-btn.boat-btn {
+      display: none;
+      border-color: rgba(110, 255, 185, 0.78);
+      background: rgba(10, 42, 34, 0.84);
+      color: #d4ffea;
+    }
+    .act-btn.boat-btn.available {
+      display: flex;
+    }
+
+
+    /* === v11 香港雙岸 GTA 狀態欄、精細圓形時速表、廣東話氣泡與 ESC 暫停選單 === */
+    .gta-status-hud {
+      position: fixed; top: 16px; right: 300px; z-index: 31; pointer-events: none;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.95);
+    }
+    .gta-top-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(6, 12, 24, 0.78);
+      border: 1px solid rgba(255,255,255,0.16); padding: 5px 12px;
+      border-radius: 999px; font-size: 12px; font-weight: 700; color: #dbe9ff;
+      font-variant-numeric: tabular-nums;
+    }
+    .esc-open-btn {
+      pointer-events: auto; cursor: pointer;
+      background: rgba(12, 24, 46, 0.85); border: 1px solid rgba(255, 210, 110, 0.5);
+      color: #ffe6a3; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    }
+    .esc-open-btn:hover { background: rgba(24, 44, 82, 0.95); }
+    .gta-hkd {
+      font-size: 23px; font-weight: 900; color: #57e389; letter-spacing: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+
+    #npcBubbleLayer { position: fixed; inset: 0; pointer-events: none; z-index: 21; overflow: hidden; }
+    .canton-bubble {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(255,255,255,0.95); color: #0f172a; border: 1.5px solid #ffd166;
+      padding: 4px 11px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+    }
+    .canton-bubble::after {
+      content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%);
+      border-width: 6px 5px 0; border-style: solid; border-color: rgba(255,255,255,0.95) transparent transparent;
+    }
+    .canton-sub {
+      position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); z-index: 36;
+      background: rgba(4, 10, 22, 0.88); border: 1px solid rgba(255,214,102,0.5);
+      color: #fff2c2; padding: 8px 22px; border-radius: 10px; font-size: 14px; font-weight: 700;
+      pointer-events: none; opacity: 0; transition: opacity 0.25s; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    }
+    .canton-sub.visible { opacity: 1; }
+
+    .car-hud-wrap {
+      position: fixed; right: 22px; bottom: 22px; z-index: 28; pointer-events: none;
+      display: none; flex-direction: column; align-items: flex-end; gap: 6px;
+    }
+    .car-hud-wrap.active { display: flex; }
+    .car-model-tag {
+      background: rgba(6, 14, 28, 0.86); border: 1px solid rgba(125, 211, 252, 0.45);
+      color: #ffe8a3; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .car-speedo {
+      width: 118px; height: 118px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(10,22,44,0.92), rgba(4,9,20,0.96));
+      border: 2.5px solid rgba(86, 214, 255, 0.76);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.82), 0 0 18px rgba(56,189,248,0.22);
+    }
+    .car-speedo .spd-num { font-size: 29px; font-weight: 900; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; }
+    .car-speedo .spd-unit { font-size: 10px; color: #7dd3fc; font-weight: 700; margin-top: 2px; letter-spacing: 1px; }
+    .car-speedo .spd-gear { margin-top: 5px; padding: 1px 8px; border-radius: 4px; background: rgba(255,209,102,0.22); border: 1px solid #ffd166; color: #ffd166; font-size: 11px; font-weight: 800; }
+
+    .esc-menu-modal {
+      position: fixed; inset: 0; z-index: 90; background: rgba(3, 8, 18, 0.82); display: none; align-items: center; justify-content: center;
+    }
+    .esc-menu-modal.open { display: flex; }
+    .esc-card {
+      width: min(920px, 94vw); height: min(560px, 86vh); background: rgba(8, 16, 32, 0.95);
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 18px;
+      display: grid; grid-template-columns: 235px 1fr; overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+    }
+    .esc-nav { background: rgba(4, 9, 20, 0.92); padding: 20px 14px; display: flex; flex-direction: column; gap: 7px; border-right: 1px solid rgba(255,255,255,0.1); overflow-y: auto; }
+    .esc-btn { background: rgba(255,209,102,0.18); border: 1px solid #ffd166; color: #ffe8a3; text-align: center; padding: 10px 12px; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .esc-btn:hover { background: rgba(255,209,102,0.32); }
+    .esc-tp-item { background: rgba(18, 34, 64, 0.85); border: 1px solid rgba(125,211,252,0.32); color: #f1f5f9; padding: 10px 12px; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 700; text-align: left; transition: border-color 0.18s, background 0.18s; }
+    .esc-tp-item:hover { border-color: #ffd166; background: rgba(28, 52, 96, 0.95); }
+    .esc-main { padding: 24px 28px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .esc-logs { background: rgba(4, 9, 20, 0.72); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 14px; max-height: 240px; overflow-y: auto; font-size: 12.5px; line-height: 1.75; color: #e2e8f0; }
+    .gpu-diag-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(5, 13, 26, 0.86);
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      color: #e9d5ff; padding: 4px 11px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.3px;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: auto; cursor: pointer;
+    }
+    .gpu-diag-pill:hover { border-color: #ffd166; color: #fffbeb; }
+    .loco-state-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(8, 20, 38, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.52);
+      color: #bae6fd; padding: 4px 11px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .keybind-cfg-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 7px;
+      background: rgba(8, 17, 34, 0.72); border: 1px solid rgba(125, 211, 252, 0.22);
+      padding: 10px 12px; border-radius: 10px;
+    }
+    .kb-bind-btn {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(16, 30, 56, 0.88); border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0; border-radius: 7px; padding: 6px 9px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .kb-bind-btn:hover { border-color: #38bdf8; background: rgba(24, 46, 84, 0.95); }
+    .kb-bind-btn.listening { border-color: #fbbf24; background: rgba(251, 191, 36, 0.24); color: #fef08a; }
+    .kb-bind-btn .kb-tag {
+      background: rgba(255, 209, 102, 0.2); border: 1px solid rgba(255, 209, 102, 0.55);
+      color: #ffe8a3; border-radius: 4px; padding: 1px 6px; font-size: 10.5px; font-weight: 800;
+    }
+    @media (max-width: 760px) {
+      .gta-status-hud { left: 10px; right: 10px; top: 56px; align-items: flex-end; max-width: calc(100vw - 20px); }
+      .gta-status-hud > div:first-child { flex-wrap: wrap; justify-content: flex-end; gap: 4px !important; max-width: 100%; }
+      .esc-open-btn { padding: 4px 8px; font-size: 11px; white-space: nowrap; }
+      .gta-top-pill { padding: 3px 9px; font-size: 11px; }
+      .action-pad { right: 14px; bottom: 18px; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 248px; }
+      .act-btn { width: 50px; height: 50px; font-size: 11px; }
+      .esc-card { grid-template-columns: 1fr; }
+    }
+
+
+    .mission-banner {
+      position: fixed; top: 56px; right: 300px; z-index: 31; pointer-events: none;
+      background: rgba(14, 28, 52, 0.88); border: 1.5px solid #ffd166; color: #fff3c4;
+      padding: 6px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.65);
+    }
+    .mission-banner.active { display: block; }
+    .camera-flash {
+      position: fixed; inset: 0; z-index: 88; background: #ffffff;
+      pointer-events: none; opacity: 0; transition: opacity 0.35s ease-out;
+    }
+    .camera-flash.snap { opacity: 0.82; transition: none; }
+    .gear-badges {
+      display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; margin-top: 2px;
+    }
+    .gear-tag {
+      background: rgba(255, 209, 102, 0.18); border: 1px solid rgba(255, 209, 102, 0.55);
+      color: #ffe8a3; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+
+
+
+
+
+    /* === [v61-0 次世代 AAA 極簡電影級 HUD：頂部方位羅盤條・摺疊快捷抽屜・黑金數位時速盒・現代字幕框] === */
+    .aaa-compass-wrap {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      width: min(420px, 56vw); height: 26px; z-index: 29; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .aaa-compass-Viewport {
+      width: 100%; height: 20px; overflow: hidden; position: relative;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    }
+    .aaa-compass-strip {
+      position: absolute; top: 1px; left: 50%; display: flex; align-items: center;
+      white-space: nowrap; font-size: 11px; font-weight: 800; letter-spacing: 0.8px;
+      color: rgba(241, 245, 249, 0.92); text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+      will-change: transform;
+    }
+    .aaa-compass-center-caret {
+      width: 0; height: 0; margin-top: 2px;
+      border-left: 4.5px solid transparent; border-right: 4.5px solid transparent;
+      border-bottom: 5.5px solid #fbbf24; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.9));
+    }
+    .quick-tools-drawer {
+      display: none; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: flex-end;
+      background: rgba(6, 12, 24, 0.90); border: 1px solid rgba(255, 214, 102, 0.35);
+      padding: 6px 10px; border-radius: 12px; margin-top: 4px; pointer-events: auto;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.75);
+    }
+    .quick-tools-drawer.open { display: flex; }
+    /* 現代次世代黑金方形數位檔位時速盒 (對標實機影片右下角 [D] 81 KM/H) */
+    .car-speedo {
+      width: auto !important; height: auto !important; min-width: 126px;
+      border-radius: 10px !important; padding: 8px 14px !important;
+      background: rgba(8, 12, 20, 0.88) !important;
+      border: 1.5px solid rgba(250, 204, 21, 0.55) !important;
+      flex-direction: row !important; align-items: baseline !important; justify-content: flex-end !important; gap: 10px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.85) !important;
+    }
+    .car-speedo .spd-gear {
+      margin-top: 0 !important; padding: 2px 8px !important; border-radius: 5px !important;
+      background: rgba(250, 204, 21, 0.20) !important; border: 1.5px solid #facc15 !important;
+      color: #fde047 !important; font-size: 14px !important; font-weight: 900 !important;
+      align-self: center;
+    }
+    .car-speedo .spd-num { font-size: 32px !important; letter-spacing: -0.5px; }
+    .car-speedo .spd-unit { font-size: 10px !important; color: #94a3b8 !important; margin-left: -4px; }
+    /* 次世代黑金敘事字幕盒 (對標實機影片底部黑底黃框字幕) */
+    .canton-sub {
+      background: rgba(7, 10, 16, 0.90) !important;
+      border: 1px solid rgba(250, 204, 21, 0.45) !important;
+      border-left: 3.5px solid #facc15 !important;
+      color: #f8fafc !important; padding: 8px 18px !important; border-radius: 6px !important;
+      font-size: 13.5px !important; letter-spacing: 0.4px;
+    }
+
+  </style>
+
+  <!-- Three.js r162 官方模組與完整電影級後處理管線 -->
+  <script src="assets/engine.js"></script>
+<style>
+#touchControls.swimming :is(#touchCarBtn,#touchMeleeBtn,#touchBoatBtn,#touchSlideBtn,#touchFireBtn,#touchDodgeBtn){display:none!important}
+#touchControls:not(.driving) [data-drive-code],#touchControls.driving :is(#touchMeleeBtn,#touchBoatBtn,#touchSlideBtn,#touchFireBtn,#touchDodgeBtn,#touchSitBtn){display:none!important}
+#fullMapBody.pad-active:before,#fullMapBody.pad-active:after{position:absolute;pointer-events:none;left:50%;z-index:3;transform:translate(-50%,-50%);color:white;background:#031224db;border-radius:8px}
+#fullMapBody.pad-active:before{content:"＋";top:50%;font:24px/24px monospace}
+#fullMapBody.pad-active:after{content:"左搖桿移圖 · A 導航 · X 清除 · Y 定位 · LB/RB 縮放";top:18px;white-space:nowrap;font:11px sans-serif;padding:5px}
+:is(#maybachVipHudBar,.esc-menu-modal) :focus {outline:3px solid #fbbf24!important;outline-offset:-2px}
+#fullMapCanvas{touch-action:none}
+@media(max-width:1099px),(pointer:coarse){
+.aaa-compass-wrap,.status-badges,.gta-top-pill,.hud-controls-hint,.gear-badges,.lock-prompt{display:none!important}
+.gta-status-hud{right:max(8px,env(safe-area-inset-right))!important;top:max(8px,env(safe-area-inset-top))!important;left:auto!important;max-width:calc(100vw - 70px)!important;gap:3px}
+.gta-status-hud>div:first-child{flex-wrap:nowrap!important;gap:4px!important}
+.gta-status-hud>div:first-child button{white-space:nowrap;font-size:11px;padding:6px;min-height:38px}
+#uiDock{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));right:auto;bottom:auto;align-items:flex-start;z-index:32}
+#toggleLabel{display:none}#toggleBtn{padding:7px;min-width:40px;min-height:38px}
+#dockPanel{max-height:calc(100dvh - 68px);max-width:calc(100vw - 24px);overflow-y:auto}
+#quickToolsDrawer{position:absolute;top:42px;right:0;max-height:calc(100dvh - 80px);overflow:auto;width:min(400px,90vw);z-index:5;background:#0b1426}
+#gtaWeaponPill{max-width:47vw;white-space:nowrap;overflow:hidden;display:block;text-overflow:ellipsis;padding:5px 8px;font-size:11px}
+#gtaCash{font-size:14px!important}
+.interact-prompt{max-width:48vw!important;white-space:normal;max-height:56px;overflow:hidden;font-size:11px;line-height:1.25;pointer-events:none}
+.fullmap-header>div:first-child,.fullmap-legend{display:none}
+.fullmap-header{padding:4px}.fullmap-header>div:last-child{flex-wrap:wrap;gap:3px!important}
+.fullmap-header button{font-size:11px!important;padding:6px!important}
+}
+@media(max-width:680px){
+.fullmap-card>div:nth-child(2){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) 24%}
+#fmBuildingDirectory{grid-row:2;padding:4px!important}
+#fullMapBody{grid-row:1}
+.gta-status-hud>div:first-child button{font-size:0;padding:6px 9px}
+.gta-status-hud>div:first-child button:before{font-size:12px}
+#quickToolsToggleBtn:before{content:"快捷 ▾"} #openFullMapBtn:before{content:"地圖"} #escOpenBtn:before{content:"選單"}
+}
+@media(pointer:coarse){
+.action-pad{display:grid;grid-template-columns:repeat(4,46px);gap:4px;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
+.action-pad .act-btn{width:46px;height:46px;min-width:0;padding:0;font-size:11px;border-radius:16px;line-height:1.15}
+.joy-zone{left:max(10px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:94px;height:94px}
+.joy-knob{left:24px;top:24px}
+.gta-minimap-wrap{bottom:auto;top:56px;left:max(8px,env(safe-area-inset-left));display:block}
+.minimap-ring{height:82px!important;width:82px!important;overflow:hidden}
+.minimap-ring canvas{width:100%!important;height:100%!important}
+.minimap-click-tag,.car-model-tag{display:none!important}
+.hud-zone-title{font-size:11px;letter-spacing:0;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.interact-prompt{top:auto!important;bottom:166px!important;max-width:80vw!important}
+#carHudWrap{bottom:164px;right:10px;gap:2px}
+body:has(#carHudWrap.active) .interact-prompt{display:none!important}
+#maybachVipHudBar{flex-wrap:nowrap!important;overflow-x:auto;max-width:min(56vw,420px)!important;justify-content:flex-start!important;padding:4px!important}
+#maybachVipHudBar button{flex:none;min-height:30px}
+.car-speedo{transform-origin:right bottom;transform:scale(.8)}
+}
+@media(pointer:coarse) and (orientation:landscape){
+.action-pad{grid-template-columns:repeat(5,46px)}
+#carHudWrap{bottom:110px;flex-direction:row}
+.interact-prompt{bottom:110px!important;max-width:46vw!important}
+}
+
+@media(max-width:1099px),(pointer:coarse){
+.status-badges{display:flex!important;left:55px;top:15px;max-width:calc(100vw - 371px);overflow:hidden}
+.status-badges>:not(#fpsBadge){display:none!important}
+#fpsBadge{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:3px;font-size:10px}
+}
+@media(max-width:680px){
+.status-badges{max-width:calc(100vw - 224px)}
+#gtaWeaponPill{max-width:min(47vw,calc(100vw - 210px))}
+#quickToolsDrawer{width:calc(100vw - 24px);min-width:0;max-width:none}
+}
+@media(max-width:639px) and (orientation:landscape) and (pointer:coarse){
+.action-pad{grid-template-columns:repeat(5,42px);gap:3px}
+.action-pad .act-btn{width:42px;height:42px}
+.joy-zone{width:82px;height:82px}
+.joy-knob{top:18px;left:18px}
+#carHudWrap{bottom:100px}
+#maybachVipHudBar{max-width:42vw!important}
+}
+
+@media(max-width:1099px),(pointer:coarse){
+#gpsNavHudBanner {top:116px!important;left:auto!important;right:8px;transform:none!important;box-sizing:border-box;max-width:calc(100vw - 125px);padding:4px 8px!important;font-size:11px!important}
+#gpsNavHudText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gpsNavCancelBtn{flex:none}
+}
+@media(max-height:430px) and (pointer:coarse){
+#gpsNavHudBanner{top:54px!important;left:106px!important;right:auto!important;max-width:calc(100vw - 430px)}
+}
+@media(max-height:430px) and (max-width:680px) and (pointer:coarse){
+#gpsNavHudBanner{top:117px!important;left:120px!important;max-width:calc(100vw - 132px)}
+}
+</style>
+<style id="hk-ui-safe">
+
+#hkTubeBtn[hidden]{display:none!important}
+#hkTubeBtn:not([hidden]){display:flex;background:#f5cf68;color:#152539;border-color:white;font-weight:900}
+#touchCarBtn:disabled{opacity:.62}
+
+body:has(#quickToolsDrawer.open) :is(#gpsNavHudBanner,#taxiMissionBanner,#interactPrompt,#toastBanner,#cantonSub){visibility:hidden!important}
+.gta-status-hud:has(#quickToolsDrawer.open){z-index:57}
+#quickToolsDrawer.open{background:#08182b;pointer-events:auto;max-width:calc(100vw - 20px);max-height:calc(100dvh - 84px);overflow:auto}
+#quickToolsDrawer button{border-radius:6px;min-height:36px}
+#gpsNavHudBanner{box-sizing:border-box!important;top:62px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:min(44vw,490px)!important;padding:3px 5px 3px 10px!important;gap:6px!important;line-height:1.15}
+#gpsNavHudText{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hkNextLeg{white-space:nowrap;flex:none;color:#9ef6ff;font-variant-numeric:tabular-nums}
+#gpsNavCancelBtn{min-width:30px;min-height:28px;flex:none}
+#taxiMissionBanner{left:50%;top:104px;right:auto;transform:translateX(-50%);max-width:min(90vw,540px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:4px 9px}
+#toastBanner,#cantonSub,#interactPrompt{box-sizing:border-box;top:144px!important;bottom:auto!important;left:50%;max-width:min(94vw,560px)!important;white-space:normal!important;line-height:1.4;max-height:none!important;overflow-wrap:anywhere;text-align:center;border-radius:12px;width:max-content;transform:translateX(-50%)!important;transition:none!important;background:#071323f5!important}
+body:has(#toastBanner.visible,#cantonSub.visible) #interactPrompt{visibility:hidden}
+#aaaCompassWrap{display:flex!important;top:11px;width:clamp(140px,13vw,270px)}
+@media(max-width:1710px){
+ .gta-status-hud .gta-top-pill{display:none}
+ #aaaCompassWrap{left:42%;width:180px}
+}
+@media(max-width:1320px),(pointer:coarse){
+ #uiDock{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));right:auto;bottom:auto;align-items:flex-start;z-index:49}
+ #toggleLabel{display:none}#toggleBtn{padding:7px;min-width:40px;min-height:38px}
+ #dockPanel{max-height:calc(100dvh - 68px);max-width:calc(100vw - 24px);overflow-y:auto}
+ .gta-status-hud{right:max(8px,env(safe-area-inset-right))!important;top:max(8px,env(safe-area-inset-top))!important}
+ .status-badges{left:54px;top:12px;max-width:180px;overflow:hidden}
+ .status-badges>:not(#fpsBadge){display:none!important}
+ #aaaCompassWrap{left:40%;width:150px}
+ #gpsNavHudBanner{left:34%!important;top:54px!important;max-width:39vw!important}
+ #taxiMissionBanner{left:34%;top:96px;max-width:40vw}
+ #toastBanner,#cantonSub,#interactPrompt{top:132px!important;max-width:72vw!important}
+ #quickToolsDrawer.open{position:absolute;right:0;top:42px;width:min(420px,92vw)}
+}
+@media(max-width:940px){
+ #aaaCompassWrap{left:35%;width:116px}
+ .status-badges{max-width:calc(35vw - 120px)}
+ #gpsNavHudBanner{left:102px!important;transform:none!important;max-width:calc(100vw - 462px)!important}
+ #taxiMissionBanner{left:102px;transform:none;max-width:calc(100vw - 462px)}
+}
+@media(max-width:710px){
+ .status-badges{display:none!important}
+ #aaaCompassWrap{left:54px;transform:none;width:clamp(86px,calc(100vw - 228px),152px)}
+ .gta-status-hud>div:first-child button{font-size:0;padding:6px 9px}
+ .gta-status-hud>div:first-child button:before{font-size:12px}
+ #quickToolsToggleBtn:before{content:"快捷 ▾"} #openFullMapBtn:before{content:"地圖"} #escOpenBtn:before{content:"選單"}
+ #gpsNavHudBanner{left:auto!important;right:8px!important;top:114px!important;max-width:calc(100vw - 115px)!important;font-size:11px!important}
+ #taxiMissionBanner{left:8px;right:8px;top:158px;max-width:calc(100vw - 16px);font-size:11px}
+ #toastBanner,#cantonSub,#interactPrompt{top:194px!important;max-width:94vw!important;font-size:12px!important;padding:6px 10px!important}
+}
+@media(max-height:460px) and (pointer:coarse){
+ #carHudWrap{bottom:106px;max-width:calc(100vw - 130px)}
+ #carHudWrap #carModelTag,#carHudWrap>div:has(#hudHeadlight){display:none!important}
+ #cantonSub,#toastBanner,#interactPrompt{top:132px!important;max-width:calc(100vw - 290px)!important;left:108px;transform:none!important;line-height:1.25;font-size:11px!important;padding:5px 8px!important}
+}
+@media(max-height:460px) and (max-width:710px){
+ #gtaWeaponPill{display:none!important}
+ #gtaCash{font-size:12px!important}
+ #gpsNavHudBanner{top:52px!important;left:100px!important;right:auto!important;max-width:calc(100vw - 260px)!important}
+ #taxiMissionBanner{top:92px;left:100px;max-width:calc(100vw - 118px)}
+ #toastBanner,#cantonSub,#interactPrompt{top:124px!important;left:100px;max-width:calc(100vw - 255px)!important}
+}
+
+
+
+
+</style><style>
+.hk-res{flex:none;box-sizing:border-box;min-width:0;border:1px solid #6eaccc47;background:#0b1c30;border-radius:10px;padding:9px 10px;margin:5px 0 8px;color:#c1ddf1;font-size:12px;line-height:1.5}
+.hk-res label{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;color:#f2f9ff;font-weight:650}
+.hk-res select{appearance:auto;cursor:pointer;color:#a1f0e3;border-radius:6px;color-scheme:dark;border:1px solid #417384;padding:4px 3px;min-height:34px;max-width:100%;font:inherit;background:#132f44}
+.hk-res select:focus-visible{outline:2px solid #ffd166}
+.hk-res [data-hk-size]{display:block;color:#a0ece5;font-variant-numeric:tabular-nums;margin-top:4px}
+.hk-res small{display:block;font-size:10px;color:#b8cbd9}
+.esc-nav>.hk-res{margin:0}
+.esc-nav>*{flex-shrink:0}
+@media(max-width:760px){.esc-card{grid-template-rows:minmax(0,1fr) minmax(0,.75fr)}.esc-nav{padding:10px 12px}}
+</style>
+<style>
+#hkMeterStart{border-color:#5dcece;color:#aaf5ef;background:#0f333f;min-height:42px}
+#hkRenderDiagnostics{--teal:#93ede6;overscroll-behavior:contain;touch-action:pan-x pan-y;box-shadow:0 10px 34px #0007}
+#hkRenderDiagnostics button{font:600 13px system-ui;color:#dbf6ff;background:#18384e;border:1px solid #42647b;min-height:40px;border-radius:9px;padding:5px 11px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+#hkRenderDiagnostics button:active{background:#25506a}
+#hkRenderDiagnostics .hk-tools{display:flex;align-items:center;gap:6px;position:sticky;top:0;padding:4px 0 7px;background:#091728;z-index:1}
+#hkRenderDiagnostics .hk-tools b{color:var(--teal);flex:1}
+#hkRenderDiagnostics .hk-tools button:last-child{color:#071724;background:var(--teal)}
+#hkRenderDiagnostics.hk-measuring{display:flex;align-items:center;gap:10px;top:max(52px,env(safe-area-inset-top))!important;padding:5px 9px!important;font-size:12px!important;white-space:normal!important}
+#hkRenderDiagnostics .hk-results{overflow:auto;max-width:100%;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin}
+#hkRenderDiagnostics .hk-stage{overflow:auto}
+#hkRenderDiagnostics .hk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:7px 0}
+#hkRenderDiagnostics .hk-grid div{padding:6px 8px;background:#102940;border-radius:8px;color:#bcd4e9;font-size:.94em}
+#hkRenderDiagnostics .hk-grid strong{display:block;font-size:1.26em;color:var(--teal)}
+#hkRenderDiagnostics .hk-grid .slow{color:#ffd183}
+#hkRenderDiagnostics.hk-report{display:flex;flex-direction:column;width:min(760px,96vw)!important;font-size:clamp(12px,1.5vw,15px)!important;white-space:normal!important;top:50%!important;transform:translate(-50%,-50%)!important;max-height:92dvh!important;padding-top:4px!important}
+@media(max-width:560px){#hkRenderDiagnostics .hk-stage td:nth-child(n+5){display:none}
+#hkRenderDiagnostics .hk-tools button{padding:5px 8px}#hkRenderDiagnostics .hk-grid div{padding:6px 4px}}
+</style>
+<style id="hkHudV5">
+html body .gta-minimap-wrap{top:6px!important;left:max(8px,env(safe-area-inset-left))!important;z-index:30}
+html body .minimap-ring{width:min(136px,44vh)!important;height:min(136px,44vh)!important}
+html body #gpsNavHudBanner{top:58px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:34vw!important}
+html body #uiDock{left:calc(min(136px,44vh) + 18px)!important;top:6px!important}
+html body #fpsBadge#fpsBadge#fpsBadge{left:calc(min(136px,44vh) + 72px)!important;right:auto!important;transform:none!important;top:6px!important;max-width:110px;overflow:hidden}
+@media (orientation:portrait){html body .gta-minimap-wrap{top:56px!important}html body #gpsNavHudBanner{top:116px!important;max-width:60vw!important}}
+</style>
+<style id="harbour32">
+/* Pause screen. Keep the harbour visible between the masthead and the controls. */
+body.vhPaused>:not(#viewport,#escMenuModal,dialog,script,style,#bootScreen),body.vhPaused #viewport>:not(canvas){visibility:hidden!important}
+body.vhPaused #viewport{cursor:default}
+#escMenuModal{--iv:#faf8f2;--ink:#101418;--ash:#bac1ca;--red:#fc543d;--rule:#f6f8ff32;
+ --x:max(5.5vw,env(safe-area-inset-left),env(safe-area-inset-right));--t:max(6.1vh,env(safe-area-inset-top),15px);--b:max(4.4vh,env(safe-area-inset-bottom),12px);--bar:clamp(64px,9.8vh,96px);
+ position:fixed;inset:0;margin:0;padding:0;display:block!important;isolation:isolate;z-index:1999;overflow:hidden;text-align:left;
+ color:var(--iv);touch-action:manipulation;
+ background:linear-gradient(180deg,#05080fb0,#07111a0d 34%,transparent 40%,#0308146e 61%,#090d13f5 96%),linear-gradient(80deg,#070d1670,transparent 53%);
+ opacity:0;visibility:hidden;pointer-events:none;transition:opacity .21s,visibility 0s .21s;
+ font:400 clamp(14px,1.09vw,18px)/1.5 "PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+#escMenuModal.open{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .23s}
+#escMenuModal :where(*,::before,::after){box-sizing:border-box}
+#escMenuModal [hidden]{display:none!important}
+#escMenuModal :is(button,select,input){font:inherit;letter-spacing:.045em;touch-action:manipulation;cursor:pointer;box-shadow:none;user-select:none;outline:none!important;transform:none;pointer-events:inherit}
+#escMenuModal button{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--iv);appearance:none;border-radius:0;border:0;background:none;height:auto;margin:0;padding:0;min-width:0;text-shadow:none;transition:color .18s,background-color .19s,border-color .19s}
+#escMenuModal :focus-visible{outline:2px solid var(--iv)!important;outline-offset:-2px}
+#escMenuModal .brand32,#escMenuModal .sky33{position:absolute;top:var(--t);filter:drop-shadow(0 2px 8px #05081754)}
+#escMenuModal .brand32{left:var(--x);width:clamp(132px,min(20vw,44vh),338px)}
+#escMenuModal .brand32 svg{fill:var(--iv);display:block;width:100%;height:auto}
+#escMenuModal .sky33{right:var(--x);display:flex;align-items:center;gap:1em;letter-spacing:.09em;text-shadow:0 1px 8px #0007;font-weight:500}
+#escMenuModal #clock32{font:400 clamp(22px,2.4vw,42px)/1 Arial,sans-serif;letter-spacing:.01em}
+#escMenuModal #weather32{border-left:1px solid #fff7;padding-left:1.1em}
+#escMenuModal .place32{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 var(--x) calc(var(--b) + var(--bar) + 4.6vh);z-index:-1}
+#escMenuModal .stamp32,#escMenuModal .tag33{display:flex;gap:10px;align-items:center;font:600 clamp(10px,.8vw,14px)/1.4 Arial,sans-serif;letter-spacing:.3em}
+#escMenuModal .stamp32 svg{height:1.47em;color:var(--red)}
+#escMenuModal #zone32{margin-top:1.2vh;font:600 clamp(26px,min(4.44vw,8.8vh),76px)/1.28 "Songti TC","Noto Serif CJK TC","Noto Serif TC",serif;letter-spacing:.09em;text-shadow:0 3px 28px #0006}
+#escMenuModal nav{position:absolute;bottom:var(--b);left:var(--x);right:var(--x);height:var(--bar);display:grid;grid-template-columns:1.46fr repeat(2,1fr) 1.28fr repeat(4,1fr);border-top:1px solid #ffffff50}
+#escMenuModal .item32{position:relative;gap:.7em;justify-content:center;font-size:clamp(15px,1.29vw,25px);font-weight:500;letter-spacing:.13em;color:#e4e6eb;white-space:nowrap}
+#escMenuModal .item32 svg,#escMenuModal .back32 svg{width:1.35em;height:1.35em;stroke-width:1.42;flex:none}
+#escMenuModal #escResumeBtn svg{fill:var(--red);stroke:none}
+#escMenuModal .item32:before{content:'';position:absolute;inset:-1px 0 auto;height:3px;transform:scaleX(0);background:var(--red);transition:transform .23s cubic-bezier(.22,.74,.25,1)}
+#escMenuModal .item32:is(:focus-visible,:active,[aria-expanded=true]),#escMenuModal:not(.sub32):not(:has(.item32:is(:focus-visible,:hover):not(#escResumeBtn))) #escResumeBtn{background:linear-gradient(180deg,#f4f5fa19,transparent);color:white;font-weight:600;outline:none!important}
+#escMenuModal .item32:is(:focus-visible,:active,[aria-expanded=true]):before,#escMenuModal:not(.sub32):not(:has(.item32:is(:focus-visible,:hover):not(#escResumeBtn))) #escResumeBtn:before{transform:none}
+#escMenuModal.open .item32{animation:vhRise .32s cubic-bezier(.2,.79,.26,1) backwards;animation-delay:calc(14ms * var(--i))}
+#escMenuModal.open :is(.stamp32,#zone32){animation:vhRise .38s cubic-bezier(.2,.79,.26,1) backwards}
+#escMenuModal.open #zone32{animation-delay:38ms}
+@keyframes vhRise{from{opacity:0;transform:translateY(11px)}to{opacity:1;transform:none}}
+#escMenuModal:before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .25s;background:linear-gradient(105deg,#0b1018fa,#101923e8 72%,#0d141deb);pointer-events:none}
+#escMenuModal.sub32:before{opacity:1}
+#escMenuModal.sub32 :is(.place32,.brand32){display:none}
+#escMenuModal .sheet32{position:absolute;inset:calc(.56 * var(--t)) var(--x) calc(var(--b) + var(--bar) + 2vh);margin:auto;max-width:1420px;display:flex;flex-direction:column;animation:vhRise .26s}
+#escMenuModal .back32{align-self:flex-start;flex:none;min-height:44px;font-weight:500;padding:0 8px 0 2px}
+#escMenuModal .tag33{position:absolute;right:0;height:44px;color:var(--ash)}
+#escMenuModal .body32{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b1b8c175 transparent;touch-action:pan-y;min-height:0;padding-right:12px;margin-right:-12px}
+#escMenuModal section{padding-bottom:18px}
+#escMenuModal header{display:flex;align-items:center;justify-content:space-between;margin:1vh 0 3.3vh}
+#escMenuModal header small{display:none}
+#escMenuModal h2{font:600 clamp(26px,2.7vw,43px)/1.35 "Songti TC","Noto Serif CJK TC",serif;letter-spacing:.12em;margin:0}
+#escMenuModal .panes33{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6vw}
+#escMenuModal .panes33>div{min-width:0}
+#escMenuModal h3{display:flex;justify-content:space-between;font-size:1em;color:#d5dbe4;font-weight:500;letter-spacing:.14em;margin:0 0 12px}
+#escMenuModal .block32{margin:26px 0 10px}
+#escMenuModal .panes33>div>.block32:first-child{margin-top:0}
+#escMenuModal .row32,#escMenuModal .row32 label{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}
+#escMenuModal .row32{min-height:52px;border-bottom:1px solid var(--rule);border-radius:0;padding:6px 4px}
+#escMenuModal .row32 small,#escMenuModal p,#escMenuModal .help32,#escMenuModal #escLogBox{color:var(--ash);font-size:.91em;line-height:1.8}
+#escMenuModal p{margin:8px 1px}
+#escMenuModal .grid32{display:grid;gap:6px}
+#escMenuModal .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#escMenuModal .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#escMenuModal .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#escMenuModal .grid32 button,#escMenuModal .action32,#escMenuModal .primary32,#escMenuModal select{padding:10px 9px;min-height:45px;text-align:center;justify-content:center;background:#bededc12;border:1px solid #d2e6e023;line-height:1.55}
+#escMenuModal .grid32 button{white-space:normal;font-size:.96em}
+#escMenuModal .action32,#escMenuModal .primary32{width:100%;margin-top:12px}
+#escMenuModal .primary32,#escMenuModal .grid32 button.active,#escMenuModal .kb-bind-btn.listening{color:var(--ink);background:var(--iv);font-weight:600}
+#escMenuModal .grid32 button.active{box-shadow:inset 0 -3px var(--red)}
+#escMenuModal select{background:#172d30;color:var(--iv);padding:5px 12px;min-height:36px;max-width:68%;border-radius:2px}
+#escMenuModal .grid32 .kb-bind-btn{justify-content:space-between}
+#escMenuModal .kb-tag,#escMenuModal kbd{font:500 .93em/1.5 system-ui,sans-serif;background:none;border:1px solid currentColor;min-width:1.9em;color:inherit;text-align:center;padding:0 4px;border-radius:2px}
+#escMenuModal .kb-bind-btn.listening .kb-tag{font-size:0;border:0}
+#escMenuModal .kb-bind-btn.listening .kb-tag:after{content:'按鍵…';font-size:13px}
+#escMenuModal .slide32{margin:14px 0 6px}
+#escMenuModal output{float:right;color:var(--iv);letter-spacing:.045em}
+#escMenuModal input[type=range]{appearance:none;width:100%;height:30px;margin:0;display:block;touch-action:pan-y;background:linear-gradient(to right,var(--red) var(--pct),#ffffff36 var(--pct)) center/100% 3px no-repeat;border:none;padding:0}
+#escMenuModal input:disabled{opacity:.45}
+#escMenuModal input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;background:var(--iv);box-shadow:0 1px 5px #0006;border:0;border-radius:50%}
+#escMenuModal input[type=range]::-moz-range-thumb{background:var(--iv);border:0}
+#escMenuModal .toggle32{width:42px;flex:none;height:24px;background:#61706e;border-radius:20px;padding:4px}
+#escMenuModal .toggle32:after{content:"";display:block;background:var(--iv);height:16px;width:16px;border-radius:100%;transition:transform .22s}
+#escMenuModal .toggle32.on{background:#dc503e}
+#escMenuModal .toggle32.on:after{transform:translateX(18px)}
+#escMenuModal #escLogBox:empty:before{content:'暫無廣播紀錄'}
+#escMenuModal #escLogBox>div{padding:13px 0;border-bottom:1px solid var(--rule)}
+#escMenuModal #escLogBox span{color:#f59379!important;padding-right:8px;font-variant-numeric:tabular-nums}
+#escMenuModal #escLogBox b{color:var(--iv);font-weight:500}
+#escMenuModal .grid32{gap:2px}
+#escMenuModal :is(.grid32 button,.action32,select,.primary32){border:0;border-radius:1px}
+#escMenuModal .grid32 button,#escMenuModal .action32{background:#e0e9ff0e}
+#escMenuModal .grid32 button.active{color:var(--iv);background:#fff2;box-shadow:inset 0 -2px var(--red)}
+#escMenuModal .primary32{color:var(--ink);background:var(--iv)}
+#escMenuModal #escToFullMapBtn{margin:0 0 3vh}
+#escMenuModal select{background:#222e3a}
+#escMenuModal :is([data-hk-tp],.row32,.action32){text-align:left;border-bottom:1px solid var(--rule);background:none;justify-content:space-between;padding-inline:3px}
+#escMenuModal [data-hk-tp]{gap:3px;white-space:nowrap;letter-spacing:0}
+#escMenuModal :is(.action32,[data-hk-tp]):after{content:"";display:block;width:.43em;height:.43em;flex:none;border:1.5px solid var(--ash);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:.45em}
+#escMenuModal #v32-travel .grid32{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.35em}
+#escMenuModal .action32{margin:6px 0 0}
+#escMenuModal .toggle32{background:#55616d}
+#escMenuModal .toggle32.on{background:#dc4934}
+#escMenuModal .slide32{margin:16px 0 6px}
+#escMenuModal .row32 small{letter-spacing:.08em}
+#escMenuModal .panes33>div>*:first-child{margin-top:0}
+#escMenuModal .tag33:before{content:'';width:23px;height:2px;background:var(--red)}
+@media(hover:hover){
+ #escMenuModal button:not(.toggle32,.primary32,.item32,.active):hover{background:#e9f3ff16}
+ #escMenuModal .primary32:hover{background:#f8c9b9}
+ #escMenuModal .item32:hover:before{transform:none}
+ #escMenuModal .item32:hover{color:white;background:#e0e9ff0e}
+}
+@media(max-width:1090px){
+ #escMenuModal{--x:max(4.2vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+ #escMenuModal .item32{flex-direction:column;gap:6px;font-size:clamp(13px,1.59vw,16px);letter-spacing:.1em;line-height:1.22}
+ #escMenuModal .item32 svg{width:1.55em;height:1.55em}
+ #escMenuModal .panes33{gap:4vw}
+ #escMenuModal .grid32 button{padding:9px 4px;letter-spacing:0}
+ #escMenuModal .grid32 .kb-bind-btn{padding-inline:7px}
+}
+@media(max-height:540px){
+ #escMenuModal{--bar:clamp(54px,17.5vh,74px)}
+ #escMenuModal.sub32 nav{display:none}
+ #escMenuModal .sheet32{bottom:0;top:max(6px,env(safe-area-inset-top))}
+ #escMenuModal .body32{padding-top:8px}
+ #escMenuModal header{position:absolute;top:0;left:0;right:0;justify-content:center;align-items:center;height:44px;pointer-events:none;margin:0}
+ #escMenuModal h2{font-size:20px}
+ #escMenuModal :is(.row32,.grid32 button,.action32,.primary32){min-height:42px;padding-top:8px;padding-bottom:8px}
+ #escMenuModal .block32{margin:18px 0 9px}
+ #escMenuModal h3{margin-bottom:7px}
+ #escMenuModal .back32{min-height:44px}
+ #escMenuModal .slide32{margin:11px 0 5px}
+ #escMenuModal #escToFullMapBtn{margin:0 0 13px}
+ #escMenuModal section{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+ #escMenuModal .item32{gap:5px}
+}
+@media(max-width:719px){
+ #escMenuModal .kb-bind-btn{flex-wrap:wrap}
+ #escMenuModal .panes33{gap:3.5vw}
+ #escMenuModal .grid32 .kb-bind-btn{gap:2px;font-size:12px}
+ #escMenuModal .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:579px),(orientation:portrait) and (max-width:820px){
+ #escMenuModal{--x:max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right));--t:max(4vh,env(safe-area-inset-top));--bar:clamp(108px,20vh,182px);--b:max(2.9vh,env(safe-area-inset-bottom))}
+ #escMenuModal .brand32{width:42vw}
+ #escMenuModal .sky33{flex-direction:column;align-items:flex-end;font-size:13px;gap:6px}
+ #escMenuModal #weather32{padding-left:0;border:0}
+ #escMenuModal nav{grid-template-columns:repeat(4,1fr);border-color:#fff4;grid-template-rows:1fr 1fr}
+ #escMenuModal .item32{gap:5px;font-size:clamp(12px,3.45vw,17px);letter-spacing:.04em}
+ #escMenuModal #zone32{font-size:clamp(22px,6.88vw,43px)}
+ #escMenuModal .panes33{display:flex;flex-direction:column;gap:22px}
+ #escMenuModal.sub32 nav{display:none}
+ #escMenuModal .sheet32{bottom:0;top:max(9px,env(safe-area-inset-top))}
+ #escMenuModal section{padding-bottom:max(28px,env(safe-area-inset-bottom))}
+ #escMenuModal header{margin-bottom:2.8vh}
+ #escMenuModal .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #escMenuModal .grid32 .kb-bind-btn{font-size:13px}
+}
+@media(max-width:355px){#escMenuModal .g3,#escMenuModal #keybindCfgGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:330px){
+ #escMenuModal .stamp32{font-size:9px}
+ #escMenuModal .item32 svg{width:17px;height:17px}
+ #escMenuModal .sky33{font-size:12px}
+ #escMenuModal #zone32{margin-top:5px;font-size:23px}
+}
+@media(max-height:320px) and (max-width:579px){#escMenuModal .stamp32,#escMenuModal .tag33{display:none}#escMenuModal .brand32{width:114px}}
+@media(prefers-reduced-motion:reduce){#escMenuModal,#escMenuModal *,#escMenuModal:before{transition:none!important;animation:none!important}}
+html #hkskymap nav,html #hkskymap .z,html #hkskymap .s{gap:0;background:#09191bef;color:#f8f4e9;border:1px solid #f8f4e928;border-radius:3px;padding:4px;font-size:14px}
+html #hkskymap nav button,html #hkskymap .s button,html #hkskymap .z button{font:500 15px/1.45 "PingFang TC","Noto Sans CJK TC",sans-serif;letter-spacing:.06em;background:transparent;border-radius:1px;min-height:42px;text-shadow:none;padding:6px 14px}
+html #hkskymap .z button{font-size:21px;padding:0;width:46px;height:42px}
+html #hkskymap [data-a=x],html #hkskymap .s [data-a=go]{background:#f8f4e9;color:#0a1719}
+html #hkskymap .s span{padding:0 10px;overflow:hidden;text-overflow:ellipsis;max-width:32vw}
+html #hkskymap button:hover{background:#d3553d;color:white}
+@media(max-width:680px){html #hkskymap time{display:none}html #hkskymap .s{max-width:95vw;flex-wrap:wrap;justify-content:center}html #hkskymap .s span{width:100%;max-width:88vw;text-align:center}html #hkskymap .s button{padding:5px 9px}}
+/* Touch HUD */
+#escMenuModal .grid32 button[data-hk-tp]{justify-content:space-between;text-align:left;background:transparent;padding-inline:2px;border-bottom:1px solid var(--rule)}
+#escMenuModal #back32:focus-visible{outline:0!important;box-shadow:inset 0 -2px var(--red)}
+html body{--map33:min(134px,35vh);--left33:max(12px,env(safe-area-inset-left));--right33:max(12px,env(safe-area-inset-right));--top33:max(10px,env(safe-area-inset-top))}
+html body .gta-minimap-wrap{bottom:auto;display:block;top:var(--top33)!important;left:var(--left33)!important}
+html body .minimap-ring{width:var(--map33)!important;height:var(--map33)!important;box-shadow:0 2px 14px #04081052;border:1px solid #fff9}
+html body .minimap-ring canvas{width:100%!important;height:100%!important}
+html body .hud-info-col{margin-top:4px;max-width:calc(18px + var(--map33))}
+html body .hud-zone-title{letter-spacing:.06em;text-shadow:0 1px 4px #000,0 0 4px #000d;font-weight:500;font-size:13px;line-height:1.35}
+html body .status-badges{left:calc(var(--left33) + var(--map33) + 12px)!important;top:var(--top33)!important;max-width:none;align-items:flex-start;box-shadow:none}
+html body .status-badges #fpsBadge#fpsBadge#fpsBadge{position:static;max-width:none;white-space:nowrap;font:500 12px/1.3 Arial,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.04em;background:#080f1bc9;color:#fff!important;border:0;padding:5px 8px;border-radius:3px;box-shadow:none}
+html body #escOpenBtn{display:inline-flex;align-items:center;justify-content:center;pointer-events:auto;color:#fff;border-radius:4px;height:42px;min-width:76px;border:1px solid #ffffff45;font:500 14px/1 system-ui,sans-serif;gap:8px;padding:0 14px;letter-spacing:.14em;background:#0b111dd9;box-shadow:0 1px 6px #10172224;cursor:pointer}
+html body #escOpenBtn:before{content:none}
+html body #escOpenBtn svg{height:18px;width:18px}
+html body #escOpenBtn:is(:active,:hover){background:#182433}
+html body .gta-status-hud{right:var(--right33)!important;top:var(--top33)!important}
+html body #gtaWeaponPill{padding:6px 10px;border-radius:4px;letter-spacing:.03em;font-weight:500;box-shadow:none;border:1px solid #ffffff29;background:#050b17ba;color:#f5f5f5;cursor:pointer}
+html body #gtaWeaponPill.armed{box-shadow:inset 2px 0 #ff6048}
+html body #gtaCash{color:#fff;font-weight:600;text-shadow:0 1px 4px #0009,0 0 5px #000a;letter-spacing:.03em}
+@media(pointer:coarse){
+ html body{--map33:clamp(72px,29.6vh,116px);--joy33:clamp(80px,29.5vh,106px);--hit33:clamp(44px,min(6.45vw,15vh),56px);--g33:clamp(4px,.72vw,9px)}
+ html body .hud-zone-title{font-size:11px;letter-spacing:.025em;white-space:normal;max-width:calc(var(--map33) + 26px);overflow:visible}
+ html body .status-badges{display:flex!important;pointer-events:none}
+ html body #aaaCompassWrap{left:50%;transform:translateX(-50%);top:var(--top33);width:clamp(100px,19vw,194px)}
+ html body #escOpenBtn{height:40px;font-size:13px;min-width:72px;padding-inline:10px}
+ html body #gtaWeaponPill{display:inline-flex!important;min-height:33px;align-items:center;justify-content:center;font-size:12px;line-height:1.15}
+ html body #gtaCash{font-size:14px!important}
+ html body #joyZone{height:var(--joy33);width:var(--joy33);bottom:max(5vh,env(safe-area-inset-bottom),11px);left:max(2.8vw,env(safe-area-inset-left));border:1px solid #fffa;box-shadow:inset 0 0 12px #0b13232e,0 2px 12px #05091825;background:radial-gradient(circle,transparent 45%,#07112050 46%,#07112066 100%)}
+ html body #joyKnob{width:44%;height:44%;top:28%;left:28%;box-shadow:0 1px 8px #0b132362;border:1px solid #fffd;background:#fff9}
+ html body #joyZone:active #joyKnob{background:#fff}
+ html body #touchControls .action-pad{display:grid;grid-template-columns:repeat(5,var(--hit33));direction:rtl;grid-auto-flow:row;gap:var(--g33);max-width:none;right:max(var(--right33),2.1vw);bottom:max(3.9vh,env(safe-area-inset-bottom),10px);pointer-events:none}
+ #touchControls .action-pad .act-btn{display:flex;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:1px;pointer-events:auto;direction:ltr;background:#0b111e9e!important;font:500 clamp(10px,1.31vw,12px)/1.12 "PingFang TC","Noto Sans CJK TC",system-ui,sans-serif;letter-spacing:.03em;color:#fff!important;box-shadow:0 1px 6px #0002;border:1px solid #fff7!important;border-radius:50%;width:var(--hit33);height:var(--hit33);text-shadow:0 1px 3px #06091796;transition:background-color .14s,transform .14s;-webkit-tap-highlight-color:transparent}
+ #touchControls .act-btn:is(.sit-btn,.boat-btn):not(.available){display:none!important}
+ #touchControls .act-btn:before{content:"";width:43%;height:43%;background:var(--icon33) center center/contain no-repeat;pointer-events:none}
+ #touchControls .act-btn:is(#hkTubeBtn,[data-drive-code]):before{display:none}
+ #touchControls .act-btn:is(#touchJumpBtn,#touchSprintBtn,#touchDodgeBtn,#touchSlideBtn){grid-row:2}
+ #touchControls #touchJumpBtn{order:-6}
+ #touchControls #touchSprintBtn{order:-5}
+ #touchControls #touchDodgeBtn{order:-4}
+ #touchControls #touchSlideBtn{order:-3}
+ #touchControls #touchMeleeBtn{order:-2}
+ #touchControls #touchFireBtn{order:-1}
+ #touchControls #touchBoatBtn{grid-row:2}
+ #touchControls.driving #touchCarBtn,#touchControls.driving #touchViewBtn{grid-row:2}
+ #touchControls .action-pad :is(#hkTubeBtn,#touchSitBtn.available){border-color:#fff!important;background:#102230ce!important}
+ #touchControls #touchSitBtn.available{letter-spacing:0;white-space:normal}
+ #touchControls #touchSitBtn.long33:before{display:none}
+ html body #touchControls .action-pad button:active{transform:scale(.92);background:#a43226d6!important}
+ html body #touchControls.swimming .action-pad{grid-template-columns:repeat(2,var(--hit33))}
+ html body #touchControls.swimming #touchJumpBtn:before,html body #touchControls.swimming #touchSprintBtn:before,html body #touchControls.driving #touchJumpBtn:before,html body #touchControls.driving #touchSprintBtn:before{display:none}
+ html body :is(#interactPrompt,#cantonSub,#toastBanner){border-radius:3px;letter-spacing:.035em;background:#0a101be3!important;box-shadow:0 2px 10px #03091828;border:0;border-left:2px solid #ff6753;color:white;min-height:25px;font-weight:500;left:50%!important;transform:translateX(-50%)!important;top:clamp(61px,17vh,94px)!important;bottom:auto!important;max-width:42vw!important;font-size:12px!important;line-height:1.5!important}
+ html body #carHudWrap{bottom:calc(2 * var(--hit33) + var(--g33) + max(3.9vh,env(safe-area-inset-bottom),10px) + 5px);right:var(--right33)}
+}
+@media(pointer:coarse) and (max-height:360px){
+ html body .gta-status-hud{gap:2px}
+ html body #gtaWeaponPill{font-size:11px;min-height:30px}
+ html body #gtaCash{font-size:12px!important}
+ html body :is(#interactPrompt,#cantonSub,#toastBanner){top:80px!important;max-width:51vw!important;font-size:11px!important}
+}
+@media(pointer:coarse) and (max-width:620px){
+ html body{--left33:max(8px,env(safe-area-inset-left));--right33:max(8px,env(safe-area-inset-right))}
+ html body #aaaCompassWrap{top:8px;left:52%;width:96px}
+ html body .status-badges{top:calc(var(--top33) + 35px)!important}
+ html body #gtaWeaponPill{font-size:10px}
+ html body .gta-status-hud>div:nth-child(2){flex-direction:column-reverse;gap:3px!important;align-items:flex-end!important}
+ html body :is(#interactPrompt,#cantonSub,#toastBanner){max-width:56vw!important;top:103px!important}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ html body{--map33:clamp(82px,24vw,120px);--joy33:clamp(76px,22vw,100px);--hit33:clamp(41px,12vw,54px);--g33:4px}
+ html body :is(#interactPrompt,#cantonSub,#toastBanner){max-width:91vw!important;top:calc(var(--map33) + var(--top33) + 49px)!important}
+ #touchControls .action-pad .act-btn{font-size:10px}
+ html body #joyZone{bottom:max(4vh,env(safe-area-inset-bottom),18px)}
+}
+@media(pointer:coarse) and (max-width:349px){
+ html body{--hit33:40px;--g33:3px}
+ html body #aaaCompassWrap{width:79px}
+ html body #escOpenBtn{min-width:64px}
+}
+@media(pointer:fine) and (min-width:1100px){
+ html body .hud-info-col{max-width:24vw}
+ html body .hud-controls-hint{display:none}
+ html body :is(#lockPrompt,#interactPrompt,#toastBanner,#cantonSub){background:#080e18ce!important;color:#faf8f2;border:0;box-shadow:0 1px 8px #04071721;letter-spacing:.04em;font-size:13px;border-radius:3px;padding:9px 15px;text-shadow:none;font-weight:400}
+ html body #lockPrompt{bottom:max(26px,5.8vh);padding-inline:18px}
+ html body :is(#lockPrompt,#interactPrompt) .key-cap{color:inherit;padding:2px 5px;border:1px solid #fff7;background:transparent;border-radius:2px;font-family:inherit}
+ html body .gta-status-hud .gta-top-pill{border-radius:3px;color:#f8f8f5;border:0;font-weight:500}
+ html body #gtaCash{font-size:16px!important}
+}
+@media(pointer:coarse){#escMenuModal #escToFullMapBtn kbd{display:none}}
+#escMenuModal.esc-menu-modal :focus:not(:focus-visible){outline:0!important}
+@media (prefers-reduced-motion:reduce){
+ #touchControls .act-btn,#escMenuModal :is(.item32:before,.toggle32:after){transition:none!important}
+}
+#touchViewBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M1.5%2012Q12-3%2022.5%2012Q12%2027%201.5%2012ZM15.6%2012a3.6%203.6%200%201%200-7.2%200%203.6%203.6%200%201%200%207.2%200%22/%3E%3C/svg%3E")}
+#touchCarBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2010l2-5h10l2%205M5%2010h14l2%203v5H3v-5l2-3ZM5%2018v2m14-2v2M6%2014h2m8%200h2%22/%3E%3C/svg%3E")}
+#touchBoatBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2013l9-4%209%204-3%205M6%2018l-3-5M6%2011V6h12v5M12%206V3m0%207v6M2%2020q2-2%205%200t5%200%205%200%205%200%22/%3E%3C/svg%3E")}
+#touchSitBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2012V5a1.65%201.65%200%201%201%203.3%200v6-8a1.65%201.65%200%201%201%203.3%200v8-6a1.65%201.65%200%201%201%203.3%200v7-4a1.65%201.65%200%201%201%203.3%200v6q0%208-7%208h-1q-3%200-5-3l-4-6q-1-4%202-2l1.8%201%22/%3E%3C/svg%3E")}
+#touchMeleeBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2013V7a2%202%200%200%201%204%200v3-5a2%202%200%201%201%204%200v5-4a2%202%200%201%201%204%200v5-3a2%202%200%201%201%204%200v6l-3%207H9l-6-7q-1-3%202-3l6%201v3h-3%22/%3E%3C/svg%3E")}
+#touchFireBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M11%202v4m-7-1%203%203m-5%204h4m-1%207%203-3m11-11-3%203m-4%202c3%202%204%206%203%2012m3-9%204-1m-3%205%203%202%22/%3E%3C/svg%3E")}
+#touchSprintBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M17%204a1.7%201.7%200%201%200%200%20.01M4%2011l4-3%205%201%203%203%205-1m-8-2-4%206%205%201.5%201%205M2%2019l4-1%202-2%22/%3E%3C/svg%3E")}
+#touchDodgeBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M21%2010Q7%209%209%2022M21%2010l-5-5m5%205-5%205M3%2010q4-7%209-7M2%206l3-3%22/%3E%3C/svg%3E")}
+#touchSlideBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%207a1.7%201.7%200%201%200%20.01%200M3%2019h19M4%2015l7%201%205-6%203%206m-3-6h-6l-3%202%22/%3E%3C/svg%3E")}
+#touchJumpBtn{--icon33:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.85%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2017Q9%205%2020%207m0%200-4-4m4%204-3%205M13%2021v-5h8v5%22/%3E%3C/svg%3E")}
+
+</style>
+</head>
+<body>
+
+<style id="hkBoot">
+#bootScreen{display:block;background:#050b18 url(assets/tex-189ffea1bc15c0.jpeg) 68% center/cover no-repeat}
+.hk-logo{position:absolute;top:max(5vh,env(safe-area-inset-top));left:max(4vw,env(safe-area-inset-left));font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
+.hk-logo h1{margin:0;font-size:clamp(34px,6.4vw,96px);font-weight:900;letter-spacing:.08em;line-height:1.1;background:linear-gradient(175deg,#fff6dc 20%,#ffc65c 55%,#e8652a 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 12px #000c)}
+.hk-logo svg{display:block;width:100%;height:20px;fill:none;stroke:#6fe0d2;stroke-width:1.5}
+.hk-logo p{margin:2px 0 0;color:#dbe8fa;font-size:clamp(11px,1.3vw,18px);letter-spacing:.5em}
+.hk-load{position:absolute;left:max(4vw,env(safe-area-inset-left));bottom:max(6vh,env(safe-area-inset-bottom));width:min(440px,62vw);color:#eaf3ff;text-shadow:0 1px 6px #000}
+#bootPct{display:block;font:700 28px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin-bottom:8px}
+.hk-bar{height:6px;border-radius:6px;background:#ffffff26;overflow:hidden;position:relative;box-shadow:0 0 16px #ff9a3c55}
+.hk-bar i{position:absolute;inset:0;overflow:hidden;transform-origin:left;transform:scaleX(.08);transition:transform .5s ease;background:linear-gradient(90deg,#e8652a,#ffd166)}
+.hk-bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 30%,#ffffffd9 50%,transparent 70%);mix-blend-mode:overlay;animation:hkflow 1.4s linear infinite;will-change:transform}
+@keyframes hkflow{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#bootScreen .boot-sub{text-align:left;padding:10px 0 0}
+@font-face{font-family:HKTitle;src:url(assets/tex-cda9688d559121.woff)}
+@font-face{font-family:HKText;src:url(assets/tex-76c3074c68689b.woff)}
+.hk-logo{position:absolute;top:max(6vh,env(safe-area-inset-top));left:max(4.5vw,env(safe-area-inset-left));color:#f3ede1;width:max-content}
+.hk-logo h1{margin:0;font:400 clamp(36px,5.6vw,88px)/1 HKTitle,serif;letter-spacing:.04em;transform:scaleY(.86);transform-origin:top}
+.hk-logo p{margin:0;padding-top:.7em;border-top:1px solid #f3ede180;font:clamp(10px,1.05vw,15px) HKText,serif;letter-spacing:.62em;display:flex;justify-content:space-between}
+.hk-load{font-family:HKText,serif}
+#bootPct{font:22px/1.2 HKText,serif}
+.hk-bar{box-shadow:none;height:3px}
+.hk-bar i{background:#e9a35b}
+#bootScreen .boot-sub{font:13px/1.6 HKText,serif}
+</style>
+  <div id="bootScreen" class="boot-screen">
+    <div class="hk-logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="110 187 1582 485" role="img" aria-label="維港風雲 · VICTORIA HARBOUR" style="width:min(clamp(184px,26vw,408px),86vw,98vh);height:auto;fill:currentColor;stroke:none;filter:drop-shadow(0 1px 1px #000c) drop-shadow(0 2px 5px #0009)"><path fill-rule="evenodd" d="M334.8 667.3 C333.9 667 332.8 665.9 332.4 664.7 C332 663.5 330.7 660.3 329.5 657.5 C327 652 324 645.2 320.6 637.5 C319.3 634.8 317.7 630.9 317 629 C314.9 623.6 312.1 620.1 309.4 619.4 C308.1 619.1 307 618.1 307 617.4 C307 616.2 309.1 616 318.7 616.2 C326.7 616.4 330.5 616.9 330.7 617.7 C331 618.4 330 619.2 328.6 619.6 C325.3 620.4 325.3 622.7 328.4 629.4 C329.7 632.2 332.2 637.9 333.9 642.1 C337.1 649.8 339.9 654.5 340 652.3 C340 651.6 341.4 648.1 343 644.5 C344.7 640.9 346 637.5 346 636.9 C346 636.4 346.9 634.2 347.9 632.2 C349 630.1 350.1 626.7 350.5 624.7 C351.2 621.1 351.1 620.8 348.1 619.7 C346.4 619.1 345 618 345 617.3 C345 616.3 347.4 616 354.5 616 C361.6 616 364 616.3 364 617.3 C364 618 362.5 619.1 360.7 619.8 C357.4 621 356.8 621.8 352.4 632.5 C351.5 634.7 349.9 638.5 348.8 641 C347.7 643.5 346.2 646.9 345.5 648.5 C344.8 650.2 342.7 655 340.9 659.3 C337.3 667.8 337.3 667.8 334.8 667.3 Z
+M458.8 665.7 C451.4 662.8 447.4 659.1 444.4 652.4 C438.5 639.1 444.1 624.7 457.7 617.6 C461.4 615.7 477.1 615.3 481.6 617 C483.5 617.8 484.6 617.7 485.7 616.9 C488 615 489.2 617.2 489.7 624.3 C490.2 629.5 490 630.8 488.7 631.3 C487.6 631.7 486.5 630.6 484.8 627.2 C481.6 620.8 477.6 618.7 469.2 619.3 C463.5 619.7 462.5 620.1 459.6 623.3 C455.6 627.7 454 632.8 454 641.3 C454 654.9 461.1 664 471.8 664 C478 664 480.6 662.5 484.6 657 C486.6 654.3 488.6 652 489.1 652 C490.3 652 490.2 655.5 488.9 660 C487.8 663.5 487.2 664 481.4 665.9 C473.3 668.6 466 668.5 458.8 665.7 Z
+M608.7 666.1 C602 663.4 597.5 659.7 594.3 654.2 C591.8 650.1 591.5 648.5 591.6 641.5 C591.7 633 592.7 629.8 597.6 624.1 C606.8 613.1 628.5 612.7 638.8 623.3 C647.5 632.3 648.1 648.4 640 658.1 C633.3 666.4 618.6 670.1 608.7 666.1 Z
+M628 660.2 C636.2 651.5 635.7 629.4 627.1 621.6 C624.2 618.9 616.2 618.3 611.8 620.4 C605.2 623.6 601.1 635.4 603 645.9 C605.3 658.3 610.4 664 619.4 664 C623.8 664 624.7 663.6 628 660.2 Z
+M1266.2 666.2 C1244.3 658.3 1243.4 626.8 1264.9 617.3 C1270.5 614.8 1283.4 615.1 1289.1 617.9 C1301.4 623.8 1307.1 638.6 1301.9 651.1 C1299 658 1295.9 661.4 1289.3 664.6 C1282.2 668.1 1273.3 668.7 1266.2 666.2 Z
+M1283.3 662.9 C1285.8 661.8 1288.6 657.7 1290.7 652.5 C1293.3 645.7 1291.6 630.6 1287.4 624.2 C1284.3 619.4 1274.8 617.5 1269 620.5 C1265.5 622.3 1262.4 627.9 1260.9 635.1 C1258.9 644.2 1262.6 656.6 1268.8 661.7 C1271.8 664.2 1279.1 664.8 1283.3 662.9 Z
+M1351.5 666.6 C1345.2 664.6 1343.2 663.2 1340.5 659 C1338.2 655.3 1338 654.2 1337.8 638.3 L1337.5 621.5 1334.3 620 C1332.5 619.2 1331 617.9 1331 617.3 C1331 615.8 1353.5 615.4 1354.4 616.9 C1354.7 617.4 1353.4 618.7 1351.5 619.9 L1348 621.9 1348 636.7 C1348 649.4 1348.3 651.9 1350 655.6 C1355.2 666.2 1370.9 665.4 1375.6 654.3 C1377.3 650.5 1377.6 624.9 1376 622 C1375.5 621 1373.7 619.7 1372 619.2 C1366.3 617.2 1368.7 616 1378.5 616 C1386.3 616 1388 616.3 1388 617.5 C1388 618.3 1387.3 619 1386.5 619 C1385.7 619 1384.1 619.9 1383 621 C1381.2 622.8 1381 624.3 1381 637.3 C1381 654.5 1380.2 657.8 1375 662.3 C1368.5 667.8 1360.2 669.3 1351.5 666.6 Z
+M389.5 666.1 C388.9 665 389.6 664.5 393.1 663.6 C394.7 663.3 396 662.1 396.4 660.8 C396.7 659.5 397 650.3 397 640.3 C397 621 396.5 619 391.9 619 C390.9 619 390 618.3 390 617.5 C390 616.3 392 616 401.9 616 C408.6 616 414.1 616.4 414.5 617 C414.8 617.5 413.6 618.6 411.7 619.4 C409.2 620.4 408.1 621.6 407.7 623.8 C406.8 628.5 408 661.3 409.2 662.7 C409.8 663.4 411.1 664 412.1 664 C414.5 664 415.4 665.6 413.4 666.4 C410.9 667.4 390.2 667.1 389.5 666.1 Z
+M528.7 666.4 C527.4 665.1 528 664 530.1 664 C531.2 664 533 663.5 534.1 663 C535.9 662 536 660.7 536 641 L536 620 531 620 C525.6 620 522.8 621.9 521 626.5 C520.5 627.9 519.3 629 518.4 629 C517 629 516.9 628.3 517.4 625.3 C517.7 623.2 518 620.2 518 618.5 L518 615.5 541.2 615.7 L564.5 615.9 565.1 621.7 C565.4 624.9 565.5 627.8 565.3 628.3 C564.5 629.8 562.9 628.9 562 626.5 C560.2 621.9 557.4 620 552 620 L547 620 547 640.1 C547 652 547.4 660.9 548 662.1 C548.6 663.2 550.1 664 551.6 664 C553.2 664 554 664.5 553.8 665.3 C553.3 666.6 530 667.7 528.7 666.4 Z
+M673.9 665.9 C672.9 665.3 673 665 674.5 664.5 C679.6 662.9 679.5 663.6 679.8 641.6 L680 620.9 676.5 619.4 C674.5 618.6 673.2 617.5 673.5 617 C674.4 615.6 703.9 615.7 708.1 617.1 C715.7 619.7 719.4 626.6 716.6 633.2 C715 636.9 710.7 641 708.4 641 C706 641 706.8 642.7 713.5 652.4 C717.7 658.5 721.1 662.3 723 663.2 C724.7 663.9 725.9 664.9 725.7 665.5 C725.2 666.9 714.5 667.3 712 666 C710.1 665 702.5 654.2 698.9 647.5 C697.7 645.3 696.4 644.4 694.1 644.2 L691 643.9 691 652 C691 661.4 692 664 695.6 664 C697.2 664 698 664.5 697.7 665.3 C697.3 666.7 676.1 667.3 673.9 665.9 Z
+M701 638.5 C704.8 636.5 706 634.2 706 628.6 C706 622.7 702.9 620 695.9 620 L691 620 691 630 L691 640 694.5 640 C696.5 640 699.4 639.3 701 638.5 Z
+M752.7 666.3 C751.3 665 752 664 754.3 664 C758.7 664 759 662.7 759 642.1 C759 631.3 758.6 622 758.2 621.5 C757.8 620.9 756.3 619.9 754.8 619.3 C749.3 616.9 751.8 616 763.9 616 C770.6 616 776.1 616.4 776.5 617 C776.8 617.5 775.5 618.6 773.5 619.4 L770 620.9 770 640.9 C770 662.2 770.4 664 775.1 664 C777.4 664 777.6 665.5 775.4 666.4 C773.3 667.2 753.5 667.2 752.7 666.3 Z
+M800.7 666.4 C799.4 665.1 799.9 664 801.8 664 C805.9 664 808 660 821.2 627.5 C823.4 622 825.8 616.8 826.6 616 C828.8 613.8 831.1 616.9 835.5 628 C837.6 633.2 840.3 639.9 841.6 642.8 C842.9 645.7 844 648.3 844 648.5 C844 649.7 849.4 660.7 850.8 662.3 C851.6 663.2 853.2 664 854.2 664 C855.3 664 856 664.5 855.8 665.3 C855.2 666.9 832.8 667 832.3 665.4 C832.1 664.8 833.3 664 835.1 663.6 C838 663.1 838.2 662.7 837.7 660.1 C837.3 658.4 836.3 655.4 835.3 653.3 L833.4 649.5 825 649.8 C815.8 650.2 815.6 650.3 813.9 656.5 C812.6 661 813.6 663.3 816.9 663.8 C818 664 819 664.7 819 665.4 C819 666.8 802 667.7 800.7 666.4 Z
+M830.4 645.4 C831.7 644.9 831.7 644.3 830 640.7 C829 638.4 827.6 635 827 633.3 C826.3 631.5 825.4 630 825 630 C823.8 630 818.8 643.1 819.4 644.6 C820 646 827.4 646.6 830.4 645.4 Z
+M926 665.5 C926 664.7 926.8 664 927.9 664 C931.8 664 932.3 661.7 932.5 642.2 C932.6 631.9 932.5 622.9 932.3 622.2 C932 621.5 930.2 620.3 928.3 619.5 C922.5 617.1 925.4 616 937.5 616 C949.2 616 952.3 617 947.3 619.2 C943.3 621 943 621.6 943 630.3 L943 638 955.4 638 L967.8 638 968.2 631.8 C968.7 622.8 968.2 620.9 964.9 619.6 C963.3 619 962 618 962 617.3 C962 616.3 964.9 616 974 616 C986.3 616 989.1 617 983.1 619.3 C981.5 619.9 979.9 621.3 979.6 622.4 C978.8 625.3 978.9 657.9 979.6 660.8 C980 662.3 981.3 663.3 983.1 663.7 C984.7 664 986 664.6 986 665 C986 666.5 982.7 667 972.4 667 C963.8 667 962 666.7 962 665.5 C962 664.7 962.8 664 963.8 664 C967.3 664 968 661.9 968 651.6 L968 641.7 956.3 642.3 C948.5 642.7 944.4 643.4 943.8 644.2 C942.9 645.7 942.8 657.5 943.6 660.8 C944 662.3 945.3 663.3 947.2 663.7 C948.8 664 949.9 664.8 949.7 665.4 C949.5 666.1 945.1 666.6 937.7 666.8 C927.7 667 926 666.8 926 665.5 Z
+M1012.7 666.4 C1011.4 665.1 1012 664.1 1014.3 663.8 C1016.9 663.4 1020.1 657.5 1027.6 639.5 C1028.5 637.3 1030.3 633.1 1031.6 630.2 C1032.9 627.3 1034 624.7 1034 624.3 C1034 622.4 1037.6 616 1038.9 615.5 C1040.9 614.7 1042.3 616.6 1046.1 625.9 C1047.8 630.1 1050 635.3 1051 637.5 C1052 639.7 1054.2 645 1056 649.4 C1060.6 661 1061.6 662.7 1065 663.9 C1070.7 665.9 1067.2 667 1055.4 667 C1045.9 667 1044 666.7 1044 665.5 C1044 664.7 1044.9 664 1046 664 C1047.1 664 1048.4 663.2 1048.7 662.3 C1049.4 660.4 1046.3 650.9 1044.6 649.8 C1044 649.4 1040.5 649 1036.8 649 C1028.9 649 1027.3 650.1 1025.1 656.8 C1023.8 660.7 1023.8 661.1 1025.6 662.5 C1026.6 663.3 1028.3 664 1029.3 664 C1030.3 664 1031 664.6 1030.8 665.3 C1030.3 666.6 1014 667.6 1012.7 666.4 Z
+M1042.6 643.7 C1042.3 642.4 1040.9 638.8 1039.4 635.6 C1037.1 630.5 1036.7 630.1 1035.6 631.7 C1034.2 633.8 1030 643.9 1030 645.1 C1030 645.6 1033 646 1036.6 646 C1043 646 1043.2 645.9 1042.6 643.7 Z
+M1094.7 666.4 C1093.4 665.1 1093.9 664 1095.8 664 C1099.7 664 1100 662.3 1100 641.2 L1100 620.8 1097 619.7 C1095.4 619.1 1094 618 1094 617.2 C1094 615.2 1126.3 615.9 1130.5 618 C1134.2 619.9 1138 625.5 1138 629 C1138 632.5 1134.2 638.1 1130.5 640 C1128.8 640.8 1127.3 641.6 1127.1 641.7 C1126.4 642.1 1136.9 657.5 1140.1 660.8 C1141.8 662.6 1143.9 664 1144.6 664 C1146.5 664 1146.4 665.6 1144.4 666.4 C1143.5 666.7 1140.5 667 1137.6 667 C1131.3 667 1130.6 666.4 1122.5 653.3 C1117.4 645 1116.5 644 1113.9 644 L1111 644 1111 652.8 C1111 662.2 1111.8 664 1115.7 664 C1119.2 664 1118.5 665.7 1114.8 666.3 C1109.4 667.1 1095.5 667.2 1094.7 666.4 Z
+M1121.4 638.9 C1124.5 637.4 1127.2 631.1 1126.3 627 C1125.5 622.5 1121.7 620 1115.9 620 L1111 620 1111 630 L1111 640 1115 640 C1117.1 640 1120 639.5 1121.4 638.9 Z
+M1174 666.1 C1172.8 665.3 1172.9 665 1174.5 664.5 C1179.6 662.9 1179.5 663.6 1179.8 641.6 L1180 620.9 1176.5 619.4 C1174.5 618.6 1173.2 617.5 1173.5 617 C1173.9 616.4 1180.9 616 1190.2 616 C1204.6 616 1206.8 616.2 1210.7 618.1 C1215 620.2 1218 624.1 1218 627.8 C1218 631.2 1215 635.8 1212 637.2 C1208.2 638.8 1208.2 639.3 1212.3 640.8 C1217.3 642.6 1220.2 646.2 1220.7 651.2 C1221.2 656.8 1218.6 661.1 1212.8 664.2 C1208.9 666.2 1206.8 666.4 1192 666.7 C1182.7 666.9 1174.9 666.6 1174 666.1 Z
+M1203.6 662.5 C1205.9 661.5 1207.5 659.9 1208.5 657.6 C1212.4 648.2 1207.4 642 1196.1 642 L1190.9 642 1191.2 651.7 C1191.5 661 1191.6 661.5 1194 662.7 C1197.3 664.4 1199.3 664.3 1203.6 662.5 Z
+M1204.1 635.1 C1207.9 631.3 1208.1 626 1204.5 622.5 C1202.5 620.4 1201.1 620 1196.5 620 L1191 620 1191 629 L1191 638 1196.1 638 C1200.4 638 1201.6 637.5 1204.1 635.1 Z
+M1416 666 C1414.8 665.3 1414.9 665 1416.5 664.5 C1421.6 662.9 1421.5 663.5 1421.8 642.5 C1422.1 621.5 1421.9 620.7 1417.2 618.9 C1412 616.9 1416.6 616 1431.8 616 C1445 616 1448.2 616.3 1451.7 617.9 C1461.9 622.6 1462.4 634.3 1452.5 640.1 C1450.6 641.3 1449 642.4 1449 642.6 C1449 642.8 1450.7 645.4 1452.7 648.3 C1454.7 651.1 1457.7 655.5 1459.4 657.9 C1461 660.3 1463.6 662.8 1465.2 663.4 C1469.6 665 1467.9 666.5 1461.1 666.8 C1455.2 667.1 1454.8 666.9 1451.7 663.7 C1449.9 661.9 1446.3 656.7 1443.5 652.2 C1439.2 645.3 1438.1 644.1 1435.8 644.1 L1433 644 1433 652.8 C1433 661.9 1433.8 664 1437.2 664 C1440.2 664 1439.2 665.7 1435.9 666.4 C1431.1 667.3 1417.7 667.1 1416 666 Z
+M1443.3 638.9 C1446.5 637.5 1448 634 1448 628.5 C1448 622.7 1444.8 620 1437.9 620 L1433 620 1433 630 L1433 640 1437 640 C1439.1 640 1442 639.5 1443.3 638.9 Z
+M894 570.4 C894 570.1 895.3 567.9 897 565.6 C902.6 557.3 911.7 538.2 915.7 525.9 C920.9 510 923.6 500.5 924.5 495.5 C924.9 493.3 925.5 489.7 925.9 487.5 C932.9 451.2 934.5 417.7 933.7 318.3 C933.4 275.2 932.7 240.5 932 234.8 C930.5 221.3 927.1 211.1 921.7 203.8 C919.1 200.3 920 199.4 924.7 200.8 C934.6 203.8 961.7 211.5 971.5 214.1 C977.6 215.6 984.1 217.4 986 218 C988.3 218.6 1022.3 219 1086.5 219 L1183.5 218.9 1190 210.9 C1193.6 206.5 1198.1 201.1 1200 198.9 C1203.4 195.1 1203.6 195.1 1206.5 196.4 C1221.9 203.7 1243.7 213.3 1258.2 219.3 C1262.5 221.1 1266 222.8 1266 223.2 C1266 223.6 1264.3 225.2 1262.3 226.7 C1254.8 232.5 1248.8 238.5 1247.3 242 C1245 247.3 1243.4 343.1 1244.9 382 C1246.3 418.1 1247.9 431.5 1253.1 453.8 C1258 474.4 1268.5 494.8 1281.4 508.7 C1291.6 519.7 1312.2 531.7 1328.5 536.1 C1347.4 541.1 1357.6 543.1 1376 545 C1381.8 545.6 1390.4 546.5 1395.1 547 C1406.2 548.3 1462.3 548.3 1478.7 547 C1522.2 543.7 1569.6 537.8 1598 532.1 C1600.5 531.6 1605 530.7 1608 530.1 C1611 529.5 1617.6 528.2 1622.5 527.1 C1627.5 526 1635.8 524.1 1641 523 C1646.2 521.9 1653.3 520.3 1656.7 519.4 C1666.6 516.9 1666.4 518.4 1656.5 521.4 C1651.5 522.9 1645.3 524.8 1642.5 525.6 C1637 527.3 1630.5 529.1 1609.5 534.3 C1587.2 539.9 1570.8 543.6 1553 547.1 C1550 547.7 1545.5 548.6 1543 549.1 C1540.5 549.6 1534 550.7 1528.5 551.6 C1523 552.4 1515.8 553.6 1512.5 554.1 C1509.2 554.7 1503.1 555.5 1499 556 C1494.9 556.5 1488.6 557.4 1485 558 C1481.4 558.6 1474.5 559.5 1469.5 560 C1464.6 560.5 1456.7 561.4 1452 562 C1427.3 565.2 1381.5 567.3 1353 566.6 C1297.1 565.3 1264.2 557.1 1241.2 538.7 C1227.2 527.5 1218.1 515.2 1208.4 494.5 C1203.2 483.4 1195.7 457.9 1193.1 442.5 C1186.9 405.7 1186 387.7 1186 300.7 L1186 229 1089.3 229.2 L992.5 229.5 992.2 257.8 C992.1 275.2 992.3 286 992.9 286 C993.4 286 996.9 285.3 1000.7 284.4 C1004.4 283.5 1009.5 282.5 1012 282 C1030.9 278.6 1077.3 263.8 1099.7 253.9 C1107.2 250.7 1118.4 245.1 1124.6 241.5 C1130.8 237.9 1136.3 235 1136.8 235 C1137.3 235 1143.3 241.2 1150.3 248.7 C1157.2 256.3 1166.7 266.3 1171.4 271 C1176.1 275.6 1180 280 1180 280.6 C1180 281.5 1175.5 282 1164.8 282.3 C1156.4 282.6 1146.8 283.3 1143.5 283.8 C1140.2 284.4 1134.4 285.4 1130.5 286 C1126.7 286.6 1120.9 287.4 1117.7 287.7 C1112.6 288.2 1111.7 288.6 1110.8 290.9 C1110.2 292.3 1109.7 301.2 1109.6 310.5 L1109.5 327.5 1115.1 327.8 L1120.7 328.1 1126.6 321.3 C1129.8 317.6 1133.8 313.1 1135.3 311.3 L1138.1 308.2 1144.1 311.6 C1147.3 313.5 1152.6 316.5 1155.8 318.3 C1158.9 320.2 1164 323.1 1167 324.9 C1170 326.6 1173.2 328.5 1174 329 C1174.8 329.6 1176.5 330.5 1177.8 331.2 C1179 331.8 1180 332.8 1180 333.4 C1180 334 1177.6 336.8 1174.8 339.8 L1169.5 345.1 1169 381.7 L1168.5 418.2 1165.1 420.9 C1159.3 425.3 1151.8 427.2 1137.8 427.7 L1125 428.2 1125 424.9 C1125 417.7 1124.5 417.2 1117 416.8 C1110.2 416.5 1110.1 416.5 1109.6 419.4 C1109.3 421 1109 434.3 1109 449.1 L1109 476 1114.3 476 C1117.1 476 1123.6 475.3 1128.5 474.5 C1143.1 472 1142.3 472.4 1141.6 468.8 C1140.5 463.3 1131.7 447 1126.2 440.4 C1121.2 434.3 1121.1 434 1123.4 434 C1132.3 434 1159.6 444.8 1172 453.3 C1178.6 457.8 1189.6 468.7 1193.5 474.6 C1210.4 499.7 1206.2 528.9 1184.3 539.7 C1179.4 542.1 1177.3 542.5 1170.5 542.5 C1163.6 542.5 1162 542.1 1158.8 540 C1152.8 535.9 1151.8 533.3 1150.8 518.1 C1149.8 501.6 1146.8 483 1145.2 483 C1144.9 483 1142.4 484.1 1139.6 485.4 C1126.6 491.6 1112.7 498 1112.4 498 C1112.1 498 1108.1 499.8 1103.4 502 C1098.7 504.2 1094.6 506 1094.4 506 C1094.2 506 1090.5 507.6 1086.3 509.6 C1078.6 513.1 1075.1 514.7 1068.8 517.4 C1065.6 518.7 1061.5 520.5 1051.3 525.1 C1041.3 529.5 1036.2 531.8 1028.6 535.1 C1021.7 538 1019.9 539.4 1015.3 545 C1012.3 548.6 1009.4 551.5 1008.7 551.5 C1008 551.5 1007 549.5 1006.3 547 C1001.9 529.8 992.1 503.2 985 489.1 L979.9 478.9 985.2 479.6 C988.1 479.9 992.1 480.6 994 481.1 C1002.6 483.4 1060.3 483.1 1062.6 480.7 C1063 480.3 1063.3 466 1063.2 448.8 L1063.2 417.5 1056.6 417.2 L1050 416.9 1050 425.1 C1050 433.1 1049.9 433.3 1046.7 436.4 C1044.8 438.2 1040.8 440.3 1037.4 441.3 C1031.4 443.2 1009.7 445.5 1007.3 444.6 C1006.2 444.2 1006 433.5 1006 388.6 L1006 333.2 1003.5 323.6 C1002.1 318.3 1001 313.8 1001 313.6 C1001 313.1 1009.5 315.6 1024 320.3 C1045 327.2 1048.4 328 1055.8 328 L1063 328 1063 309.8 L1063 291.7 1050.8 292.3 C1044.2 292.7 1028.2 293 1015.3 293 L992 293 992 323.4 C992 375.3 989.6 410.4 984.3 436 C983.5 440.1 982.5 444.6 982.3 446 C980.8 453.8 975.1 471.5 970 484.5 C957.7 515.6 933.7 545.6 906.3 564 C896.5 570.5 894 571.8 894 570.4 Z
+M1062.6 406.3 C1062.9 405.3 1063.2 389.5 1063.3 371.2 L1063.5 338 1056.8 338 L1050 338 1050 372.3 C1050 391.2 1050.3 407 1050.7 407.3 C1051 407.7 1053.8 408 1056.8 408 C1061.1 408 1062.3 407.6 1062.6 406.3 Z
+M1124.2 403.3 C1124.6 399.5 1124.5 351.3 1124.1 340.2 C1124 338 1123.7 337.9 1116.8 338.2 L1109.5 338.5 1109.2 370 C1109.1 387.3 1109.2 403 1109.5 404.8 L1110.1 408 1116.9 408 L1123.7 408 1124.2 403.3 Z
+M563.5 558.1 C552.5 555.2 544.5 547.9 541.6 538.3 C540.3 534.1 539.9 530.9 540.4 528.3 C546.8 493.5 544.7 475 532.5 458.2 C529 453.4 528.2 452.5 521.7 447.7 C519.7 446.2 518 444.5 518 444 C518 443.5 521.9 443.1 526.8 443.1 C548.2 443 554.8 436.7 575 396.5 C592.2 362.4 601.7 337.5 622.1 274 L624.2 267.4 622 262.7 C620.8 260.1 619.5 258 619.1 258 C618.8 258 617.6 260.3 616.6 263.2 C614.3 269.6 606.4 278.3 599.5 281.8 C592.4 285.4 582 286 575.7 283.2 C569.4 280.4 566.5 275.6 565 265.5 C564.4 261.1 562.5 252.6 560.8 246.6 C555.9 228.5 550.3 218 540 207.3 C536.7 203.9 534 200.9 534 200.6 C534 198.7 561.1 201 572.5 203.9 C599.6 210.8 617.5 228 618.8 248.5 L619.2 255.7 625.9 256.6 C629.5 257 641.7 257.4 653 257.5 L673.5 257.5 673.3 232.5 C673.1 211.3 672.8 206.4 671.2 200.3 C669.7 194.9 669.5 193 670.5 193 C671.1 193 675.9 193.9 681.1 195 C686.3 196.1 694.3 197.7 699 198.5 C703.7 199.3 710 200.4 713 201 C716 201.5 723 202.5 728.5 203.1 C734 203.7 739.6 204.6 740.8 205.1 C743.1 206 743 206.2 736.6 213 C733 216.9 729.8 221 729.5 222.2 C729.3 223.5 728.9 232 728.8 241.3 L728.5 258 747.8 258 L767.1 258 766.8 231.3 C766.3 203 766.6 205.1 761.5 192.6 C760.8 190.9 761.1 190.8 765.1 191.4 C770.8 192.3 779.4 193.9 784.5 195.1 C786.7 195.5 792.1 196.4 796.5 197 C800.9 197.6 807.4 198.5 811 199 C814.6 199.5 822.1 200.5 827.8 201.1 C833.5 201.8 838.3 202.6 838.5 203 C838.7 203.4 835.6 206.6 831.6 210.1 C820.7 219.6 821 218.8 821 239.9 L821 258 823.4 258 C825.1 258 827 256.2 830.9 251 C833.8 247.2 838.9 240.4 842.4 236 L848.7 228 852.1 230.8 C854 232.3 861.9 238.9 869.6 245.5 C877.3 252.1 885.4 259 887.6 260.7 L891.5 263.9 889.1 266 C886.9 267.9 885.5 268 853.9 268 L821 268 821.2 299.8 L821.5 331.5 826.8 331.8 C832.1 332.1 832.3 332 836.8 327.3 C839.4 324.6 845.5 317.5 850.4 311.5 C855.3 305.4 859.7 300.5 860.3 300.5 C861.8 300.5 902.9 336.3 902.9 337.7 C903 338.4 902.2 339.4 901.2 339.9 C900.1 340.5 878.2 340.9 847.2 341.1 C818.5 341.2 795 341.6 795 342 C795 343.2 805.7 352.5 814 358.3 C824.8 366 838.1 373.2 852.5 379.1 C864.1 383.8 886.4 388.9 903.3 390.5 C907 390.9 910 391.5 910 392 C910 392.5 907.3 395 904 397.6 C892.6 406.6 883.5 421.7 877.9 441.3 C876.3 446.8 875 451.8 875 452.4 C875 453 874.6 454.1 874.1 454.8 C873.3 456.2 866 452.4 855.5 445.2 C845.5 438.2 842.3 435.5 832.8 425.9 C827.5 420.4 822.9 416 822.6 416 C822.3 416 822 427.2 822 440.9 C822 464.9 821.9 465.8 819.8 468.5 C815 474.7 795.7 479.7 780.3 478.7 C775.9 478.5 771.7 477.9 771.1 477.6 C770.4 477.2 770 473.5 770 468.4 L770 460 743.8 460.2 L717.5 460.5 717.6 479.7 C717.7 497.2 717.8 499.2 719.6 501.1 C724 506 723.9 506 773.3 506.1 C825.9 506.1 825.8 506.1 833.1 499 C837.4 494.8 838 493.5 842.9 478 C845.8 468.9 848.7 459.9 849.4 458 C850.7 454.2 853.4 453.3 853.7 456.5 C854.7 468.6 856.6 480.5 858.2 484.8 C860.8 491.8 864 495.3 871.2 499.2 C874.5 500.9 878.4 503.9 879.8 505.9 C882.2 509 882.5 510.2 882.4 516.9 C882.1 535.5 873.7 547.6 857.1 553.2 C850.5 555.5 850.1 555.5 779.5 555.8 C704.7 556.2 697.2 555.8 686 551.7 C675.2 547.7 670.4 543.4 665.8 533.5 L663.5 528.5 663.2 474.8 C663 445.2 662.7 421 662.5 421 C662 421 644.3 431.7 641 434.1 C632.6 439.9 598.7 455.1 597.3 453.6 C597 453.3 599 450.7 601.8 447.8 C604.6 444.9 608.4 440.7 610.3 438.5 C612.2 436.3 616 431.8 618.9 428.6 C621.7 425.4 625.9 420.2 628.2 417.1 C630.5 414 633.5 409.9 635 408 C640.7 400.4 648 388.9 654.8 376.7 C658.8 369.6 662 363.7 662 363.5 C662 363.4 664.2 358.6 666.9 352.9 C669.6 347.2 671.6 342.1 671.3 341.6 C670.8 340.9 643.5 341.3 620.6 342.5 L616.6 342.7 614.3 353.6 C611 368.7 605.4 393.8 602.6 406.3 C599 421.4 593.9 442.8 593 446.2 C592.4 448.3 591.7 452.9 591.3 456.5 L590.7 463 596.9 472.3 C607.7 488.8 612.4 502.3 612.3 517.6 C612.2 535.9 604.9 548.5 590.4 555.2 C584.7 557.8 582.1 558.4 575 558.6 C570.3 558.8 565.2 558.5 563.5 558.1 Z
+M770 427 L770 404 743.8 404.2 L717.5 404.5 717.2 427.3 L717 450 743.5 450 L770 450 770 427 Z
+M771.1 390.3 C773.1 388.2 775.6 385.3 776.7 383.8 C777.8 382.3 780.2 379.4 782 377.4 L785.2 373.7 791.2 376.9 C794.6 378.6 797.5 379.8 797.7 379.6 C797.9 379.4 796.9 377 795.4 374.4 C793.8 371.7 790 363.5 786.9 356.1 C783.7 348.7 780.6 342.3 779.8 341.9 C779.1 341.4 768.8 341 756.9 341 L735.3 341 732.6 345 C731.2 347.2 730 349.2 730 349.6 C730 351 715.5 371.3 708.6 379.5 C704.5 384.5 701.2 389 701.4 389.5 C701.5 390.1 704.3 391.3 707.6 392.2 C712.4 393.5 718.5 393.9 740.5 393.9 L767.6 394 771.1 390.3 Z
+M673.2 331 C673.4 330.5 673.4 316.1 673.2 299 L672.9 268 662.6 268 C653.1 268 632 269.7 631.2 270.5 C631 270.7 630.2 273.9 629.5 277.7 C622.7 311.9 620 326.1 620 327.9 C620 329.8 620.6 330 625.3 330.1 C628.1 330.1 632.8 330.5 635.5 331 C643.1 332.1 672.8 332.2 673.2 331 Z
+M766.8 299.7 L767 268 747.8 268.2 L728.5 268.5 728.2 296.5 C727.9 326.8 728.2 330.6 730.8 331.3 C731.7 331.6 740.2 331.7 749.5 331.6 L766.5 331.5 766.8 299.7 Z
+M188 505.3 C188 447.7 188.2 448.9 182.6 462 C179.6 468.9 165.1 495 161.9 499.1 C150.3 514.1 146.2 518.9 137.5 527.6 C127.7 537.5 116.7 547 115 547 C114.5 547 115.2 544.4 116.5 541.1 C119 535 123.8 521.6 127.1 511.5 C130.5 501.1 135.2 478.7 137 464.2 C138.8 450.3 138.6 440.3 136.6 434.2 C135.6 431.3 135 428.7 135.2 428.5 C135.4 428.3 146.4 430.8 159.5 434 C172.7 437.3 184.5 440 185.8 440 C188 440 188 440 188 423 C188 410 187.7 406 186.7 406 C186.1 406 182.6 407.1 179 408.4 C161.5 414.8 153.2 418.5 149.7 421.6 C147.7 423.5 145.6 425 145.1 425 C143.6 425 142.3 422.6 140.6 416 C136.6 401.3 129.7 382.1 125.9 375.2 C123.7 371.1 122 367.7 122.2 367.5 C122.4 367.4 125.2 367.7 128.5 368.2 C142.5 370.3 149.1 370.9 160 370.9 C171 370.9 171.6 370.8 173.3 368.5 C178.8 360.9 192.9 339.6 192.6 339.3 C192.5 339.1 190.1 340.2 187.4 341.7 C183.1 344.1 181.4 344.5 174.1 344.5 L165.8 344.5 162.1 340.4 C159.8 337.7 157.9 334.3 157.1 330.9 C152.1 311.3 139.8 292.1 125 280.6 L121.5 277.9 138 278.4 C147.1 278.7 156.5 279.3 159 279.6 L163.6 280.2 166 274.8 C167.3 271.9 170.3 265.5 172.6 260.5 C182 240.1 185.7 231.2 190.6 216.3 C193 209.2 194 204.2 194 200 C194 195.5 194.4 194 195.4 194 C196.2 194 200.1 195.5 204.2 197.4 C213.1 201.5 231.1 207.8 244.5 211.5 C262.8 216.5 268 218.2 268 219 C268 219.4 264.7 221.4 260.8 223.5 C255.3 226.4 250.5 230.3 241 239.5 C224.2 255.9 201.6 273.7 186.6 282.4 L181.8 285.2 186 287.6 C188.3 288.9 190.4 290 190.7 290 C191 290 193 291.4 195.3 293 C201 297.1 205.3 303.2 206.5 308.8 L207.5 313.5 212.8 303.9 C223.6 283.8 231.2 266.2 232.5 257.8 C232.8 255.7 233.6 254 234.3 254 C235.2 254 254.1 261.2 268.5 267 C271.4 268.2 280.6 271.5 287.8 274.1 C291.2 275.3 294 276.5 293.9 276.9 C293.9 277.2 291.3 279.4 288.1 281.7 C284.9 284.1 278.9 289.9 274.9 294.7 C257.7 315.3 234.2 337 208.3 356.2 C200.2 362.2 192.4 368 191 369 C188.5 370.9 188.8 370.9 214.4 370.9 L240.3 371 239.6 367.9 C239.3 366.2 236.7 360.3 234 354.9 L228.9 344.9 232.7 345.5 C239.5 346.6 247.3 349 262.8 354.7 C263.4 355 264 354.7 264 354 C264 353.3 267.6 345.4 272 336.3 C276.4 327.3 280 319.7 280 319.5 C280 319.2 281.1 316.7 282.4 313.8 C289.2 298.8 293.6 287.1 301.4 264 C312.5 230.5 318 209.5 318 200.1 C318 196.2 318.2 193 318.5 193 C318.9 193 324 194.6 333 197.5 C339.2 199.5 350.9 202.5 368 206.6 C392.1 212.4 391.1 212.1 390 213.5 C389.4 214.3 385.8 216.9 382 219.5 C375.7 223.8 374.7 224.9 370.4 233.3 C367.8 238.4 361.5 249.5 356.4 258.1 C351.3 266.6 346.8 274.4 346.4 275.3 C345.8 276.9 347.3 277 363.8 277 C377 277 382 276.7 382.8 275.8 C383.3 275.1 385.6 267.1 387.8 258 C397.1 220.4 398.7 211.4 397.3 202.8 C396.7 199.3 396.4 196.3 396.6 196.1 C396.8 195.9 399.6 196.6 402.7 197.8 C407.7 199.6 428.8 205.7 441.3 209 C443.3 209.6 446.7 210.5 448.8 211 C450.8 211.6 455.3 212.6 458.6 213.4 C469.2 215.8 469.2 216 461.2 222 C457.2 225 452.3 229.8 450.1 232.9 C448 236 445.3 239.4 444.3 240.5 C443.3 241.6 440.7 244.6 438.6 247 C432.3 254.3 420.9 265.9 415.8 270.3 C408.3 276.7 408.8 277 425.8 277 L440.6 277 443 273.8 C448.2 266.5 463.2 248 463.8 248 C464.2 248 466.6 249.9 469.2 252.3 C471.8 254.6 480.7 262.1 488.9 269 C497.1 275.9 503.9 282 503.9 282.7 C504.1 285.4 499.3 285.9 468.2 286.1 L436 286.4 436 320.7 C436 352.7 436.1 355 437.8 355 C440.3 355 440.8 354.5 449.5 343.1 C459.9 329.6 463 326 464.2 326 C465.3 326 467.5 327.8 480 339 C484.1 342.7 489.3 347.2 491.4 349.1 C493.6 351 497.1 354.2 499.3 356.3 C503.1 360 503.1 360.2 501.4 362.1 C499.8 363.9 498.1 364 467.8 364 L436 364 436 397 L436 430 438.6 430 C441.6 430 441 430.6 453.3 415.3 C458.7 408.6 463.7 402.7 464.4 402.1 C466 400.7 467.2 401.6 487.5 419.6 C493.1 424.5 499.6 430.2 502 432.2 L506.5 436 504.1 438 C501.9 439.9 500.4 440 468.9 440 L436 440 436 478 L436 516 440 516 C443.9 516 444.1 515.9 457.2 499.5 C464.4 490.4 470.6 483 471 483 C471.5 483 480.9 491.4 502.3 511.4 L513.2 521.4 511 523.2 C508.9 524.9 504.2 525 430.5 525 L352.2 525 351.8 533.8 C351.4 543.5 350.4 545.7 344.7 549.5 C337.6 554.4 319.4 558.4 307 557.8 L299.5 557.5 299 443.2 L298.5 328.9 295 332.2 C287.8 338.9 276.1 348.8 271.6 352 C269.1 353.9 267 355.6 267 356 C267 356.4 270.2 358.8 274 361.5 C277.9 364.1 281.5 367.1 282 368.1 C282.6 369 283.6 370.5 284.4 371.2 C285.1 372 286.8 374.6 288.1 377.1 C291.5 383.4 291.5 396.5 288.2 402.9 C280.3 417.7 260.4 423.9 251.5 414.2 C250.1 412.7 248.8 409.9 248.5 408 C247.3 400.1 245.8 391.3 244.9 387.8 C243.8 383.3 241.4 382.8 238.2 386.3 C236.1 388.5 236 389.5 236 407.2 L236 425.8 245.8 429 C266.9 435.9 283.4 446.9 288.9 457.9 C294.8 469.7 295.2 478.2 290.4 488.5 C285.7 498.4 276.9 504 265.9 504 C259 504 258.7 503.9 255 500.3 L251.3 496.5 250.6 483.4 C249.9 470.3 248.3 460.4 245.5 451.2 C244.7 448.6 243.5 444.9 242.9 443 C241.3 437.6 237.8 430 236.8 430 C236.4 430 236 455.8 236 487.4 C236 552.9 236.8 547.5 226.7 552.4 C218.4 556.5 210.9 558 199 558 L188 558 188 505.3 Z
+M383 478 L383 440 367.5 440 L352 440 352 478 L352 516 367.5 516 L383 516 383 478 Z
+M377.8 430.4 L383 429.7 383 396.9 L383 364 367.5 364 L352 364 352 397.5 L352 431 362.3 431 C367.9 431 374.9 430.7 377.8 430.4 Z
+M383 320.6 L383 286.3 367.8 286.4 L352.5 286.5 352.2 320.8 L352 355 367.5 355 L383 355 383 320.6 Z
+M1334.1 522.8 C1327.6 504.4 1327.1 503 1323.9 496.2 C1322.3 492.7 1321 489.5 1321 489.2 C1321 488.1 1312 470.7 1310.5 469 C1308.8 466.9 1305.8 460.9 1306.2 460.4 C1306.4 460.2 1309.3 460.5 1312.6 461 C1315.8 461.5 1321.5 462.4 1325.1 463 C1328.8 463.5 1344.1 464 1359.2 464 C1384.6 464 1386.8 463.9 1387.3 462.3 C1387.6 461.3 1390.4 453.3 1393.5 444.5 C1396.6 435.7 1399.6 427.2 1400 425.5 C1400.4 423.9 1401.3 421.2 1401.9 419.7 C1404.2 413.9 1406.3 414.2 1363.7 414.6 C1342 414.8 1319.4 415.4 1313.4 416.1 C1307.4 416.7 1301.4 417.3 1300.1 417.4 C1298.2 417.5 1296.9 416.3 1293.9 411.5 C1286.9 400.6 1287 401.6 1293.6 402.4 C1311.2 404.5 1334.1 404.9 1457.4 404.9 L1592.3 405 1594.9 402.2 C1608.7 387.4 1616 379 1616 378 C1616 377.2 1582.3 377 1478.8 377.4 C1403.3 377.6 1339.5 378.1 1337 378.4 L1332.5 379 1329.2 371.9 C1327.3 368 1326 364.7 1326.2 364.5 C1326.3 364.3 1328.5 364.6 1331 365.2 C1337.4 366.6 1432.3 367.6 1501.2 367 L1559.9 366.5 1569.2 356.1 C1574.3 350.3 1579.9 344.1 1581.5 342.2 L1584.6 338.8 1604.8 355 C1615.9 363.9 1625 371.9 1625 372.6 C1625 373.4 1623.9 374.6 1622.5 375.2 C1621.1 375.8 1620 376.6 1620 377 C1620 377.4 1623.2 380.1 1627 383.1 C1641.8 394.4 1659.5 408.2 1660.5 409.2 C1661.2 409.8 1660.7 410.8 1659.1 412.1 C1656.8 413.9 1654.2 414 1567.8 414 L1478.8 414 1471.6 420.8 C1463 429.1 1447.9 442.4 1434.1 454 C1428.6 458.7 1424 462.6 1424 462.8 C1424 463.3 1465 462 1482.5 461 C1491.3 460.5 1508.6 459.5 1521 458.9 C1533.4 458.3 1543.8 457.4 1544.2 457.1 C1546.5 455.1 1531.8 439.2 1518.6 429.4 L1512 424.5 1516.7 424.1 C1523.8 423.6 1557 427.9 1570.5 431 C1584.7 434.3 1586.8 434.9 1594.5 438 C1611.4 444.7 1622.2 453.5 1626.1 463.9 C1629.1 472.1 1628.6 484.4 1624.7 492.2 C1620.7 500.3 1612.7 508.1 1603.4 512.6 C1596.6 516 1594.9 516.5 1588.1 516.5 C1576.3 516.5 1571.2 512.5 1567.4 500.4 C1566.5 497.3 1562.9 489.1 1559.4 482 L1553.2 469.2 1546.3 471 C1542.6 472 1533.4 474.6 1525.9 476.8 C1518.5 479.1 1509 481.8 1504.9 482.9 C1500.8 484 1493.3 486.1 1488.3 487.5 C1458.9 495.5 1444.6 499.3 1410.5 508 C1364 519.9 1357.6 521.7 1354 523.5 C1352.4 524.3 1348.6 527.2 1345.4 530 C1342.3 532.7 1339.4 535 1339 535 C1338.7 535 1336.4 529.5 1334.1 522.8 Z
+M1667 517 C1667.8 516.5 1669 516 1669.5 516 C1670.1 516 1669.8 516.5 1669 517 C1668.2 517.5 1667.1 518 1666.5 518 C1666 518 1666.2 517.5 1667 517 Z
+M547.5 371.4 C540.3 367.7 537.6 362.7 536 349.8 C533.7 330.6 525 310.8 513.8 298.5 C510.6 295 508 291.9 508 291.4 C508 291 514.5 291 522.3 291.3 C559.4 292.9 583.7 307.6 588.8 331.6 C590.2 337.9 588.7 348.7 585.7 354.5 C582.6 360.7 573.3 369.2 567.5 371.3 C561.3 373.4 551.5 373.5 547.5 371.4 Z
+M1448.5 362.7 C1448.2 362 1447.9 338.8 1447.7 311 L1447.5 260.5 1398.5 260.5 L1349.6 260.5 1349.9 274.8 C1350.1 283.4 1349.7 291.1 1349 294.3 C1344.4 314.1 1335.8 326.9 1322 334.1 C1315.6 337.4 1301.4 337.5 1295.5 334.3 C1288.1 330.3 1284.7 326.4 1281.9 318.8 C1279.4 312 1279.5 303.5 1282 296.8 C1284.1 291 1288.7 286.1 1300.2 277.1 C1315.5 265.2 1324.5 251 1326.6 235.3 L1327.7 227 1322.2 219.9 C1319.3 216 1317 212.7 1317.2 212.5 C1317.4 212.3 1320.7 212.5 1324.5 213 C1344.1 215.5 1368.5 216 1465.5 216 L1568.5 216.1 1580.6 203.4 L1592.7 190.6 1601.1 197.2 C1605.7 200.8 1614.1 207.1 1619.7 211.3 C1625.3 215.5 1630.2 219.4 1630.5 220.1 C1630.9 220.7 1630.3 222.2 1629.1 223.4 C1627 225.5 1626.7 225.5 1564.7 226 L1502.5 226.5 1502.5 238.5 L1502.5 250.5 1553 250.2 L1603.5 250 1615.1 238.3 L1626.8 226.7 1630.6 229.6 C1653 246.1 1686 275 1686 277.9 C1686 279.2 1686.1 279.2 1676 281.4 C1656.8 285.6 1637 297.7 1614.9 318.5 C1605.8 327.2 1603.5 328.9 1602.8 327.6 C1602.3 326.7 1602.4 317.4 1603 305.2 C1603.6 293.8 1604 279.1 1603.8 272.5 L1603.5 260.5 1555 260.2 C1528.3 260.1 1505.5 260.2 1504.3 260.5 L1502 261 1501.8 308.7 L1501.5 356.4 1498.5 358.1 C1493.9 360.7 1478 363.2 1462.7 363.6 C1452.6 363.8 1448.8 363.6 1448.5 362.7 Z
+M1436.3 250.1 L1448 250 1448 238 L1448 226 1397.4 226 C1352.4 226 1337.9 226.6 1331.2 228.6 C1330.4 228.8 1331.9 231.3 1335.2 235.2 C1338.1 238.7 1341.4 243.4 1342.5 245.7 C1344.4 249.7 1344.7 249.9 1349.5 250.2 C1354.1 250.5 1408.3 250.4 1436.3 250.1 Z
+M1349.1 332.4 C1345.4 325.5 1345.3 324.6 1348.3 325.4 C1349.5 325.7 1361.5 326.3 1375 326.6 L1399.5 327.3 1405 320.9 C1408 317.4 1411.7 313.2 1413.3 311.7 L1416.1 308.9 1421.8 313.9 C1424.9 316.6 1430.6 321.8 1434.4 325.4 C1441 331.8 1441.2 332.1 1439.6 333.9 C1437.9 335.7 1435.6 335.9 1399.7 336.4 C1378.7 336.7 1359.4 337.2 1356.9 337.5 L1352.2 338.2 1349.1 332.4 Z
+M1510.6 332.5 C1509.2 329.3 1508.2 326.5 1508.4 326.1 C1508.7 325.7 1511.9 325.7 1515.7 326.1 C1519.4 326.6 1530.4 326.9 1540.1 326.9 L1557.6 327 1564.9 318.6 C1568.8 314 1572.7 309.7 1573.4 309.1 C1574.4 308.3 1577.2 310.3 1585.3 317.8 C1591.2 323.1 1596.7 328.5 1597.6 329.8 C1599.1 331.9 1599.1 332.3 1597.5 334 C1596 335.6 1593 335.8 1556.7 336.3 C1535.1 336.5 1516.5 337.1 1515.4 337.5 C1513.5 338.1 1512.9 337.4 1510.6 332.5 Z
+M1357.5 299.3 C1356.9 298.8 1355.9 296.7 1355.1 294.5 C1354.3 292.3 1353.5 290 1353.3 289.4 C1353 288.6 1359.3 288.4 1376.2 288.8 L1399.5 289.3 1405 282.9 C1413.7 272.7 1414.7 271.7 1415.8 272.1 C1418.1 273 1440 293.2 1440 294.5 C1440 295.3 1439.2 296.3 1438.3 296.9 C1437.3 297.4 1420.1 298 1400 298.3 C1379.9 298.6 1362.4 299.1 1361 299.4 C1359.6 299.8 1358 299.7 1357.5 299.3 Z
+M1511.2 294.1 L1508.2 288.2 1531.3 288.7 L1554.4 289.3 1563 280.1 L1571.5 271 1583.8 282.1 C1590.5 288.1 1596 293.8 1596 294.5 C1596 295.3 1595.2 296.3 1594.3 296.9 C1593.3 297.4 1575.6 298 1555 298.2 C1534.4 298.5 1516.8 299 1515.9 299.4 C1514.6 300 1513.6 298.8 1511.2 294.1 Z"/></svg></div>
+    <div class="hk-load">
+    <output id="bootPct">8%</output>
+    <div class="hk-bar" id="bootRing" role="progressbar" aria-label="載入進度"><i id="bootFill"></i></div>
+    <div class="boot-sub" id="bootSub">正在啟動遊戲引擎</div><div style="font-size:12px;opacity:.84;text-align:center;margin:6px auto">P2　中環、灣仔、尖沙咀海濱　／　模型來源　香港特別行政區政府地政總署 Open3Dhk<br>香港特別行政區政府及有關機構擁有資料知識產權</div>
+    </div>
+  </div>
+
+  <div id="viewport"></div>
+  <div id="npcBubbleLayer"></div>
+  <div class="canton-sub" id="cantonSub" role="status" aria-live="polite"></div>
+  <div class="camera-flash" id="cameraFlash"></div>
+  <div class="mission-banner" id="taxiMissionBanner">🚕 的士載客任務</div>
+  <div class="aaa-compass-wrap" id="aaaCompassWrap">
+    <div class="aaa-compass-Viewport">
+      <div class="aaa-compass-strip" id="aaaCompassStrip"></div>
+    </div>
+    <div class="aaa-compass-center-caret"></div>
+  </div>
+  <div class="gta-status-hud" style="right:136px;">
+    <div style="display:flex;gap:6px;align-items:center;">
+<button type="button" id="escOpenBtn" aria-haspopup="dialog" aria-controls="escMenuModal" aria-expanded="false" class="entry32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h12"/></svg>選單</button>
+      <div class="gta-top-pill"><span id="gtaClock">10:00</span> · <span id="gtaWeatherLabel">27°C · 晴朗</span></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button type="button" class="gta-weapon-pill" id="gtaWeaponPill" title="點擊或按 [Tab] 切換武器模式（右鍵越肩精準瞄準 + 左鍵射擊）">脈衝手槍</button>
+      <div class="gta-hkd" id="gtaCash" style="font-size:19px;">HK$ 680</div>
+    </div>
+    <div class="gear-badges" id="gearBadges"></div>
+    <div id="hkStatus71" hidden style="font:700 11px/1.55 system-ui;color:#cefcf2;letter-spacing:.12px;pointer-events:none;background:#071a2bbf;border-radius:6px;padding:0 5px;white-space:nowrap"></div>
+
+  </div>
+  <div class="car-hud-wrap" id="carHudWrap">
+    <div class="car-model-tag" id="carModelTag">McLaren 720S · 4.0L V8 TWIN-TURBO</div>
+    <div id="maybachVipHudBar" style="display:none;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:430px;background:rgba(8,12,22,0.92);border:1px solid rgba(245,203,92,0.58);padding:6px 9px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.78);">
+      <button type="button" class="esc-open-btn" data-mb-act="cam_driver" style="padding:2px 7px;font-size:10.5px;border-color:#38bdf8;color:#e0f2fe;">🚗左駕司機位</button>
+      <button type="button" class="esc-open-btn" data-mb-act="cam_boss" style="padding:2px 7px;font-size:10.5px;border-color:#f5cb5c;color:#fef08a;">👑右後老闆位</button>
+      <button type="button" class="esc-open-btn" data-mb-act="cam_vip_l" style="padding:2px 7px;font-size:10.5px;border-color:#fcd34d;color:#fef9c3;">🥂左後貴賓位</button>
+      <button type="button" class="esc-open-btn" data-mb-act="seat_cam" style="padding:2px 6px;font-size:10px;">🔄循環[C]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="all_doors" style="padding:2px 7px;font-size:10.5px;">🚪四門[O]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="door_1" style="padding:2px 6px;font-size:10px;">司機門[1]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="door_2" style="padding:2px 6px;font-size:10px;">副駕門[2]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="door_3" style="padding:2px 6px;font-size:10px;">左後門[3]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="door_4" style="padding:2px 6px;font-size:10px;border-color:#fcd34d;">老闆門[4]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="windows" style="padding:2px 7px;font-size:10.5px;">🪟窗&簾[J]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="sunroof" style="padding:2px 7px;font-size:10.5px;border-color:#7dd3fc;color:#e0f2fe;">🌤️開天窗[7]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="hood" style="padding:2px 7px;font-size:10.5px;">⚙️引擎蓋[5]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="trunk" style="padding:2px 7px;font-size:10.5px;">🧳尾廂[6]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="recline" style="padding:2px 7px;font-size:10.5px;border-color:#c084fc;color:#f3e8ff;">🛋️躺椅[N]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="screens" style="padding:2px 7px;font-size:10.5px;">📺影音[I]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="ambient" style="padding:2px 7px;font-size:10.5px;border-color:#f472b6;color:#fce7f3;">✨氛圍燈[K]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="livery" style="padding:2px 7px;font-size:10.5px;border-color:#e2e8f0;color:#f8fafc;">🎨雙色漆[9]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="mirrors" style="padding:2px 7px;font-size:10.5px;">🪞收鏡[8]</button>
+      <button type="button" class="esc-open-btn" data-mb-act="horn" style="padding:2px 7px;font-size:10.5px;">📯喇叭[H]</button>
+    </div>
+    <div style="display:flex;gap:5px;background:rgba(6,14,28,0.88);border:1px solid rgba(148,163,184,0.32);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;color:#cbd5e1;" id="carSignalHud">
+      <span id="hudTurnL" style="color:#334155;">◄[, ]</span>
+      <span id="hudHeadlight" style="color:#38bdf8;">💡頭燈[L]</span>
+      <span id="hudHazard" style="color:#64748b;">⚠雙閃[/]</span>
+      <span id="hudDoors" style="color:#94a3b8;">🦋車門[O]</span>
+      <span id="hudAeroWing" style="color:#f59e0b;">🪽尾翼</span>
+      <span id="hudTurnR" style="color:#334155;">[.]►</span>
+    </div>
+    <div class="car-speedo">
+      <div class="spd-gear" id="spdGear">D</div>
+      <div class="spd-num" id="spdNum">0</div>
+      <div class="spd-unit">KM/H</div>
+    </div>
+  </div>
+<div class="esc-menu-modal" id="escMenuModal" aria-hidden="true" aria-label="遊戲選單">
+ <div class="aside32">
+  <div class="brand32"><svg xmlns="http://www.w3.org/2000/svg" viewBox="110 187 1582 485" role="img" aria-label="維港風雲 · VICTORIA HARBOUR"><path fill-rule="evenodd" d="M334.8 667.3 C333.9 667 332.8 665.9 332.4 664.7 C332 663.5 330.7 660.3 329.5 657.5 C327 652 324 645.2 320.6 637.5 C319.3 634.8 317.7 630.9 317 629 C314.9 623.6 312.1 620.1 309.4 619.4 C308.1 619.1 307 618.1 307 617.4 C307 616.2 309.1 616 318.7 616.2 C326.7 616.4 330.5 616.9 330.7 617.7 C331 618.4 330 619.2 328.6 619.6 C325.3 620.4 325.3 622.7 328.4 629.4 C329.7 632.2 332.2 637.9 333.9 642.1 C337.1 649.8 339.9 654.5 340 652.3 C340 651.6 341.4 648.1 343 644.5 C344.7 640.9 346 637.5 346 636.9 C346 636.4 346.9 634.2 347.9 632.2 C349 630.1 350.1 626.7 350.5 624.7 C351.2 621.1 351.1 620.8 348.1 619.7 C346.4 619.1 345 618 345 617.3 C345 616.3 347.4 616 354.5 616 C361.6 616 364 616.3 364 617.3 C364 618 362.5 619.1 360.7 619.8 C357.4 621 356.8 621.8 352.4 632.5 C351.5 634.7 349.9 638.5 348.8 641 C347.7 643.5 346.2 646.9 345.5 648.5 C344.8 650.2 342.7 655 340.9 659.3 C337.3 667.8 337.3 667.8 334.8 667.3 Z
+M458.8 665.7 C451.4 662.8 447.4 659.1 444.4 652.4 C438.5 639.1 444.1 624.7 457.7 617.6 C461.4 615.7 477.1 615.3 481.6 617 C483.5 617.8 484.6 617.7 485.7 616.9 C488 615 489.2 617.2 489.7 624.3 C490.2 629.5 490 630.8 488.7 631.3 C487.6 631.7 486.5 630.6 484.8 627.2 C481.6 620.8 477.6 618.7 469.2 619.3 C463.5 619.7 462.5 620.1 459.6 623.3 C455.6 627.7 454 632.8 454 641.3 C454 654.9 461.1 664 471.8 664 C478 664 480.6 662.5 484.6 657 C486.6 654.3 488.6 652 489.1 652 C490.3 652 490.2 655.5 488.9 660 C487.8 663.5 487.2 664 481.4 665.9 C473.3 668.6 466 668.5 458.8 665.7 Z
+M608.7 666.1 C602 663.4 597.5 659.7 594.3 654.2 C591.8 650.1 591.5 648.5 591.6 641.5 C591.7 633 592.7 629.8 597.6 624.1 C606.8 613.1 628.5 612.7 638.8 623.3 C647.5 632.3 648.1 648.4 640 658.1 C633.3 666.4 618.6 670.1 608.7 666.1 Z
+M628 660.2 C636.2 651.5 635.7 629.4 627.1 621.6 C624.2 618.9 616.2 618.3 611.8 620.4 C605.2 623.6 601.1 635.4 603 645.9 C605.3 658.3 610.4 664 619.4 664 C623.8 664 624.7 663.6 628 660.2 Z
+M1266.2 666.2 C1244.3 658.3 1243.4 626.8 1264.9 617.3 C1270.5 614.8 1283.4 615.1 1289.1 617.9 C1301.4 623.8 1307.1 638.6 1301.9 651.1 C1299 658 1295.9 661.4 1289.3 664.6 C1282.2 668.1 1273.3 668.7 1266.2 666.2 Z
+M1283.3 662.9 C1285.8 661.8 1288.6 657.7 1290.7 652.5 C1293.3 645.7 1291.6 630.6 1287.4 624.2 C1284.3 619.4 1274.8 617.5 1269 620.5 C1265.5 622.3 1262.4 627.9 1260.9 635.1 C1258.9 644.2 1262.6 656.6 1268.8 661.7 C1271.8 664.2 1279.1 664.8 1283.3 662.9 Z
+M1351.5 666.6 C1345.2 664.6 1343.2 663.2 1340.5 659 C1338.2 655.3 1338 654.2 1337.8 638.3 L1337.5 621.5 1334.3 620 C1332.5 619.2 1331 617.9 1331 617.3 C1331 615.8 1353.5 615.4 1354.4 616.9 C1354.7 617.4 1353.4 618.7 1351.5 619.9 L1348 621.9 1348 636.7 C1348 649.4 1348.3 651.9 1350 655.6 C1355.2 666.2 1370.9 665.4 1375.6 654.3 C1377.3 650.5 1377.6 624.9 1376 622 C1375.5 621 1373.7 619.7 1372 619.2 C1366.3 617.2 1368.7 616 1378.5 616 C1386.3 616 1388 616.3 1388 617.5 C1388 618.3 1387.3 619 1386.5 619 C1385.7 619 1384.1 619.9 1383 621 C1381.2 622.8 1381 624.3 1381 637.3 C1381 654.5 1380.2 657.8 1375 662.3 C1368.5 667.8 1360.2 669.3 1351.5 666.6 Z
+M389.5 666.1 C388.9 665 389.6 664.5 393.1 663.6 C394.7 663.3 396 662.1 396.4 660.8 C396.7 659.5 397 650.3 397 640.3 C397 621 396.5 619 391.9 619 C390.9 619 390 618.3 390 617.5 C390 616.3 392 616 401.9 616 C408.6 616 414.1 616.4 414.5 617 C414.8 617.5 413.6 618.6 411.7 619.4 C409.2 620.4 408.1 621.6 407.7 623.8 C406.8 628.5 408 661.3 409.2 662.7 C409.8 663.4 411.1 664 412.1 664 C414.5 664 415.4 665.6 413.4 666.4 C410.9 667.4 390.2 667.1 389.5 666.1 Z
+M528.7 666.4 C527.4 665.1 528 664 530.1 664 C531.2 664 533 663.5 534.1 663 C535.9 662 536 660.7 536 641 L536 620 531 620 C525.6 620 522.8 621.9 521 626.5 C520.5 627.9 519.3 629 518.4 629 C517 629 516.9 628.3 517.4 625.3 C517.7 623.2 518 620.2 518 618.5 L518 615.5 541.2 615.7 L564.5 615.9 565.1 621.7 C565.4 624.9 565.5 627.8 565.3 628.3 C564.5 629.8 562.9 628.9 562 626.5 C560.2 621.9 557.4 620 552 620 L547 620 547 640.1 C547 652 547.4 660.9 548 662.1 C548.6 663.2 550.1 664 551.6 664 C553.2 664 554 664.5 553.8 665.3 C553.3 666.6 530 667.7 528.7 666.4 Z
+M673.9 665.9 C672.9 665.3 673 665 674.5 664.5 C679.6 662.9 679.5 663.6 679.8 641.6 L680 620.9 676.5 619.4 C674.5 618.6 673.2 617.5 673.5 617 C674.4 615.6 703.9 615.7 708.1 617.1 C715.7 619.7 719.4 626.6 716.6 633.2 C715 636.9 710.7 641 708.4 641 C706 641 706.8 642.7 713.5 652.4 C717.7 658.5 721.1 662.3 723 663.2 C724.7 663.9 725.9 664.9 725.7 665.5 C725.2 666.9 714.5 667.3 712 666 C710.1 665 702.5 654.2 698.9 647.5 C697.7 645.3 696.4 644.4 694.1 644.2 L691 643.9 691 652 C691 661.4 692 664 695.6 664 C697.2 664 698 664.5 697.7 665.3 C697.3 666.7 676.1 667.3 673.9 665.9 Z
+M701 638.5 C704.8 636.5 706 634.2 706 628.6 C706 622.7 702.9 620 695.9 620 L691 620 691 630 L691 640 694.5 640 C696.5 640 699.4 639.3 701 638.5 Z
+M752.7 666.3 C751.3 665 752 664 754.3 664 C758.7 664 759 662.7 759 642.1 C759 631.3 758.6 622 758.2 621.5 C757.8 620.9 756.3 619.9 754.8 619.3 C749.3 616.9 751.8 616 763.9 616 C770.6 616 776.1 616.4 776.5 617 C776.8 617.5 775.5 618.6 773.5 619.4 L770 620.9 770 640.9 C770 662.2 770.4 664 775.1 664 C777.4 664 777.6 665.5 775.4 666.4 C773.3 667.2 753.5 667.2 752.7 666.3 Z
+M800.7 666.4 C799.4 665.1 799.9 664 801.8 664 C805.9 664 808 660 821.2 627.5 C823.4 622 825.8 616.8 826.6 616 C828.8 613.8 831.1 616.9 835.5 628 C837.6 633.2 840.3 639.9 841.6 642.8 C842.9 645.7 844 648.3 844 648.5 C844 649.7 849.4 660.7 850.8 662.3 C851.6 663.2 853.2 664 854.2 664 C855.3 664 856 664.5 855.8 665.3 C855.2 666.9 832.8 667 832.3 665.4 C832.1 664.8 833.3 664 835.1 663.6 C838 663.1 838.2 662.7 837.7 660.1 C837.3 658.4 836.3 655.4 835.3 653.3 L833.4 649.5 825 649.8 C815.8 650.2 815.6 650.3 813.9 656.5 C812.6 661 813.6 663.3 816.9 663.8 C818 664 819 664.7 819 665.4 C819 666.8 802 667.7 800.7 666.4 Z
+M830.4 645.4 C831.7 644.9 831.7 644.3 830 640.7 C829 638.4 827.6 635 827 633.3 C826.3 631.5 825.4 630 825 630 C823.8 630 818.8 643.1 819.4 644.6 C820 646 827.4 646.6 830.4 645.4 Z
+M926 665.5 C926 664.7 926.8 664 927.9 664 C931.8 664 932.3 661.7 932.5 642.2 C932.6 631.9 932.5 622.9 932.3 622.2 C932 621.5 930.2 620.3 928.3 619.5 C922.5 617.1 925.4 616 937.5 616 C949.2 616 952.3 617 947.3 619.2 C943.3 621 943 621.6 943 630.3 L943 638 955.4 638 L967.8 638 968.2 631.8 C968.7 622.8 968.2 620.9 964.9 619.6 C963.3 619 962 618 962 617.3 C962 616.3 964.9 616 974 616 C986.3 616 989.1 617 983.1 619.3 C981.5 619.9 979.9 621.3 979.6 622.4 C978.8 625.3 978.9 657.9 979.6 660.8 C980 662.3 981.3 663.3 983.1 663.7 C984.7 664 986 664.6 986 665 C986 666.5 982.7 667 972.4 667 C963.8 667 962 666.7 962 665.5 C962 664.7 962.8 664 963.8 664 C967.3 664 968 661.9 968 651.6 L968 641.7 956.3 642.3 C948.5 642.7 944.4 643.4 943.8 644.2 C942.9 645.7 942.8 657.5 943.6 660.8 C944 662.3 945.3 663.3 947.2 663.7 C948.8 664 949.9 664.8 949.7 665.4 C949.5 666.1 945.1 666.6 937.7 666.8 C927.7 667 926 666.8 926 665.5 Z
+M1012.7 666.4 C1011.4 665.1 1012 664.1 1014.3 663.8 C1016.9 663.4 1020.1 657.5 1027.6 639.5 C1028.5 637.3 1030.3 633.1 1031.6 630.2 C1032.9 627.3 1034 624.7 1034 624.3 C1034 622.4 1037.6 616 1038.9 615.5 C1040.9 614.7 1042.3 616.6 1046.1 625.9 C1047.8 630.1 1050 635.3 1051 637.5 C1052 639.7 1054.2 645 1056 649.4 C1060.6 661 1061.6 662.7 1065 663.9 C1070.7 665.9 1067.2 667 1055.4 667 C1045.9 667 1044 666.7 1044 665.5 C1044 664.7 1044.9 664 1046 664 C1047.1 664 1048.4 663.2 1048.7 662.3 C1049.4 660.4 1046.3 650.9 1044.6 649.8 C1044 649.4 1040.5 649 1036.8 649 C1028.9 649 1027.3 650.1 1025.1 656.8 C1023.8 660.7 1023.8 661.1 1025.6 662.5 C1026.6 663.3 1028.3 664 1029.3 664 C1030.3 664 1031 664.6 1030.8 665.3 C1030.3 666.6 1014 667.6 1012.7 666.4 Z
+M1042.6 643.7 C1042.3 642.4 1040.9 638.8 1039.4 635.6 C1037.1 630.5 1036.7 630.1 1035.6 631.7 C1034.2 633.8 1030 643.9 1030 645.1 C1030 645.6 1033 646 1036.6 646 C1043 646 1043.2 645.9 1042.6 643.7 Z
+M1094.7 666.4 C1093.4 665.1 1093.9 664 1095.8 664 C1099.7 664 1100 662.3 1100 641.2 L1100 620.8 1097 619.7 C1095.4 619.1 1094 618 1094 617.2 C1094 615.2 1126.3 615.9 1130.5 618 C1134.2 619.9 1138 625.5 1138 629 C1138 632.5 1134.2 638.1 1130.5 640 C1128.8 640.8 1127.3 641.6 1127.1 641.7 C1126.4 642.1 1136.9 657.5 1140.1 660.8 C1141.8 662.6 1143.9 664 1144.6 664 C1146.5 664 1146.4 665.6 1144.4 666.4 C1143.5 666.7 1140.5 667 1137.6 667 C1131.3 667 1130.6 666.4 1122.5 653.3 C1117.4 645 1116.5 644 1113.9 644 L1111 644 1111 652.8 C1111 662.2 1111.8 664 1115.7 664 C1119.2 664 1118.5 665.7 1114.8 666.3 C1109.4 667.1 1095.5 667.2 1094.7 666.4 Z
+M1121.4 638.9 C1124.5 637.4 1127.2 631.1 1126.3 627 C1125.5 622.5 1121.7 620 1115.9 620 L1111 620 1111 630 L1111 640 1115 640 C1117.1 640 1120 639.5 1121.4 638.9 Z
+M1174 666.1 C1172.8 665.3 1172.9 665 1174.5 664.5 C1179.6 662.9 1179.5 663.6 1179.8 641.6 L1180 620.9 1176.5 619.4 C1174.5 618.6 1173.2 617.5 1173.5 617 C1173.9 616.4 1180.9 616 1190.2 616 C1204.6 616 1206.8 616.2 1210.7 618.1 C1215 620.2 1218 624.1 1218 627.8 C1218 631.2 1215 635.8 1212 637.2 C1208.2 638.8 1208.2 639.3 1212.3 640.8 C1217.3 642.6 1220.2 646.2 1220.7 651.2 C1221.2 656.8 1218.6 661.1 1212.8 664.2 C1208.9 666.2 1206.8 666.4 1192 666.7 C1182.7 666.9 1174.9 666.6 1174 666.1 Z
+M1203.6 662.5 C1205.9 661.5 1207.5 659.9 1208.5 657.6 C1212.4 648.2 1207.4 642 1196.1 642 L1190.9 642 1191.2 651.7 C1191.5 661 1191.6 661.5 1194 662.7 C1197.3 664.4 1199.3 664.3 1203.6 662.5 Z
+M1204.1 635.1 C1207.9 631.3 1208.1 626 1204.5 622.5 C1202.5 620.4 1201.1 620 1196.5 620 L1191 620 1191 629 L1191 638 1196.1 638 C1200.4 638 1201.6 637.5 1204.1 635.1 Z
+M1416 666 C1414.8 665.3 1414.9 665 1416.5 664.5 C1421.6 662.9 1421.5 663.5 1421.8 642.5 C1422.1 621.5 1421.9 620.7 1417.2 618.9 C1412 616.9 1416.6 616 1431.8 616 C1445 616 1448.2 616.3 1451.7 617.9 C1461.9 622.6 1462.4 634.3 1452.5 640.1 C1450.6 641.3 1449 642.4 1449 642.6 C1449 642.8 1450.7 645.4 1452.7 648.3 C1454.7 651.1 1457.7 655.5 1459.4 657.9 C1461 660.3 1463.6 662.8 1465.2 663.4 C1469.6 665 1467.9 666.5 1461.1 666.8 C1455.2 667.1 1454.8 666.9 1451.7 663.7 C1449.9 661.9 1446.3 656.7 1443.5 652.2 C1439.2 645.3 1438.1 644.1 1435.8 644.1 L1433 644 1433 652.8 C1433 661.9 1433.8 664 1437.2 664 C1440.2 664 1439.2 665.7 1435.9 666.4 C1431.1 667.3 1417.7 667.1 1416 666 Z
+M1443.3 638.9 C1446.5 637.5 1448 634 1448 628.5 C1448 622.7 1444.8 620 1437.9 620 L1433 620 1433 630 L1433 640 1437 640 C1439.1 640 1442 639.5 1443.3 638.9 Z
+M894 570.4 C894 570.1 895.3 567.9 897 565.6 C902.6 557.3 911.7 538.2 915.7 525.9 C920.9 510 923.6 500.5 924.5 495.5 C924.9 493.3 925.5 489.7 925.9 487.5 C932.9 451.2 934.5 417.7 933.7 318.3 C933.4 275.2 932.7 240.5 932 234.8 C930.5 221.3 927.1 211.1 921.7 203.8 C919.1 200.3 920 199.4 924.7 200.8 C934.6 203.8 961.7 211.5 971.5 214.1 C977.6 215.6 984.1 217.4 986 218 C988.3 218.6 1022.3 219 1086.5 219 L1183.5 218.9 1190 210.9 C1193.6 206.5 1198.1 201.1 1200 198.9 C1203.4 195.1 1203.6 195.1 1206.5 196.4 C1221.9 203.7 1243.7 213.3 1258.2 219.3 C1262.5 221.1 1266 222.8 1266 223.2 C1266 223.6 1264.3 225.2 1262.3 226.7 C1254.8 232.5 1248.8 238.5 1247.3 242 C1245 247.3 1243.4 343.1 1244.9 382 C1246.3 418.1 1247.9 431.5 1253.1 453.8 C1258 474.4 1268.5 494.8 1281.4 508.7 C1291.6 519.7 1312.2 531.7 1328.5 536.1 C1347.4 541.1 1357.6 543.1 1376 545 C1381.8 545.6 1390.4 546.5 1395.1 547 C1406.2 548.3 1462.3 548.3 1478.7 547 C1522.2 543.7 1569.6 537.8 1598 532.1 C1600.5 531.6 1605 530.7 1608 530.1 C1611 529.5 1617.6 528.2 1622.5 527.1 C1627.5 526 1635.8 524.1 1641 523 C1646.2 521.9 1653.3 520.3 1656.7 519.4 C1666.6 516.9 1666.4 518.4 1656.5 521.4 C1651.5 522.9 1645.3 524.8 1642.5 525.6 C1637 527.3 1630.5 529.1 1609.5 534.3 C1587.2 539.9 1570.8 543.6 1553 547.1 C1550 547.7 1545.5 548.6 1543 549.1 C1540.5 549.6 1534 550.7 1528.5 551.6 C1523 552.4 1515.8 553.6 1512.5 554.1 C1509.2 554.7 1503.1 555.5 1499 556 C1494.9 556.5 1488.6 557.4 1485 558 C1481.4 558.6 1474.5 559.5 1469.5 560 C1464.6 560.5 1456.7 561.4 1452 562 C1427.3 565.2 1381.5 567.3 1353 566.6 C1297.1 565.3 1264.2 557.1 1241.2 538.7 C1227.2 527.5 1218.1 515.2 1208.4 494.5 C1203.2 483.4 1195.7 457.9 1193.1 442.5 C1186.9 405.7 1186 387.7 1186 300.7 L1186 229 1089.3 229.2 L992.5 229.5 992.2 257.8 C992.1 275.2 992.3 286 992.9 286 C993.4 286 996.9 285.3 1000.7 284.4 C1004.4 283.5 1009.5 282.5 1012 282 C1030.9 278.6 1077.3 263.8 1099.7 253.9 C1107.2 250.7 1118.4 245.1 1124.6 241.5 C1130.8 237.9 1136.3 235 1136.8 235 C1137.3 235 1143.3 241.2 1150.3 248.7 C1157.2 256.3 1166.7 266.3 1171.4 271 C1176.1 275.6 1180 280 1180 280.6 C1180 281.5 1175.5 282 1164.8 282.3 C1156.4 282.6 1146.8 283.3 1143.5 283.8 C1140.2 284.4 1134.4 285.4 1130.5 286 C1126.7 286.6 1120.9 287.4 1117.7 287.7 C1112.6 288.2 1111.7 288.6 1110.8 290.9 C1110.2 292.3 1109.7 301.2 1109.6 310.5 L1109.5 327.5 1115.1 327.8 L1120.7 328.1 1126.6 321.3 C1129.8 317.6 1133.8 313.1 1135.3 311.3 L1138.1 308.2 1144.1 311.6 C1147.3 313.5 1152.6 316.5 1155.8 318.3 C1158.9 320.2 1164 323.1 1167 324.9 C1170 326.6 1173.2 328.5 1174 329 C1174.8 329.6 1176.5 330.5 1177.8 331.2 C1179 331.8 1180 332.8 1180 333.4 C1180 334 1177.6 336.8 1174.8 339.8 L1169.5 345.1 1169 381.7 L1168.5 418.2 1165.1 420.9 C1159.3 425.3 1151.8 427.2 1137.8 427.7 L1125 428.2 1125 424.9 C1125 417.7 1124.5 417.2 1117 416.8 C1110.2 416.5 1110.1 416.5 1109.6 419.4 C1109.3 421 1109 434.3 1109 449.1 L1109 476 1114.3 476 C1117.1 476 1123.6 475.3 1128.5 474.5 C1143.1 472 1142.3 472.4 1141.6 468.8 C1140.5 463.3 1131.7 447 1126.2 440.4 C1121.2 434.3 1121.1 434 1123.4 434 C1132.3 434 1159.6 444.8 1172 453.3 C1178.6 457.8 1189.6 468.7 1193.5 474.6 C1210.4 499.7 1206.2 528.9 1184.3 539.7 C1179.4 542.1 1177.3 542.5 1170.5 542.5 C1163.6 542.5 1162 542.1 1158.8 540 C1152.8 535.9 1151.8 533.3 1150.8 518.1 C1149.8 501.6 1146.8 483 1145.2 483 C1144.9 483 1142.4 484.1 1139.6 485.4 C1126.6 491.6 1112.7 498 1112.4 498 C1112.1 498 1108.1 499.8 1103.4 502 C1098.7 504.2 1094.6 506 1094.4 506 C1094.2 506 1090.5 507.6 1086.3 509.6 C1078.6 513.1 1075.1 514.7 1068.8 517.4 C1065.6 518.7 1061.5 520.5 1051.3 525.1 C1041.3 529.5 1036.2 531.8 1028.6 535.1 C1021.7 538 1019.9 539.4 1015.3 545 C1012.3 548.6 1009.4 551.5 1008.7 551.5 C1008 551.5 1007 549.5 1006.3 547 C1001.9 529.8 992.1 503.2 985 489.1 L979.9 478.9 985.2 479.6 C988.1 479.9 992.1 480.6 994 481.1 C1002.6 483.4 1060.3 483.1 1062.6 480.7 C1063 480.3 1063.3 466 1063.2 448.8 L1063.2 417.5 1056.6 417.2 L1050 416.9 1050 425.1 C1050 433.1 1049.9 433.3 1046.7 436.4 C1044.8 438.2 1040.8 440.3 1037.4 441.3 C1031.4 443.2 1009.7 445.5 1007.3 444.6 C1006.2 444.2 1006 433.5 1006 388.6 L1006 333.2 1003.5 323.6 C1002.1 318.3 1001 313.8 1001 313.6 C1001 313.1 1009.5 315.6 1024 320.3 C1045 327.2 1048.4 328 1055.8 328 L1063 328 1063 309.8 L1063 291.7 1050.8 292.3 C1044.2 292.7 1028.2 293 1015.3 293 L992 293 992 323.4 C992 375.3 989.6 410.4 984.3 436 C983.5 440.1 982.5 444.6 982.3 446 C980.8 453.8 975.1 471.5 970 484.5 C957.7 515.6 933.7 545.6 906.3 564 C896.5 570.5 894 571.8 894 570.4 Z
+M1062.6 406.3 C1062.9 405.3 1063.2 389.5 1063.3 371.2 L1063.5 338 1056.8 338 L1050 338 1050 372.3 C1050 391.2 1050.3 407 1050.7 407.3 C1051 407.7 1053.8 408 1056.8 408 C1061.1 408 1062.3 407.6 1062.6 406.3 Z
+M1124.2 403.3 C1124.6 399.5 1124.5 351.3 1124.1 340.2 C1124 338 1123.7 337.9 1116.8 338.2 L1109.5 338.5 1109.2 370 C1109.1 387.3 1109.2 403 1109.5 404.8 L1110.1 408 1116.9 408 L1123.7 408 1124.2 403.3 Z
+M563.5 558.1 C552.5 555.2 544.5 547.9 541.6 538.3 C540.3 534.1 539.9 530.9 540.4 528.3 C546.8 493.5 544.7 475 532.5 458.2 C529 453.4 528.2 452.5 521.7 447.7 C519.7 446.2 518 444.5 518 444 C518 443.5 521.9 443.1 526.8 443.1 C548.2 443 554.8 436.7 575 396.5 C592.2 362.4 601.7 337.5 622.1 274 L624.2 267.4 622 262.7 C620.8 260.1 619.5 258 619.1 258 C618.8 258 617.6 260.3 616.6 263.2 C614.3 269.6 606.4 278.3 599.5 281.8 C592.4 285.4 582 286 575.7 283.2 C569.4 280.4 566.5 275.6 565 265.5 C564.4 261.1 562.5 252.6 560.8 246.6 C555.9 228.5 550.3 218 540 207.3 C536.7 203.9 534 200.9 534 200.6 C534 198.7 561.1 201 572.5 203.9 C599.6 210.8 617.5 228 618.8 248.5 L619.2 255.7 625.9 256.6 C629.5 257 641.7 257.4 653 257.5 L673.5 257.5 673.3 232.5 C673.1 211.3 672.8 206.4 671.2 200.3 C669.7 194.9 669.5 193 670.5 193 C671.1 193 675.9 193.9 681.1 195 C686.3 196.1 694.3 197.7 699 198.5 C703.7 199.3 710 200.4 713 201 C716 201.5 723 202.5 728.5 203.1 C734 203.7 739.6 204.6 740.8 205.1 C743.1 206 743 206.2 736.6 213 C733 216.9 729.8 221 729.5 222.2 C729.3 223.5 728.9 232 728.8 241.3 L728.5 258 747.8 258 L767.1 258 766.8 231.3 C766.3 203 766.6 205.1 761.5 192.6 C760.8 190.9 761.1 190.8 765.1 191.4 C770.8 192.3 779.4 193.9 784.5 195.1 C786.7 195.5 792.1 196.4 796.5 197 C800.9 197.6 807.4 198.5 811 199 C814.6 199.5 822.1 200.5 827.8 201.1 C833.5 201.8 838.3 202.6 838.5 203 C838.7 203.4 835.6 206.6 831.6 210.1 C820.7 219.6 821 218.8 821 239.9 L821 258 823.4 258 C825.1 258 827 256.2 830.9 251 C833.8 247.2 838.9 240.4 842.4 236 L848.7 228 852.1 230.8 C854 232.3 861.9 238.9 869.6 245.5 C877.3 252.1 885.4 259 887.6 260.7 L891.5 263.9 889.1 266 C886.9 267.9 885.5 268 853.9 268 L821 268 821.2 299.8 L821.5 331.5 826.8 331.8 C832.1 332.1 832.3 332 836.8 327.3 C839.4 324.6 845.5 317.5 850.4 311.5 C855.3 305.4 859.7 300.5 860.3 300.5 C861.8 300.5 902.9 336.3 902.9 337.7 C903 338.4 902.2 339.4 901.2 339.9 C900.1 340.5 878.2 340.9 847.2 341.1 C818.5 341.2 795 341.6 795 342 C795 343.2 805.7 352.5 814 358.3 C824.8 366 838.1 373.2 852.5 379.1 C864.1 383.8 886.4 388.9 903.3 390.5 C907 390.9 910 391.5 910 392 C910 392.5 907.3 395 904 397.6 C892.6 406.6 883.5 421.7 877.9 441.3 C876.3 446.8 875 451.8 875 452.4 C875 453 874.6 454.1 874.1 454.8 C873.3 456.2 866 452.4 855.5 445.2 C845.5 438.2 842.3 435.5 832.8 425.9 C827.5 420.4 822.9 416 822.6 416 C822.3 416 822 427.2 822 440.9 C822 464.9 821.9 465.8 819.8 468.5 C815 474.7 795.7 479.7 780.3 478.7 C775.9 478.5 771.7 477.9 771.1 477.6 C770.4 477.2 770 473.5 770 468.4 L770 460 743.8 460.2 L717.5 460.5 717.6 479.7 C717.7 497.2 717.8 499.2 719.6 501.1 C724 506 723.9 506 773.3 506.1 C825.9 506.1 825.8 506.1 833.1 499 C837.4 494.8 838 493.5 842.9 478 C845.8 468.9 848.7 459.9 849.4 458 C850.7 454.2 853.4 453.3 853.7 456.5 C854.7 468.6 856.6 480.5 858.2 484.8 C860.8 491.8 864 495.3 871.2 499.2 C874.5 500.9 878.4 503.9 879.8 505.9 C882.2 509 882.5 510.2 882.4 516.9 C882.1 535.5 873.7 547.6 857.1 553.2 C850.5 555.5 850.1 555.5 779.5 555.8 C704.7 556.2 697.2 555.8 686 551.7 C675.2 547.7 670.4 543.4 665.8 533.5 L663.5 528.5 663.2 474.8 C663 445.2 662.7 421 662.5 421 C662 421 644.3 431.7 641 434.1 C632.6 439.9 598.7 455.1 597.3 453.6 C597 453.3 599 450.7 601.8 447.8 C604.6 444.9 608.4 440.7 610.3 438.5 C612.2 436.3 616 431.8 618.9 428.6 C621.7 425.4 625.9 420.2 628.2 417.1 C630.5 414 633.5 409.9 635 408 C640.7 400.4 648 388.9 654.8 376.7 C658.8 369.6 662 363.7 662 363.5 C662 363.4 664.2 358.6 666.9 352.9 C669.6 347.2 671.6 342.1 671.3 341.6 C670.8 340.9 643.5 341.3 620.6 342.5 L616.6 342.7 614.3 353.6 C611 368.7 605.4 393.8 602.6 406.3 C599 421.4 593.9 442.8 593 446.2 C592.4 448.3 591.7 452.9 591.3 456.5 L590.7 463 596.9 472.3 C607.7 488.8 612.4 502.3 612.3 517.6 C612.2 535.9 604.9 548.5 590.4 555.2 C584.7 557.8 582.1 558.4 575 558.6 C570.3 558.8 565.2 558.5 563.5 558.1 Z
+M770 427 L770 404 743.8 404.2 L717.5 404.5 717.2 427.3 L717 450 743.5 450 L770 450 770 427 Z
+M771.1 390.3 C773.1 388.2 775.6 385.3 776.7 383.8 C777.8 382.3 780.2 379.4 782 377.4 L785.2 373.7 791.2 376.9 C794.6 378.6 797.5 379.8 797.7 379.6 C797.9 379.4 796.9 377 795.4 374.4 C793.8 371.7 790 363.5 786.9 356.1 C783.7 348.7 780.6 342.3 779.8 341.9 C779.1 341.4 768.8 341 756.9 341 L735.3 341 732.6 345 C731.2 347.2 730 349.2 730 349.6 C730 351 715.5 371.3 708.6 379.5 C704.5 384.5 701.2 389 701.4 389.5 C701.5 390.1 704.3 391.3 707.6 392.2 C712.4 393.5 718.5 393.9 740.5 393.9 L767.6 394 771.1 390.3 Z
+M673.2 331 C673.4 330.5 673.4 316.1 673.2 299 L672.9 268 662.6 268 C653.1 268 632 269.7 631.2 270.5 C631 270.7 630.2 273.9 629.5 277.7 C622.7 311.9 620 326.1 620 327.9 C620 329.8 620.6 330 625.3 330.1 C628.1 330.1 632.8 330.5 635.5 331 C643.1 332.1 672.8 332.2 673.2 331 Z
+M766.8 299.7 L767 268 747.8 268.2 L728.5 268.5 728.2 296.5 C727.9 326.8 728.2 330.6 730.8 331.3 C731.7 331.6 740.2 331.7 749.5 331.6 L766.5 331.5 766.8 299.7 Z
+M188 505.3 C188 447.7 188.2 448.9 182.6 462 C179.6 468.9 165.1 495 161.9 499.1 C150.3 514.1 146.2 518.9 137.5 527.6 C127.7 537.5 116.7 547 115 547 C114.5 547 115.2 544.4 116.5 541.1 C119 535 123.8 521.6 127.1 511.5 C130.5 501.1 135.2 478.7 137 464.2 C138.8 450.3 138.6 440.3 136.6 434.2 C135.6 431.3 135 428.7 135.2 428.5 C135.4 428.3 146.4 430.8 159.5 434 C172.7 437.3 184.5 440 185.8 440 C188 440 188 440 188 423 C188 410 187.7 406 186.7 406 C186.1 406 182.6 407.1 179 408.4 C161.5 414.8 153.2 418.5 149.7 421.6 C147.7 423.5 145.6 425 145.1 425 C143.6 425 142.3 422.6 140.6 416 C136.6 401.3 129.7 382.1 125.9 375.2 C123.7 371.1 122 367.7 122.2 367.5 C122.4 367.4 125.2 367.7 128.5 368.2 C142.5 370.3 149.1 370.9 160 370.9 C171 370.9 171.6 370.8 173.3 368.5 C178.8 360.9 192.9 339.6 192.6 339.3 C192.5 339.1 190.1 340.2 187.4 341.7 C183.1 344.1 181.4 344.5 174.1 344.5 L165.8 344.5 162.1 340.4 C159.8 337.7 157.9 334.3 157.1 330.9 C152.1 311.3 139.8 292.1 125 280.6 L121.5 277.9 138 278.4 C147.1 278.7 156.5 279.3 159 279.6 L163.6 280.2 166 274.8 C167.3 271.9 170.3 265.5 172.6 260.5 C182 240.1 185.7 231.2 190.6 216.3 C193 209.2 194 204.2 194 200 C194 195.5 194.4 194 195.4 194 C196.2 194 200.1 195.5 204.2 197.4 C213.1 201.5 231.1 207.8 244.5 211.5 C262.8 216.5 268 218.2 268 219 C268 219.4 264.7 221.4 260.8 223.5 C255.3 226.4 250.5 230.3 241 239.5 C224.2 255.9 201.6 273.7 186.6 282.4 L181.8 285.2 186 287.6 C188.3 288.9 190.4 290 190.7 290 C191 290 193 291.4 195.3 293 C201 297.1 205.3 303.2 206.5 308.8 L207.5 313.5 212.8 303.9 C223.6 283.8 231.2 266.2 232.5 257.8 C232.8 255.7 233.6 254 234.3 254 C235.2 254 254.1 261.2 268.5 267 C271.4 268.2 280.6 271.5 287.8 274.1 C291.2 275.3 294 276.5 293.9 276.9 C293.9 277.2 291.3 279.4 288.1 281.7 C284.9 284.1 278.9 289.9 274.9 294.7 C257.7 315.3 234.2 337 208.3 356.2 C200.2 362.2 192.4 368 191 369 C188.5 370.9 188.8 370.9 214.4 370.9 L240.3 371 239.6 367.9 C239.3 366.2 236.7 360.3 234 354.9 L228.9 344.9 232.7 345.5 C239.5 346.6 247.3 349 262.8 354.7 C263.4 355 264 354.7 264 354 C264 353.3 267.6 345.4 272 336.3 C276.4 327.3 280 319.7 280 319.5 C280 319.2 281.1 316.7 282.4 313.8 C289.2 298.8 293.6 287.1 301.4 264 C312.5 230.5 318 209.5 318 200.1 C318 196.2 318.2 193 318.5 193 C318.9 193 324 194.6 333 197.5 C339.2 199.5 350.9 202.5 368 206.6 C392.1 212.4 391.1 212.1 390 213.5 C389.4 214.3 385.8 216.9 382 219.5 C375.7 223.8 374.7 224.9 370.4 233.3 C367.8 238.4 361.5 249.5 356.4 258.1 C351.3 266.6 346.8 274.4 346.4 275.3 C345.8 276.9 347.3 277 363.8 277 C377 277 382 276.7 382.8 275.8 C383.3 275.1 385.6 267.1 387.8 258 C397.1 220.4 398.7 211.4 397.3 202.8 C396.7 199.3 396.4 196.3 396.6 196.1 C396.8 195.9 399.6 196.6 402.7 197.8 C407.7 199.6 428.8 205.7 441.3 209 C443.3 209.6 446.7 210.5 448.8 211 C450.8 211.6 455.3 212.6 458.6 213.4 C469.2 215.8 469.2 216 461.2 222 C457.2 225 452.3 229.8 450.1 232.9 C448 236 445.3 239.4 444.3 240.5 C443.3 241.6 440.7 244.6 438.6 247 C432.3 254.3 420.9 265.9 415.8 270.3 C408.3 276.7 408.8 277 425.8 277 L440.6 277 443 273.8 C448.2 266.5 463.2 248 463.8 248 C464.2 248 466.6 249.9 469.2 252.3 C471.8 254.6 480.7 262.1 488.9 269 C497.1 275.9 503.9 282 503.9 282.7 C504.1 285.4 499.3 285.9 468.2 286.1 L436 286.4 436 320.7 C436 352.7 436.1 355 437.8 355 C440.3 355 440.8 354.5 449.5 343.1 C459.9 329.6 463 326 464.2 326 C465.3 326 467.5 327.8 480 339 C484.1 342.7 489.3 347.2 491.4 349.1 C493.6 351 497.1 354.2 499.3 356.3 C503.1 360 503.1 360.2 501.4 362.1 C499.8 363.9 498.1 364 467.8 364 L436 364 436 397 L436 430 438.6 430 C441.6 430 441 430.6 453.3 415.3 C458.7 408.6 463.7 402.7 464.4 402.1 C466 400.7 467.2 401.6 487.5 419.6 C493.1 424.5 499.6 430.2 502 432.2 L506.5 436 504.1 438 C501.9 439.9 500.4 440 468.9 440 L436 440 436 478 L436 516 440 516 C443.9 516 444.1 515.9 457.2 499.5 C464.4 490.4 470.6 483 471 483 C471.5 483 480.9 491.4 502.3 511.4 L513.2 521.4 511 523.2 C508.9 524.9 504.2 525 430.5 525 L352.2 525 351.8 533.8 C351.4 543.5 350.4 545.7 344.7 549.5 C337.6 554.4 319.4 558.4 307 557.8 L299.5 557.5 299 443.2 L298.5 328.9 295 332.2 C287.8 338.9 276.1 348.8 271.6 352 C269.1 353.9 267 355.6 267 356 C267 356.4 270.2 358.8 274 361.5 C277.9 364.1 281.5 367.1 282 368.1 C282.6 369 283.6 370.5 284.4 371.2 C285.1 372 286.8 374.6 288.1 377.1 C291.5 383.4 291.5 396.5 288.2 402.9 C280.3 417.7 260.4 423.9 251.5 414.2 C250.1 412.7 248.8 409.9 248.5 408 C247.3 400.1 245.8 391.3 244.9 387.8 C243.8 383.3 241.4 382.8 238.2 386.3 C236.1 388.5 236 389.5 236 407.2 L236 425.8 245.8 429 C266.9 435.9 283.4 446.9 288.9 457.9 C294.8 469.7 295.2 478.2 290.4 488.5 C285.7 498.4 276.9 504 265.9 504 C259 504 258.7 503.9 255 500.3 L251.3 496.5 250.6 483.4 C249.9 470.3 248.3 460.4 245.5 451.2 C244.7 448.6 243.5 444.9 242.9 443 C241.3 437.6 237.8 430 236.8 430 C236.4 430 236 455.8 236 487.4 C236 552.9 236.8 547.5 226.7 552.4 C218.4 556.5 210.9 558 199 558 L188 558 188 505.3 Z
+M383 478 L383 440 367.5 440 L352 440 352 478 L352 516 367.5 516 L383 516 383 478 Z
+M377.8 430.4 L383 429.7 383 396.9 L383 364 367.5 364 L352 364 352 397.5 L352 431 362.3 431 C367.9 431 374.9 430.7 377.8 430.4 Z
+M383 320.6 L383 286.3 367.8 286.4 L352.5 286.5 352.2 320.8 L352 355 367.5 355 L383 355 383 320.6 Z
+M1334.1 522.8 C1327.6 504.4 1327.1 503 1323.9 496.2 C1322.3 492.7 1321 489.5 1321 489.2 C1321 488.1 1312 470.7 1310.5 469 C1308.8 466.9 1305.8 460.9 1306.2 460.4 C1306.4 460.2 1309.3 460.5 1312.6 461 C1315.8 461.5 1321.5 462.4 1325.1 463 C1328.8 463.5 1344.1 464 1359.2 464 C1384.6 464 1386.8 463.9 1387.3 462.3 C1387.6 461.3 1390.4 453.3 1393.5 444.5 C1396.6 435.7 1399.6 427.2 1400 425.5 C1400.4 423.9 1401.3 421.2 1401.9 419.7 C1404.2 413.9 1406.3 414.2 1363.7 414.6 C1342 414.8 1319.4 415.4 1313.4 416.1 C1307.4 416.7 1301.4 417.3 1300.1 417.4 C1298.2 417.5 1296.9 416.3 1293.9 411.5 C1286.9 400.6 1287 401.6 1293.6 402.4 C1311.2 404.5 1334.1 404.9 1457.4 404.9 L1592.3 405 1594.9 402.2 C1608.7 387.4 1616 379 1616 378 C1616 377.2 1582.3 377 1478.8 377.4 C1403.3 377.6 1339.5 378.1 1337 378.4 L1332.5 379 1329.2 371.9 C1327.3 368 1326 364.7 1326.2 364.5 C1326.3 364.3 1328.5 364.6 1331 365.2 C1337.4 366.6 1432.3 367.6 1501.2 367 L1559.9 366.5 1569.2 356.1 C1574.3 350.3 1579.9 344.1 1581.5 342.2 L1584.6 338.8 1604.8 355 C1615.9 363.9 1625 371.9 1625 372.6 C1625 373.4 1623.9 374.6 1622.5 375.2 C1621.1 375.8 1620 376.6 1620 377 C1620 377.4 1623.2 380.1 1627 383.1 C1641.8 394.4 1659.5 408.2 1660.5 409.2 C1661.2 409.8 1660.7 410.8 1659.1 412.1 C1656.8 413.9 1654.2 414 1567.8 414 L1478.8 414 1471.6 420.8 C1463 429.1 1447.9 442.4 1434.1 454 C1428.6 458.7 1424 462.6 1424 462.8 C1424 463.3 1465 462 1482.5 461 C1491.3 460.5 1508.6 459.5 1521 458.9 C1533.4 458.3 1543.8 457.4 1544.2 457.1 C1546.5 455.1 1531.8 439.2 1518.6 429.4 L1512 424.5 1516.7 424.1 C1523.8 423.6 1557 427.9 1570.5 431 C1584.7 434.3 1586.8 434.9 1594.5 438 C1611.4 444.7 1622.2 453.5 1626.1 463.9 C1629.1 472.1 1628.6 484.4 1624.7 492.2 C1620.7 500.3 1612.7 508.1 1603.4 512.6 C1596.6 516 1594.9 516.5 1588.1 516.5 C1576.3 516.5 1571.2 512.5 1567.4 500.4 C1566.5 497.3 1562.9 489.1 1559.4 482 L1553.2 469.2 1546.3 471 C1542.6 472 1533.4 474.6 1525.9 476.8 C1518.5 479.1 1509 481.8 1504.9 482.9 C1500.8 484 1493.3 486.1 1488.3 487.5 C1458.9 495.5 1444.6 499.3 1410.5 508 C1364 519.9 1357.6 521.7 1354 523.5 C1352.4 524.3 1348.6 527.2 1345.4 530 C1342.3 532.7 1339.4 535 1339 535 C1338.7 535 1336.4 529.5 1334.1 522.8 Z
+M1667 517 C1667.8 516.5 1669 516 1669.5 516 C1670.1 516 1669.8 516.5 1669 517 C1668.2 517.5 1667.1 518 1666.5 518 C1666 518 1666.2 517.5 1667 517 Z
+M547.5 371.4 C540.3 367.7 537.6 362.7 536 349.8 C533.7 330.6 525 310.8 513.8 298.5 C510.6 295 508 291.9 508 291.4 C508 291 514.5 291 522.3 291.3 C559.4 292.9 583.7 307.6 588.8 331.6 C590.2 337.9 588.7 348.7 585.7 354.5 C582.6 360.7 573.3 369.2 567.5 371.3 C561.3 373.4 551.5 373.5 547.5 371.4 Z
+M1448.5 362.7 C1448.2 362 1447.9 338.8 1447.7 311 L1447.5 260.5 1398.5 260.5 L1349.6 260.5 1349.9 274.8 C1350.1 283.4 1349.7 291.1 1349 294.3 C1344.4 314.1 1335.8 326.9 1322 334.1 C1315.6 337.4 1301.4 337.5 1295.5 334.3 C1288.1 330.3 1284.7 326.4 1281.9 318.8 C1279.4 312 1279.5 303.5 1282 296.8 C1284.1 291 1288.7 286.1 1300.2 277.1 C1315.5 265.2 1324.5 251 1326.6 235.3 L1327.7 227 1322.2 219.9 C1319.3 216 1317 212.7 1317.2 212.5 C1317.4 212.3 1320.7 212.5 1324.5 213 C1344.1 215.5 1368.5 216 1465.5 216 L1568.5 216.1 1580.6 203.4 L1592.7 190.6 1601.1 197.2 C1605.7 200.8 1614.1 207.1 1619.7 211.3 C1625.3 215.5 1630.2 219.4 1630.5 220.1 C1630.9 220.7 1630.3 222.2 1629.1 223.4 C1627 225.5 1626.7 225.5 1564.7 226 L1502.5 226.5 1502.5 238.5 L1502.5 250.5 1553 250.2 L1603.5 250 1615.1 238.3 L1626.8 226.7 1630.6 229.6 C1653 246.1 1686 275 1686 277.9 C1686 279.2 1686.1 279.2 1676 281.4 C1656.8 285.6 1637 297.7 1614.9 318.5 C1605.8 327.2 1603.5 328.9 1602.8 327.6 C1602.3 326.7 1602.4 317.4 1603 305.2 C1603.6 293.8 1604 279.1 1603.8 272.5 L1603.5 260.5 1555 260.2 C1528.3 260.1 1505.5 260.2 1504.3 260.5 L1502 261 1501.8 308.7 L1501.5 356.4 1498.5 358.1 C1493.9 360.7 1478 363.2 1462.7 363.6 C1452.6 363.8 1448.8 363.6 1448.5 362.7 Z
+M1436.3 250.1 L1448 250 1448 238 L1448 226 1397.4 226 C1352.4 226 1337.9 226.6 1331.2 228.6 C1330.4 228.8 1331.9 231.3 1335.2 235.2 C1338.1 238.7 1341.4 243.4 1342.5 245.7 C1344.4 249.7 1344.7 249.9 1349.5 250.2 C1354.1 250.5 1408.3 250.4 1436.3 250.1 Z
+M1349.1 332.4 C1345.4 325.5 1345.3 324.6 1348.3 325.4 C1349.5 325.7 1361.5 326.3 1375 326.6 L1399.5 327.3 1405 320.9 C1408 317.4 1411.7 313.2 1413.3 311.7 L1416.1 308.9 1421.8 313.9 C1424.9 316.6 1430.6 321.8 1434.4 325.4 C1441 331.8 1441.2 332.1 1439.6 333.9 C1437.9 335.7 1435.6 335.9 1399.7 336.4 C1378.7 336.7 1359.4 337.2 1356.9 337.5 L1352.2 338.2 1349.1 332.4 Z
+M1510.6 332.5 C1509.2 329.3 1508.2 326.5 1508.4 326.1 C1508.7 325.7 1511.9 325.7 1515.7 326.1 C1519.4 326.6 1530.4 326.9 1540.1 326.9 L1557.6 327 1564.9 318.6 C1568.8 314 1572.7 309.7 1573.4 309.1 C1574.4 308.3 1577.2 310.3 1585.3 317.8 C1591.2 323.1 1596.7 328.5 1597.6 329.8 C1599.1 331.9 1599.1 332.3 1597.5 334 C1596 335.6 1593 335.8 1556.7 336.3 C1535.1 336.5 1516.5 337.1 1515.4 337.5 C1513.5 338.1 1512.9 337.4 1510.6 332.5 Z
+M1357.5 299.3 C1356.9 298.8 1355.9 296.7 1355.1 294.5 C1354.3 292.3 1353.5 290 1353.3 289.4 C1353 288.6 1359.3 288.4 1376.2 288.8 L1399.5 289.3 1405 282.9 C1413.7 272.7 1414.7 271.7 1415.8 272.1 C1418.1 273 1440 293.2 1440 294.5 C1440 295.3 1439.2 296.3 1438.3 296.9 C1437.3 297.4 1420.1 298 1400 298.3 C1379.9 298.6 1362.4 299.1 1361 299.4 C1359.6 299.8 1358 299.7 1357.5 299.3 Z
+M1511.2 294.1 L1508.2 288.2 1531.3 288.7 L1554.4 289.3 1563 280.1 L1571.5 271 1583.8 282.1 C1590.5 288.1 1596 293.8 1596 294.5 C1596 295.3 1595.2 296.3 1594.3 296.9 C1593.3 297.4 1575.6 298 1555 298.2 C1534.4 298.5 1516.8 299 1515.9 299.4 C1514.6 300 1513.6 298.8 1511.2 294.1 Z"/></svg></div>
+  <nav aria-label="遊戲選單"><button type="button" id="escResumeBtn" class="item32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l13 8-13 8z"/></svg><span>繼續遊戲</span></button><button type="button" data-page="travel" aria-controls="v32-travel" aria-expanded="false" class="item32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5 9 3l6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg><span>地圖</span></button><button type="button" data-page="garage" aria-controls="v32-garage" aria-expanded="false" class="item32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 11 2-6h12l2 6M2 12l2-1h16l2 1v6H2zM5 18v2m14-2v2M5 14.5h3m8 0h3"/></svg><span>載具</span></button><button type="button" data-page="world" aria-controls="v32-world" aria-expanded="false" class="item32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a6 6 0 1 0-9 5M10 2v1M2 5l1 1m-2 6h1m15-6 1-1M10 21a3 3 0 0 1-.2-6 5.1 5.1 0 0 1 9.8-.7 3.4 3.4 0 0 1-.3 6.7z"/></svg><span>時段天氣</span></button><button type="button" data-page="show" aria-controls="v32-show" aria-expanded="false" class="item32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2v4M4 5l3 3m-5 4h4m-1 7 3-3m11-11-3 3m-5 2c3 2 4 6 3 12m3-9 3-1m-2 4 3 2"/></svg><span>煙花</span></button><button type="button" data-page="display" aria-controls="v32-display" aria-expanded="false" class="item32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h20v13H2zM12 17v3M7 21h10M5 10V7h3m11 4v3h-3"/></svg><span>畫面</span></button><button type="button" data-page="input" aria-controls="v32-input" aria-expanded="false" class="item32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6h10q3 0 4 5l1 7q-.5 3-3 1l-4-4H9l-4 4q-2.5 2-3-1l1-7Q4 6 7 6ZM6 11h4M8 9v4m7-2h.1m2.5-2h.1"/></svg><span>操作</span></button><button type="button" data-page="journal" aria-controls="v32-journal" aria-expanded="false" class="item32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h15v18H5q-2 0-2-2V5q0-2 2-2ZM8 3v18m3-13h6m-6 4h4"/></svg><span>進度</span></button></nav>
+ </div>
+ <div class="place32">
+  <div class="stamp32"><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 23C8 20 1 13 1 10a9 9 0 1 1 18 0c0 3-7 10-9 13zm0-9.7a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 1 0 0 7.2" fill="currentColor" fill-rule="evenodd"/></svg>HONG KONG</div>
+  <div id="zone32"></div>
+  <div class="sky33"><span id="clock32"></span><span id="weather32"></span></div>
+ </div>
+ <div class="sheet32" hidden>
+  <button type="button" id="back32" class="back32"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4l7-7M4 12l7 7"/></svg>返回</button><div class="tag33" aria-hidden="true"></div>
+  <div class="body32"><section hidden id="v32-travel" aria-label="地圖與移動"><header><small>NAVIGATION</small><h2>地圖與移動</h2></header><button type="button" id="escToFullMapBtn" class="primary32">開啟全港地圖 <kbd>M</kbd></button><div class="block32"><h3>兩岸海濱　／　P2</h3><div class="grid32 g3"><button type="button" data-hk-tp="p2_clock">尖沙咀鐘樓</button><button type="button" data-hk-tp="p2_central">中環 IFC</button><button type="button" data-hk-tp="p2_wan">灣仔中環廣場</button></div></div><div class="panes33"><div><div class="block32"><h3>九龍</h3><div class="grid32 g3" ><button type="button" data-hk-tp="tst_pier" class="">尖沙咀鐘樓</button><button type="button" data-hk-tp="retail35" class="">彌敦道商街</button><button type="button" data-hk-tp="tst_nathan" class="">九龍清真寺</button><button type="button" data-hk-tp="west_kowloon" class="">西九文化區</button><button type="button" data-hk-tp="palace_museum" class="">故宮博物館</button><button type="button" data-hk-tp="temple_street" class="">廟街夜市</button><button type="button" data-hk-tp="whampoa_ship" class="">黃埔號</button></div></div></div><div><div class="block32"><h3>港島</h3><div class="grid32 g3" ><button type="button" data-hk-tp="central_pier" class="">中環碼頭</button><button type="button" data-hk-tp="central_pedder" class="">畢打街</button><button type="button" data-hk-tp="central_boc" class="">中銀大廈 · P1</button><button type="button" data-hk-tp="p1_east">金鐘 · P1</button><button type="button" data-hk-tp="golden_bauhinia" class="">金紫荊廣場</button><button type="button" data-hk-tp="central_ifc" class="">國際金融中心</button><button type="button" data-hk-tp="central_lkf" class="">蘭桂坊</button><button type="button" data-hk-tp="central_taikwun" class="">大館</button><button type="button" data-hk-tp="happy_valley" class="">跑馬地</button></div></div></div></div><div class="block32"><h3>中環至金鐘　／　P1</h3><div class="grid32"><button data-hk-time="815">日景　13:35</button><button data-hk-time="1280">夜景　21:20</button></div>
+<div style="font-size:12px;line-height:1.7;color:#cfe4e6;margin-top:10px">模型來源為香港特別行政區政府地政總署 Open3Dhk。香港特別行政區政府及有關機構擁有資料知識產權。<a style="color:#9ededa" target="_blank" rel="noopener" href="/p2/source.html">查看資料來源及比例</a></div></div></section><section hidden id="v32-garage" aria-label="載具"><header><small>VEHICLES</small><h2>載具</h2></header><div class="panes33"><div><div class="block32"><h3>選擇車輛上車</h3><button type="button" id="quickDriveMaybachBtn" class="row32">Maybach S 680<small>房車</small></button><button type="button" id="quickDriveSU7Btn" class="row32">SU7 Ultra<small>電動車</small></button><button type="button" id="quickDrive720sBtn" class="row32">McLaren 720S<small>跑車</small></button><button type="button" id="quickDriveV12Btn" class="row32">V12 Vision GT<small>概念車</small></button><button type="button" id="quickDriveBusBtn" class="row32">雙層巴士<small>巴士</small></button></div></div><div><div class="block32"><h3>街頭行動</h3><div class="grid32 g2" ><button type="button" id="quickNavPaySprayBtn" class="action32">導航至噴漆房</button></div></div></div></div></section><section hidden id="v32-world" aria-label="時間與天氣"><header><small>ENVIRONMENT</small><h2>時間與天氣</h2></header><div class="panes33"><div><div class="block32"><h3>天氣<output id="weatherTag"></output></h3><div class="grid32 g3" ><button type="button" data-hk-weather="clear" class="active">晴朗</button><button type="button" data-hk-weather="cloudy" class="">多雲</button><button type="button" data-hk-weather="fog" class="">海霧</button><button type="button" data-hk-weather="rain" class="">驟雨</button><button type="button" data-hk-weather="storm" class="">雷暴</button><button type="button" data-hk-weather="typhoon" class="">颱風</button></div></div><div class="block32"><h3>時間 <output id="dockPeriodTag"></output></h3><div class="slide32"><label for="timeSlider">香港時間</label><output id="dockTimeTag" for="timeSlider">10:00</output><input type="range" id="timeSlider" min="0" max="1439" step="1" value="600" /></div><button type="button" id="escTimeFlowBtn" class="action32">時間流速　正常</button></div></div><div><div class="block32"><h3>跳至指定時段</h3><div class="grid32 g3" ><button type="button" data-hk-time="360" class="">06:00<br>日出</button><button type="button" data-hk-time="600" class="">10:00<br>上午</button><button type="button" data-hk-time="975" class="">16:15<br>斜陽</button><button type="button" data-hk-time="1065" class="">17:45<br>黃昏</button><button type="button" data-hk-time="1200" class="">20:00<br>匯演</button><button type="button" data-hk-time="1335" class="">22:15<br>深夜</button></div></div></div></div></section><section hidden id="v32-show" aria-label="煙花匯演"><header><small>FIREWORKS</small><h2>煙花匯演</h2></header><div class="panes33"><div><div class="row32"><span id="autoSwitchText">自動匯演</span><button type="button" id="autoSwitch" class="toggle32 on" aria-labelledby="autoSwitchText" role="switch" aria-checked="true"></button></div><div class="slide32"><label for="freqSlider">發射頻率</label><output id="freqTag" for="freqSlider">標準 (1.0x)</output><input type="range" id="freqSlider" min="0.4" max="2.6" step="0.1" value="1.0" /></div><button type="button" id="finaleBtn" class="primary32">施放壓軸煙花</button><p>選擇煙花後，返回遊戲即可觀看試放。</p><span hidden id="autoTag"></span></div><div><div class="block32"><h3>煙花種類<output id="shellTag">匯演混搭</output></h3><div class="grid32 g3" id="shellGrid">          <button type="button" class="mode-chip active" data-shell="random" data-name="匯演混搭">混搭</button>          <button type="button" class="mode-chip" data-shell="brocade" data-name="錦冠子母彈">錦冠柳</button>          <button type="button" class="mode-chip" data-shell="chrysanthemum" data-name="幻彩菊花芯">菊花芯</button>          <button type="button" class="mode-chip" data-shell="crackle" data-name="銀白噼啪閃">子母閃</button>          <button type="button" class="mode-chip" data-shell="saturn" data-name="雙層土星環">星環</button>          <button type="button" class="mode-chip" data-shell="heart" data-name="維港傾情心">心形</button></div></div></div></div></section><section hidden id="v32-display" aria-label="畫面與效能"><header><small>GRAPHICS</small><h2>畫面與效能</h2></header><div class="panes33"><div><div class="block32"><h3>畫質預設</h3><div class="grid32 g4" ><button type="button" data-hk-quality="low" class="">流暢</button><button type="button" data-hk-quality="medium" class="">均衡</button><button type="button" data-hk-quality="high" class="">高</button><button type="button" data-hk-quality="ultra" class="">極致</button></div></div><div class="row32">          <label>渲染解析度<select data-hk-res aria-label="渲染解析度">            <option value="auto">自動</option><option value="1">100%</option>            <option value="1.25">125%</option><option value="1.5">150%</option>            <option value="1.75">175%</option><option value="native">螢幕原生</option>          </select></label></div><p data-hk-size></p><div class="block32"><h3>效能</h3><div class="row32"><span id="fpsSwitchText">顯示即時幀率</span><button type="button" id="fpsSwitch" class="toggle32 on" aria-labelledby="fpsSwitchText" role="switch" aria-checked="true"></button></div><button type="button" id="hkCadenceBtn" class="action32">轉向優化</button><button type="button" id="hkMeterStart" class="action32">測試幀率　20 秒</button></div></div><div><div class="block32"><h3>渲染方式</h3><div class="grid32 g2" ><button type="button" data-render-pipe="bloom" class="active">後製合成</button><button type="button" data-render-pipe="direct" class="">原生直出</button></div></div><div id="post32"><button type="button" id="escNextGenAbBtn" class="action32">後製效果　開啟</button><div class="slide32"><label for="gtaoStrengthSlider">環境遮蔽　GTAO</label><output id="gtaoValTag" for="gtaoStrengthSlider">1.15×</output><input type="range" id="gtaoStrengthSlider" min="0" max="2.0" step="0.05" value="1.15" /></div><div class="slide32"><label for="ssrStrengthSlider">螢幕反射　SSR</label><output id="ssrValTag" for="ssrStrengthSlider">1.05×</output><input type="range" id="ssrStrengthSlider" min="0" max="1.8" step="0.05" value="1.05" /></div><div class="slide32"><label for="mbStrengthSlider">動態模糊</label><output id="mbValTag" for="mbStrengthSlider">1.00×</output><input type="range" id="mbStrengthSlider" min="0" max="2.0" step="0.05" value="1.00" /></div></div></div></div></section><section hidden id="v32-input" aria-label="操作與鏡頭"><header><small>CONTROLS</small><h2>操作與鏡頭</h2></header><div class="panes33"><div><div class="row32"><span id="fpvSwitchText">第一人稱視角</span><button type="button" id="fpvSwitch" class="toggle32 " aria-labelledby="fpvSwitchText" role="switch" aria-checked="false"></button></div><div class="slide32"><label for="camFovIntensitySlider">奔跑視野變化</label><output id="camFovIntensityVal" for="camFovIntensitySlider">100%</output><input type="range" id="camFovIntensitySlider" min="0" max="1.5" step="0.05" value="1.0" /></div><div class="slide32"><label for="camBobIntensitySlider">落地與滑鏟晃動</label><output id="camBobIntensityVal" for="camBobIntensitySlider">100%</output><input type="range" id="camBobIntensitySlider" min="0" max="1.5" step="0.05" value="1.0" /></div><button type="button" id="crouchModeToggleBtn" class="action32">蹲伏　按住或切換</button></div><div><div class="block32"><h3>自訂按鍵</h3><div class="grid32 g2" id="keybindCfgGrid"><button type="button" class="kb-bind-btn" data-bind-act="slideCrouch"><span>滑鏟或蹲伏</span><span class="kb-tag" id="kbTag_slideCrouch">C</span></button><button type="button" class="kb-bind-btn" data-bind-act="dodgeRoll"><span>閃避或翻滾</span><span class="kb-tag" id="kbTag_dodgeRoll">X</span></button><button type="button" class="kb-bind-btn" data-bind-act="sprint"><span>衝刺</span><span class="kb-tag" id="kbTag_sprint">Shift</span></button><button type="button" class="kb-bind-btn" data-bind-act="jumpVault"><span>跳躍或翻越</span><span class="kb-tag" id="kbTag_jumpVault">Space</span></button><button type="button" class="kb-bind-btn" data-bind-act="walkToggle"><span>切換步速</span><span class="kb-tag" id="kbTag_walkToggle">Z</span></button><button type="button" class="kb-bind-btn" data-bind-act="meleeAttack"><span>近戰推擊</span><span class="kb-tag" id="kbTag_meleeAttack">K</span></button></div><button type="button" id="kbResetDefaultBtn" class="action32">恢復預設按鍵</button></div><div class="block32"><h3>基本操作</h3><div class="help32">W A S D　移動　／　E　互動　／　V　視角<br>F　上下車　／　P　拍照　／　M　地圖<br>R　煙花　／　Esc　選單<br>滑鼠左鍵　推擊或射擊　／　滑鼠右鍵　瞄準<br>Tab　切換武器</div><p id="gamepadStatusLabel">手把未連接</p></div></div></div></section><section hidden id="v32-journal" aria-label="進度與紀錄"><header><small>JOURNAL</small><h2>進度與紀錄</h2></header><div class="panes33"><div><div class="row32">現金<output id="cash32"></output></div><button type="button" id="save32" class="primary32">儲存進度</button><p id="saved32" role="status">進度會自動儲存在本機瀏覽器。</p></div><div><div class="block32"><h3>街頭對話與廣播</h3><div id="escLogBox"></div></div></div></div></section></div>
+ </div>
+</div>
+  <div class="fullmap-modal" id="fullMapModal">
+    <div class="fullmap-card" style="width:min(1260px,96vw);height:min(790px,92vh);">
+      <div class="fullmap-header">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span style="font-size:17px;font-weight:900;color:#ffd166;letter-spacing:1.2px;">🗺️ 香港維多利亞港 HD 向量衛星導航地圖</span>
+          <span style="font-size:11.5px;color:#7dd3fc;">（<b>左鍵單擊地圖 = 規劃 3D 街道 GPS 導航路線</b> · <b>Shift+左鍵 = 瞬間傳送</b> · 滾輪無損放大所有街道與可進建築！）</span>
+        </div>
+        <div style="display:flex;gap:7px;align-items:center;">
+          <button type="button" class="mode-chip" id="fmClearGpsBtn" style="padding:6px 11px;border-color:#f87171;color:#fecaca;">✕ 清除導航</button>
+          <button type="button" class="mode-chip active" id="fmCenterBtn" style="padding:6px 12px;">🎯 定位玩家</button>
+          <button type="button" class="mode-chip" id="fmZoomInBtn" style="padding:6px 10px;">＋ 放大</button>
+          <button type="button" class="mode-chip" id="fmZoomOutBtn" style="padding:6px 10px;">－ 縮小</button>
+          <button type="button" class="esc-btn" id="fmCloseBtn" style="padding:6px 14px;">✕ 關閉 [M / ESC]</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:320px 1fr;flex:1;overflow:hidden;">
+        <div id="fmBuildingDirectory" style="background:rgba(4,10,22,0.97);border-right:1px solid rgba(56,189,248,0.28);padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:12.5px;font-weight:900;color:#fde68a;letter-spacing:0.5px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.12);">🚪 無縫直入多層建築目錄（一鍵導航／傳送）</div>
+          <div id="fmEnterableList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+        <div class="fullmap-body" id="fullMapBody">
+          <canvas id="fullMapCanvas" width="930" height="680"></canvas>
+          <div class="fullmap-legend">
+            <span style="color:#ffd166;">▲ 金色箭頭</span>：你的位置 &nbsp;｜&nbsp; <span style="color:#10b981;font-weight:900;">🚪 翠綠發光框 + 金色門點</span>：<b>可直接推開自動門走入的多層建築</b> &nbsp;｜&nbsp; <span style="color:#00f5d4;font-weight:900;">━━ 青藍流光線</span>：<b>即時 GPS 街道導航路線</b><br>
+            <span style="color:#f5cb5c;">■ 香檳金</span>：Mansory Maybach &nbsp;｜&nbsp; <span style="color:#f43f5e;">■ 紅</span>：McLaren 720S &nbsp;｜&nbsp; <span style="color:#2dd4bf;">■ 青</span>：SU7 Ultra &nbsp;｜&nbsp; <span style="color:#a3e635;">■ 綠</span>：Lambo V12 &nbsp;｜&nbsp; <span style="color:#38bdf8;">■ 藍</span>：豪華雙層巴<br>
+            💡 <b>左鍵單擊地圖任意點</b>：自動沿香港真實道路網計算 3D 地面導航光帶 &nbsp;｜&nbsp; <b>按住 Shift + 左鍵單擊</b>：直接傳送至該處！
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="elevatorControlHud" style="display:none;position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:45;pointer-events:auto;background:linear-gradient(160deg,rgba(10,16,28,0.96),rgba(5,9,18,0.98));border:1.5px solid rgba(245,203,92,0.68);border-radius:16px;padding:14px 16px;min-width:225px;box-shadow:0 16px 42px rgba(0,0,0,0.88);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:8px;margin-bottom:10px;gap:8px;">
+      <span id="elevHudTitle" style="font-size:12.5px;font-weight:900;color:#fde68a;letter-spacing:0.6px;">🛗 高速觀光電梯</span>
+      <span id="elevHudFloorLED" style="background:#050811;border:1px solid #f59e0b;color:#fbbf24;font-family:monospace;font-size:15px;font-weight:900;padding:2px 9px;border-radius:6px;">G</span>
+    </div>
+    <div id="elevHudStatus" style="font-size:11px;color:#93c5fd;margin-bottom:8px;font-weight:700;">點擊按鈕或按數字鍵 [1-4] 選擇樓層：</div>
+    <div id="elevHudBtns" style="display:flex;flex-direction:column;gap:6px;"></div>
+  </div>
+  <div class="tps-reticle" id="tpsReticle">
+    <span class="aim-cross-tick t"></span>
+    <span class="aim-cross-tick b"></span>
+    <span class="aim-cross-tick l"></span>
+    <span class="aim-cross-tick r"></span>
+    <span class="aim-hitmarker" id="aimHitmarker"></span>
+  </div>
+  <div class="lock-prompt" id="lockPrompt">點擊畫面鎖定視角　　 <span class="key-cap">WASD</span> 移動　　 <span class="key-cap">E</span> 互動　　 <span class="key-cap">Esc</span> 選單</div>
+  <div class="scene-fade" id="sceneFade"></div>
+  <div class="status-badges">
+    <div class="fps-badge" id="fpsBadge">暖機中</div>
+    <div class="gpu-diag-pill" id="gpuDiagBadge" style="display:none;" title="點擊一鍵切換「HDR泛光管線」與「原生硬體4xMSAA直出管線」">🔍 正在偵測 WebGL2 顯卡與管線耗時...</div>
+    <div class="loco-state-pill" id="locoStateBadge">🏃 狀態：待機 Idle · 0.0 m/s</div>
+    <div class="theme-pill" id="themeBadge">🎶 匯演方案：維港璀璨經典</div>
+    <div class="buff-pill" id="buffBadge">🧋 精力充沛 (衝刺 1.4x)：<span id="buffTimer">30.0s</span></div>
+  </div>
+  <div id="gpsNavHudBanner" style="display:none;position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:35;pointer-events:auto;background:linear-gradient(135deg,rgba(6,18,36,0.94),rgba(12,34,62,0.94));border:1.5px solid #38bdf8;color:#e0f2fe;padding:6px 16px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:0.6px;box-shadow:0 8px 24px rgba(0,0,0,0.7),0 0 18px rgba(56,189,248,0.32);align-items:center;gap:10px;">
+    <span id="gpsNavHudText">導航中</span><strong id="hkNextLeg"></strong>
+    <button type="button" id="gpsNavCancelBtn" aria-label="結束導航" title="結束導航" style="background:rgba(239,68,68,0.25);border:1px solid #f87171;color:#fecaca;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;cursor:pointer;">✕</button>
+  </div>
+  <div class="toast-banner" id="toastBanner" role="status" aria-live="polite">✨ 維港盛大齊放已啟動</div>
+  <div class="interact-prompt" id="interactPrompt">🪑 按 <span class="key-cap">E</span> 坐下欣賞維港煙花</div>
+
+  <div class="gta-minimap-wrap">
+    <div class="minimap-ring" id="minimapRingBtn" title="點擊展開全港互動大地圖 [M]">
+      <canvas id="minimapCanvas" width="320" height="320"></canvas>
+      <div class="minimap-north" id="minimapNorthPin">N</div>
+      <div class="minimap-click-tag">🗺️ 點擊地圖 [M]</div>
+    </div>
+    <div class="hud-info-col">
+      <div class="hud-zone-title" id="zoneLabel">尖沙咀海濱長廊</div>
+      <div class="hud-controls-hint">
+        <span class="key-cap">WASD</span> 8向移動 &nbsp;<span class="key-cap">Shift</span> 衝刺 &nbsp;<span class="key-cap">C</span> <b>奔跑滑鏟/蹲伏</b> &nbsp;<span class="key-cap">Space</span> <b>跳躍/翻越/爬梯</b> &nbsp;<span class="key-cap">X/Alt</span> <b>閃避/翻滾</b><br>
+        <span class="key-cap">K/左鍵</span> <b>🥊近戰推擊</b> &nbsp;<span class="key-cap">V</span> 視角 &nbsp;<span class="key-cap">Z</span> 慢走 &nbsp;<span class="key-cap">F</span> 開車 &nbsp;<span class="key-cap">E</span> 進店/過海 &nbsp;<span class="key-cap">R</span> 煙花 &nbsp;<span class="key-cap">M</span> 地圖 &nbsp;<span class="key-cap">ESC</span> 設定
+      </div>
+    </div>
+  </div>
+
+
+  <div class="touch-controls" id="touchControls">
+    <div class="joy-zone" id="joyZone"><div class="joy-knob" id="joyKnob"></div></div>
+    <div class="action-pad">
+      <button type="button" class="act-btn" id="hkTubeBtn" hidden>進紅隧<br>$25</button>
+      <button class="act-btn" data-drive-code="KeyH">喇叭</button>
+      <button class="act-btn" data-drive-code="KeyL">頭燈</button>
+      <button class="act-btn" data-drive-code="Comma">左燈</button>
+      <button class="act-btn" data-drive-code="Period">右燈</button>
+      <button class="act-btn" data-drive-code="Slash">雙閃</button>
+      <button type="button" class="act-btn" id="touchViewBtn">視角</button>
+      <button type="button" class="act-btn" id="touchCarBtn">開車</button>
+      <button type="button" class="act-btn boat-btn" id="touchBoatBtn">駕船</button>
+      <button type="button" class="act-btn sit-btn" id="touchSitBtn">互動</button>
+      <button type="button" class="act-btn" id="touchMeleeBtn">推擊</button>
+      <button type="button" class="act-btn" id="touchFireBtn">禮花</button>
+      <button type="button" class="act-btn" id="touchSprintBtn">衝刺</button>
+      <button type="button" class="act-btn" id="touchDodgeBtn">閃避</button>
+      <button type="button" class="act-btn" id="touchSlideBtn">滑鏟</button>
+      <button type="button" class="act-btn" id="touchJumpBtn">跳躍</button>
+    </div>
+  </div>
+
+
+  <script>
+    // [v69 Fix 111 & 133] 分階段啟動診斷器（區分 CDN 模組下載 -> 城市建模 -> PBR 部署 -> 首幀真正可玩 __hkFirstFrameRendered）
+    window.__cinemaReady = false;
+    window.__hkFirstFrameRendered = false;
+    window.__hkBootStage = '1/4 正在載入 Three.js WebGL2 核心模組...';
+    window.__hkBootProgress = function (p, msg) {
+      var fill = document.getElementById('bootFill'), pct = document.getElementById('bootPct'), sub = document.getElementById('bootSub');
+      if (fill) fill.style.transform = 'scaleX(' + p / 100 + ')';
+      if (pct) pct.textContent = p + '%';
+      if (sub && msg) sub.textContent = msg;
+    };
+    window.__setHKBootStage = function (msg) {
+      window.__hkBootStage = msg;
+      window.__hkBootProgress(msg.charAt(0) === '2' ? 25 : msg.charAt(0) === '3' ? 45 : 15);
+      var sub = document.getElementById('bootSub');
+      if (sub) sub.textContent = msg;
+    };
+    window.addEventListener('error', function (ev) {
+      var sub = document.getElementById('bootSub');
+      var ring = document.getElementById('bootRing');
+      var boot = document.getElementById('bootScreen');
+      var errMsg = (ev && ev.message) ? ev.message : '未知執行期錯誤';
+      if (boot && !boot.classList.contains('hidden') && sub) {
+        if(/creating WebGL context|WebGL.*not supported/i.test(errMsg)){
+          window.__p2NoGraphics=true;
+          if (ring) ring.hidden=true;
+          document.getElementById('bootPct').hidden=true;
+          document.getElementById('bootPct').style.display='none';
+          sub.style.cssText='pointer-events:auto;line-height:1.7;background:#07141dde;padding:14px;border-radius:6px;color:#fff;white-space:normal';
+          sub.innerHTML='這個瀏覽器無法啟動 3D 畫面。<br>請用支援 WebGL 2 的瀏覽器開啟遊戲。<br><a style="display:inline-block;color:#a3ebdf;padding:10px 0" href="/p2/source.html">先看三區模型與前後對照 ↗</a>';
+          return;
+        }
+        sub.innerHTML = '啟動階段 [' + window.__hkBootStage + '] 發生錯誤：<br>' + errMsg + '<br><button onclick="location.reload()" style="margin-top:10px;padding:6px 14px;border-radius:8px;border:1px solid #ffd166;background:#10203a;color:#ffe8a3;cursor:pointer;">↻ 重新載入重試</button>';
+        if (ring) ring.style.display = 'none';
+      }
+    });
+    setTimeout(function () {
+      if (!window.__p2NoGraphics && !window.__hkFirstFrameRendered) {
+        var sub = document.getElementById('bootSub');
+        var ring = document.getElementById('bootRing');
+        if (sub) {
+          var reason = !window.__cinemaReady
+            ? '正在載入遊戲。若畫面長時間沒有變化，請用支援 WebGL 2 的瀏覽器開啟此網址。'
+            : ('正在完成大規模場景編譯（目前階段：' + window.__hkBootStage + '），軟體渲染環境可能需時較長...');
+          sub.innerHTML = reason + '<br><button onclick="location.reload()" style="margin-top:10px;padding:6px 14px;border-radius:8px;border:1px solid #ffd166;background:#10203a;color:#ffe8a3;cursor:pointer;">↻ 重新整理重試</button>';
+        }
+        if (!window.__cinemaReady && ring) ring.style.display = 'none';
+      }
+    }, 12000);
+  </script>
+
+  <div id="p1-view" hidden style="pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:9%;padding:.6rem 1rem;background:#111d24de;color:#fff;font-size:14px;white-space:nowrap;z-index:20000;border-radius:2rem">P2 固定視角　·　輕觸畫面開始走動</div><aside hidden id="p1-warning" style="position:fixed;z-index:99999;top:1rem;left:10vw;right:10vw;color:white;background:#132126;padding:12px;text-align:center">部分新模型未能載入，已保留原有建築。<button style="color:inherit;padding:5px;background:#37535b" onclick="location.reload()">重新載入</button></aside>
+<script type="module" src="p2/game.js"></script>
+</body>
+</html>

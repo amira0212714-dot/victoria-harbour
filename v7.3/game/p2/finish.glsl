@@ -1,0 +1,169 @@
+// P2, local-space architecture. All sampled colours are linear.
+uniform sampler2D pAtlas;
+uniform sampler2D pStone;
+uniform sampler2D pRough;
+uniform sampler2D pSign;
+uniform float pSun;
+uniform float pDusk;
+uniform float pWeather;
+uniform sampler2D pBrick;
+uniform sampler2D pSmall;
+uniform vec2 pTile;
+uniform float pLoaded;
+varying float pTag;
+uniform float pBase;
+uniform float pDistance;
+
+
+uniform float pDetail;
+varying vec3 ps;
+varying vec3 pn;
+varying vec2 pt;
+varying vec4 pf;
+float hashP1(vec2 p){
+ vec3 h=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+ h+=dot(h,h.yzx+33.33);
+ return fract((h.x+h.y)*h.z);
+}
+float mullion(float s,float width){
+ float w=max(.001,fwidth(s));
+ return (1.-smoothstep(width-.48*w,width+.55*w,abs(fract(s+.5)-.5)))*(1.-smoothstep(.22,.80,w));
+}
+void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission){
+ float night=1.-smoothstep(.03,.76,pSun);
+ float wet=clamp(pWeather,0.,1.);
+ vec3 no=normalize(pn);
+ vec3 ab=abs(no);
+ float side=step(ab.x,ab.z);
+ float t=mix(ps.z*sign(no.x),ps.x*sign(-no.z),side);
+ vec2 wall=vec2(t,ps.y);
+ emission=vec3(0.);
+ float pSeed=mod(floor(abs(pTag)+.5),1000.);
+ float id=floor(abs(pTag)*.001);
+ if(pTag>0.){
+  vec3 raw;
+  #ifdef PACKED_FAR
+    raw=texture2D(pAtlas,pt).rgb;
+  #else
+    vec2 atlasUV=(pTile+(4.+248.*pt)/256.)/8.;
+    raw=mix(texture2D(pSmall,atlasUV).rgb,texture2D(pAtlas,pt).rgb,pLoaded);
+  #endif
+  float photoL=dot(raw,vec3(.23,.62,.15));
+  float nearMix=1.-smoothstep(276.,300.,pDistance);
+  float seed=hashP1(vec2(pSeed,2.));
+  float wallFace=1.-smoothstep(.32,.72,ab.y);
+  float floorSize=mix(2.95,3.84,hashP1(vec2(pSeed,10.)));
+  float baySize=mix(1.14,1.96,seed);
+  vec2 g=vec2(t/baySize+.5,(ps.y-pBase)/floorSize+.09);
+  float day=clamp(pSun,0.,1.);
+  vec2 ij=floor(g);vec2 uv=fract(g);
+  float W=max(fwidth(g.x),fwidth(g.y));
+  float sharp=1.-smoothstep(.32,.86,W);
+  float h=hashP1(vec2(ij.y,pSeed+side*11.));
+  float unit=hashP1(vec2(floor(ij.x/3.)+pSeed*25.,ij.y+side*7.));
+  float variation=hashP1(ij+vec2(side*67.0,pSeed*2.));
+  float on=step(.52+seed*.12,unit*.48+h*.38+variation*.22)*step(.23,h);
+  vec3 tube=mix(vec3(1.,.675,.365),vec3(.58,.77,1.),smoothstep(.21,.63,hashP1(vec2(ij.y+side,71.+pSeed))*.54+.23*unit+.23*seed));
+  float frame=max(mullion(g.x,.033),mullion(g.y,.023));
+  float bars=max(frame,(1.-smoothstep(.11,.145,uv.y))*.54*sharp);
+  float blind=1.-step(.58+.41*unit,uv.y)*.48*sharp;
+  float win=(1.-bars)*mix(.72,smoothstep(.13,.21,uv.y)*(1.-smoothstep(.93,.98,uv.y)),sharp);
+  float opaque=clamp((1.-wallFace)+smoothstep(.145,.47,photoL)*.88,0.,1.);
+  vec3 tint=mix(vec3(.045,.121,.131),vec3(.112,.169,.241),seed);
+  vec3 stone=mix(vec3(.165,.166,.16),vec3(.51,.49,.43),seed);
+  vec3 pane=tint*(.55+.4*h+.25*variation+min(.6,photoL));
+  vec3 arch=mix(pane,mix(stone,raw,.43),opaque);
+  arch=mix(arch,vec3(.21,.225,.245),bars*(1.-opaque)*.64);
+  float light=(1.-opaque)*win;
+  if(id==0.){
+    float bayShade=smoothstep(.050,.19,uv.x)*(1.-smoothstep(.84,.99,uv.x));
+    float facing=clamp(.48+.42*no.z-.18*no.x,0.,1.);
+    vec3 silver=vec3(.26,.31,.346)*(.71+.47*facing);
+    float rail=max(frame,.90*mullion((g.y-.17),.017));
+    vec3 lining=mix(arch*(.77+.24*bayShade+.083*variation),silver,rail);
+    arch=mix(arch,lining,sharp*wallFace);
+    light*=mix(1.,(.32+.68*bayShade)*(1.-rail),sharp);
+  }
+  // Model-specific cladding, no window light on civic roofs or historic masonry.
+  if(id==1.){
+   float fins=mullion(t/1.13,.046);
+   arch=mix(mix(pane,vec3(.14,.27,.35),.34),vec3(.40,.47,.5),fins*.75);
+   light*=1.-fins;
+  }else if(id==2.){
+   vec2 roundCell=vec2(t/1.55,ps.y/2.05);
+   float a=length(fract(roundCell)-.5);
+   float holes=mix(.21,1.-smoothstep(.226,.289,a),sharp)*wallFace;
+   arch=mix(vec3(.52,.514,.48)*(.86+.18*photoL),vec3(.037,.064,.082),holes);
+   opaque=1.-holes;light=holes;
+  }else if(id==3.){
+   arch=mix(raw,vec3(.49,.53,.55),.21);
+   light*=.60;opaque=clamp(opaque+.2,0.,1.);
+  }else if(id==4.){
+   arch=mix(mix(pane,vec3(.047,.073,.093),.54),vec3(.325),frame*.75);
+  }else if(id==5.){
+   float rim=mullion(t/1.91,.048);
+   arch=mix(mix(pane,raw,.31),vec3(.46,.40,.28),rim*.64);
+   light*=1.-rim;
+  }else if(id==7.){
+   vec3 fired=texture2D(pBrick,wall*.39).rgb;
+   float masonry=step(.031,raw.r-raw.b);
+   arch=mix(mix(raw,vec3(.56,.55,.49),smoothstep(.19,.43,photoL)*.60),fired*vec3(1.09,.82,.70),masonry*.58);
+   arch*=.93+.13*texture2D(pRough,wall*.36).g;
+   light=0.;opaque=1.;
+  }else if(id==6.||id==8.||id==9.){
+   float enamel=smoothstep(.085,.30,photoL);
+   vec3 accent=id==8.?vec3(.51,.353,.232):vec3(.57,.63,.644);
+   arch=mix(raw,mix(vec3(.05,.117,.15),accent,enamel),.53);
+   light*=.24;opaque=max(enamel,1.-wallFace);
+  }
+  arch=mix(arch,raw,id==0.?mix(.075,.21,smoothstep(40.,180.,pDistance)):.20);
+  alb=mix(raw,arch,nearMix);
+  metal=mix(.08,mix(.39,.046,opaque),nearMix);
+  rough=mix(.66,mix(.168,.565,opaque)-.049*wet,nearMix);
+  if(id==3.){metal=.62;rough=.30;}
+  float occupation=on*(.21+.47*variation);
+  float lit=mix(.112,occupation,smoothstep(.09,.81,sharp));
+  emission=night*tube*light*blind*lit;
+  emission+=night*(.074*alb+vec3(.002,.005,.012));
+  if(id==5.&&ps.y>151.)emission+=night*vec3(.091,.158,.24);
+  if(id==6.||id==8.||id==9.)emission+=night*vec3(.074,.089,.11)*opaque;
+  if(id==7.)emission+=night*vec3(.33,.214,.132)*alb;
+  emission+=alb*.053*day;
+  return;
+ }
+ float kind=pf.w;
+ vec3 stone=texture2D(pStone,pt*.22).rgb;
+ float gran=texture2D(pRough,pt*.22).g;
+ vec3 paint=pow(max(pf.xyz,vec3(.001)),vec3(2.2));
+ metal=.03;rough=.75;alb=paint;
+ float ao=mix(.57,1.,smoothstep(.1,1.35,ps.y));
+ if(kind<.5){
+  vec2 tile=wall/vec2(1.55,.82);
+  float seam=max(mullion(tile.x,.004),mullion(tile.y,.007));
+  alb=paint*clamp(.80+stone*.58,.64,1.19)*(1.-seam*.53);
+  rough=.39+.37*gran;
+ }else if(kind<1.5){
+  metal=.74;rough=.28+.14*gran;
+ }else if(kind<2.5){
+  float a=t/1.32;
+  float line=mullion(a,.026);
+  vec2 room=floor(vec2(a,ps.y/3.1));
+  float v=hashP1(room+pSeed);
+  alb=paint*(1.-line*.64);metal=.46;rough=.15+.16*line;
+  emission=night*(1.-line)*mix(vec3(.14,.18,.26),vec3(.36,.23,.11),v)*step(.31,v);
+ }else if(kind<3.5){
+  emission=paint*(.46+night*2.45);rough=.34;
+ }else if(kind<4.5){
+  alb=texture2D(pSign,pt).rgb;
+  emission=alb*(.20+night*1.24);rough=.42;metal=.05;
+ }else if(kind<5.5){
+  vec2 pavement=ps.xz/vec2(1.06,.62);
+  float edge=max(mullion(pavement.x,.006),mullion(pavement.y,.007));
+  alb=paint*(.57+stone*.90)*(1.-.58*edge);
+  rough=.58+gran*.30-wet*.4;
+ }else if(kind<6.5){
+  emission=paint*(.13+night*.76);rough=.62;
+ }else{metal=.73;rough=.24+.13*gran;}
+ alb*=ao;
+ emission+=alb*(.065+.05*night);
+}

@@ -1,0 +1,504 @@
+﻿名稱,檔案識別,來源,授權,三角面數,貼圖尺寸,狀態,壓縮格式或備註
+鐘樓紅磚,red_bricks_04,https://polyhaven.com/a/red_bricks_04,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC，邊界變化大，須先檢查接縫
+米灰花崗岩,granite_tile_04,https://polyhaven.com/a/granite_tile_04,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+灰色行人路磚,concrete_pavement_02,https://polyhaven.com/a/concrete_pavement_02,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+磨舊混凝土,concrete_floor_worn_02,用戶提供 4K / https://polyhaven.com/a/concrete_floor_worn_02,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+柚木飾面,teak_veneer,https://polyhaven.com/a/teak_veneer,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+風化金屬板,metal_plate_02,https://polyhaven.com/a/metal_plate_02,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+白色灰泥,white_plaster_02,https://polyhaven.com/a/white_plaster_02,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+深色花崗岩鋪地,granite_tile,https://polyhaven.com/a/granite_tile,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+瀝青,asphalt_02,https://polyhaven.com/a/asphalt_02,CC0 1.0,—,1024×1024 × 3,材質庫，未套用,UASTC / UASTC / UASTC
+草地,leafy_grass,用戶提供 4K / https://polyhaven.com/a/leafy_grass,CC0 1.0,—,1024×1024 × 3,材質庫，未套用,UASTC / UASTC / UASTC
+泥地,brown_mud_02,https://polyhaven.com/a/brown_mud_02,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+鏽鐵,rust_coarse_01,https://polyhaven.com/a/rust_coarse_01,CC0 1.0,—,1024×1024 × 3,材質庫，未套用,UASTC / UASTC / UASTC
+米色大理石,marble_01,https://polyhaven.com/a/marble_01,CC0 1.0,—,1024×1024 × 3,材質庫，未套用,UASTC / UASTC / UASTC
+紙皮石,square_tiled_wall,https://polyhaven.com/a/square_tiled_wall,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+破損混凝土,concrete_floor_damaged_01,用戶提供 4K / https://polyhaven.com/a/concrete_floor_damaged_01,CC0 1.0,—,1024×1024 × 3,材質庫，未套用,UASTC / UASTC / UASTC
+朴樹樹皮,chinese_hackberry_bark,https://polyhaven.com/a/chinese_hackberry_bark,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+海堤岩石,seaside_rock,https://polyhaven.com/a/seaside_rock,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,ETC1S / UASTC / ETC1S
+鏽蝕防滑鋼板,metal_grate_rusty,https://polyhaven.com/a/metal_grate_rusty,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,UASTC / UASTC / UASTC
+水泥地磚,concrete_pavers_02,https://polyhaven.com/a/concrete_pavers_02,CC0 1.0,—,1024×1024 × 3,材質庫，未套用,UASTC / UASTC / UASTC
+林下落葉,forest_leaves_02,https://polyhaven.com/a/forest_leaves_02,CC0 1.0,—,1024×1024 × 3,已接入樣板，遊戲畫面待驗,ETC1S / UASTC / ETC1S
+玻璃幕牆,Facade005,用戶提供 4K / https://ambientcg.com/view?id=Facade005,CC0 1.0,—,2048×2048 × 3,材質庫，未套用,ETC1S / UASTC / ETC1S，邊界變化大，須先檢查接縫
+日間天光,simons_town_harbour,https://polyhaven.com/a/simons_town_harbour,CC0 1.0,—,1024×512 → 256×128,已接入，遊戲畫面待驗,RGB float32，限天空半球的環境光輸入
+黃昏天光,small_harbour_sunset,https://polyhaven.com/a/small_harbour_sunset,CC0 1.0,—,1024×512 → 256×128,已接入，遊戲畫面待驗,RGB float32，限天空半球的環境光輸入
+夜間天光,modern_buildings_night,https://polyhaven.com/a/modern_buildings_night,CC0 1.0,—,1024×512 → 256×128,已接入，遊戲畫面待驗,RGB float32，限天空半球的環境光輸入
+前九廣鐵路鐘樓 0,kcr-0,Blender 自建，外觀參考 https://www.discoverhongkong.com/tc/place-to-go/travel.guide-clock-tower.html,專案原創，引用貼圖見上列,37496,1024×1024,進行中，未取得遊戲內截圖,GLB，EXT_meshopt_compression，實景照片僅作形狀參考
+前九廣鐵路鐘樓 1,kcr-1,Blender 自建，外觀參考 https://www.discoverhongkong.com/tc/place-to-go/travel.guide-clock-tower.html,專案原創，引用貼圖見上列,20504,1024×1024,進行中，未取得遊戲內截圖,GLB，EXT_meshopt_compression，實景照片僅作形狀參考
+前九廣鐵路鐘樓 2,kcr-2,Blender 自建，外觀參考 https://www.discoverhongkong.com/tc/place-to-go/travel.guide-clock-tower.html,專案原創，引用貼圖見上列,8672,1024×1024,進行中，未取得遊戲內截圖,GLB，EXT_meshopt_compression，實景照片僅作形狀參考
+前九廣鐵路鐘樓 3,kcr-3,Blender 自建，外觀參考 https://www.discoverhongkong.com/tc/place-to-go/travel.guide-clock-tower.html,專案原創，引用貼圖見上列,4340,1024×1024,進行中，未取得遊戲內截圖,GLB，EXT_meshopt_compression，實景照片僅作形狀參考
+鐘樓前淺水池,basin,Blender 自建，外觀參考 https://www.discoverhongkong.com/tc/place-to-go/travel.guide-clock-tower.html,專案原創，引用貼圖見上列,2378,1024×1024,進行中，未取得遊戲內截圖,GLB，EXT_meshopt_compression，實景照片僅作形狀參考
+草葉圖集,grass_medium_01,用戶提供 4K / https://polyhaven.com/a/grass_medium_01,CC0 1.0,—,4096×4096,未套用,草葉透明圖集，不可作無縫草地
+金屬飾板與窗框,Metal009,https://ambientcg.com/view?id=Metal009,CC0 1.0,—,1024×1024 × 3,已接入中銀樣板,UASTC / UASTC / UASTC
+幕牆玻璃表面細痕,SurfaceImperfections003,https://ambientcg.com/view?id=SurfaceImperfections003,CC0 1.0,—,1024×1024 × 3,已接入中銀樣板,UASTC / UASTC / UASTC，透明度遮罩轉為玻璃粗糙度和表面色差
+中環遠景 Metal009,hkFar-Metal009,https://ambientcg.com/view?id=Metal009,CC0 1.0,—,512×512 × 3,遠處啟動時使用,ETC1S / UASTC / ETC1S
+中環遠景 SurfaceImperfections003,hkFar-SurfaceImperfections003,https://ambientcg.com/view?id=SurfaceImperfections003,CC0 1.0,—,512×512 × 3,遠處啟動時使用,ETC1S / UASTC / ETC1S
+中環遠景 granite_tile_04,hkFar-granite_tile_04,https://polyhaven.com/a/granite_tile_04,CC0 1.0,—,512×512 × 3,遠處啟動時使用,ETC1S / UASTC / ETC1S
+中環遠景 granite_tile,hkFar-granite_tile,https://polyhaven.com/a/granite_tile,CC0 1.0,—,512×512 × 3,遠處啟動時使用,ETC1S / UASTC / ETC1S
+中銀大廈 LOD0,boc-0,Blender 自建。尺寸與輪廓以本專案 P1、P2 內的地政總署 Open3Dhk 資料為參考 https://3d.map.gov.hk/ B346831557701063A0,香港特別行政區政府及有關機構擁有相關資料知識產權，詳見 game/p3/source.html,57574,1024×1024 或遠景 512×512,已接入，待完整遊戲驗收,四級獨立 GLB、meshopt、頂點遮蔽。西側外觀按現有輪廓近似重建。
+中銀大廈 LOD1,boc-1,Blender 自建。尺寸與輪廓以本專案 P1、P2 內的地政總署 Open3Dhk 資料為參考 https://3d.map.gov.hk/ B346831557701063A0,香港特別行政區政府及有關機構擁有相關資料知識產權，詳見 game/p3/source.html,43250,1024×1024 或遠景 512×512,已接入，待完整遊戲驗收,四級獨立 GLB、meshopt、頂點遮蔽。西側外觀按現有輪廓近似重建。
+中銀大廈 LOD2,boc-2,Blender 自建。尺寸與輪廓以本專案 P1、P2 內的地政總署 Open3Dhk 資料為參考 https://3d.map.gov.hk/ B346831557701063A0,香港特別行政區政府及有關機構擁有相關資料知識產權，詳見 game/p3/source.html,9146,1024×1024 或遠景 512×512,已接入，待完整遊戲驗收,四級獨立 GLB、meshopt、頂點遮蔽。西側外觀按現有輪廓近似重建。
+中銀大廈 LOD3,boc-3,Blender 自建。尺寸與輪廓以本專案 P1、P2 內的地政總署 Open3Dhk 資料為參考 https://3d.map.gov.hk/ B346831557701063A0,香港特別行政區政府及有關機構擁有相關資料知識產權，詳見 game/p3/source.html,1466,1024×1024 或遠景 512×512,已接入，待完整遊戲驗收,四級獨立 GLB、meshopt、頂點遮蔽。西側外觀按現有輪廓近似重建。
+西側鄰樓兩棟 LOD0,court-0,Blender 自建。尺寸與輪廓以本專案 P1、P2 內的地政總署 Open3Dhk 資料為參考 https://3d.map.gov.hk/ B347951579901063A0、B341631611201063A0,香港特別行政區政府及有關機構擁有相關資料知識產權，詳見 game/p3/source.html,24558,1024×1024 或遠景 512×512,已接入，待完整遊戲驗收,四級獨立 GLB、meshopt、頂點遮蔽。西側外觀按現有輪廓近似重建。
+西側鄰樓兩棟 LOD1,court-1,Blender 自建。尺寸與輪廓以本專案 P1、P2 內的地政總署 Open3Dhk 資料為參考 https://3d.map.gov.hk/ B347951579901063A0、B341631611201063A0,香港特別行政區政府及有關機構擁有相關資料知識產權，詳見 game/p3/source.html,17646,1024×1024 或遠景 512×512,已接入，待完整遊戲驗收,四級獨立 GLB、meshopt、頂點遮蔽。西側外觀按現有輪廓近似重建。
+西側鄰樓兩棟 LOD2,court-2,Blender 自建。尺寸與輪廓以本專案 P1、P2 內的地政總署 Open3Dhk 資料為參考 https://3d.map.gov.hk/ B347951579901063A0、B341631611201063A0,香港特別行政區政府及有關機構擁有相關資料知識產權，詳見 game/p3/source.html,6806,1024×1024 或遠景 512×512,已接入，待完整遊戲驗收,四級獨立 GLB、meshopt、頂點遮蔽。西側外觀按現有輪廓近似重建。
+西側鄰樓兩棟 LOD3,court-3,Blender 自建。尺寸與輪廓以本專案 P1、P2 內的地政總署 Open3Dhk 資料為參考 https://3d.map.gov.hk/ B347951579901063A0、B341631611201063A0,香港特別行政區政府及有關機構擁有相關資料知識產權，詳見 game/p3/source.html,1062,1024×1024 或遠景 512×512,已接入，待完整遊戲驗收,四級獨立 GLB、meshopt、頂點遮蔽。西側外觀按現有輪廓近似重建。
+藍玻璃,surface/blue,https://ambientcg.com/view?id=SurfaceImperfections003,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,SurfaceImperfections003，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+綠玻璃,surface/green,https://ambientcg.com/view?id=SurfaceImperfections003,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,SurfaceImperfections003，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+銀玻璃,surface/silver,https://ambientcg.com/view?id=SurfaceImperfections003,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,SurfaceImperfections003，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+金玻璃,surface/gold,https://ambientcg.com/view?id=SurfaceImperfections003,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,SurfaceImperfections003，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+深灰玻璃,surface/smoke,https://ambientcg.com/view?id=SurfaceImperfections003,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,SurfaceImperfections003，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+鋁框,surface/frame,https://ambientcg.com/view?id=Metal009,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,Metal009，UASTC / UASTC / UASTC，平鋪 1.3 m，表面設定 v6/street/surfaces.json
+鋁板,surface/panel,https://ambientcg.com/view?id=Metal032,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,Metal032，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+灰花崗岩,surface/grey,https://polyhaven.com/a/granite_tile,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,granite_tile，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+米色花崗岩,surface/beige,https://polyhaven.com/a/granite_tile_04,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,granite_tile_04，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+大理石,surface/marble,https://polyhaven.com/a/marble_01,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,marble_01，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+清水混凝土,surface/fair,https://polyhaven.com/a/concrete_floor_worn_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,concrete_floor_worn_02，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+老混凝土,surface/aged,https://polyhaven.com/a/concrete_floor_damaged_01,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,concrete_floor_damaged_01，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+外牆油漆,surface/paint,https://polyhaven.com/a/white_plaster_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,white_plaster_02，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+紙皮石,surface/mosaic,https://polyhaven.com/a/square_tiled_wall,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,square_tiled_wall，UASTC / UASTC / UASTC，平鋪 0.73 m，表面設定 v6/street/surfaces.json
+瓷磚,surface/ceramic,https://polyhaven.com/a/square_tiled_wall,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,square_tiled_wall，UASTC / UASTC / UASTC，平鋪 1.88 m，表面設定 v6/street/surfaces.json
+鐘樓紅磚,surface/brick,https://polyhaven.com/a/red_bricks_04,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,red_bricks_04，UASTC / UASTC / UASTC，平鋪 1.78 m，表面設定 v6/street/surfaces.json
+不鏽鋼,surface/steel,https://ambientcg.com/view?id=Metal009,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,Metal009，UASTC / UASTC / UASTC，平鋪 1.55 m，表面設定 v6/street/surfaces.json
+黑鐵,surface/iron,https://ambientcg.com/view?id=Metal027,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,Metal027，UASTC / UASTC / UASTC，平鋪 1.25 m，表面設定 v6/street/surfaces.json
+銅,surface/copper,https://ambientcg.com/view?id=Metal009,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,Metal009，UASTC / UASTC / UASTC，平鋪 1.2 m，表面設定 v6/street/surfaces.json
+鏽鐵,surface/rust,https://polyhaven.com/a/rust_coarse_01,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,rust_coarse_01，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+柚木,surface/teak,https://polyhaven.com/a/teak_veneer,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,teak_veneer，UASTC / UASTC / UASTC，平鋪 1.56 m，表面設定 v6/street/surfaces.json
+乾瀝青,surface/asphalt,https://polyhaven.com/a/asphalt_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,asphalt_02，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+濕瀝青,surface/wet,https://polyhaven.com/a/asphalt_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,asphalt_02，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+白色路漆,surface/stripe,https://polyhaven.com/a/white_plaster_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,white_plaster_02，UASTC / UASTC / UASTC，平鋪 0.87 m，表面設定 v6/street/surfaces.json
+黃色路漆,surface/yellow,https://polyhaven.com/a/white_plaster_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,white_plaster_02，UASTC / UASTC / UASTC，平鋪 0.86 m，表面設定 v6/street/surfaces.json
+黃格標線,surface/yellowGrid,https://polyhaven.com/a/white_plaster_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,white_plaster_02，UASTC / UASTC / UASTC，平鋪 0.93 m，表面設定 v6/street/surfaces.json
+灰色行人路磚,surface/paver,https://polyhaven.com/a/concrete_pavement_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,concrete_pavement_02，UASTC / UASTC / UASTC，平鋪 2 m，表面設定 v6/street/surfaces.json
+花崗岩鋪地,surface/paving,https://polyhaven.com/a/granite_tile,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,granite_tile，UASTC / UASTC / UASTC，平鋪 2 m，表面設定 v6/street/surfaces.json
+觸覺引路磚,surface/tactile,https://polyhaven.com/a/concrete_pavement_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,concrete_pavement_02，UASTC / UASTC / UASTC，平鋪 0.91 m，表面設定 v6/street/surfaces.json
+路緣石,surface/kerb,https://polyhaven.com/a/granite_tile_04,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,granite_tile_04，UASTC / UASTC / UASTC，平鋪 1.65 m，表面設定 v6/street/surfaces.json
+鑄鐵井蓋,surface/cover,https://ambientcg.com/view?id=Metal027,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,Metal027，UASTC / UASTC / UASTC，平鋪 0.79 m，表面設定 v6/street/surfaces.json
+渠蓋,surface/grate,https://polyhaven.com/a/metal_grate_rusty,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,metal_grate_rusty，UASTC / UASTC / UASTC，平鋪 0.79 m，表面設定 v6/street/surfaces.json
+草皮,surface/grass,https://polyhaven.com/a/leafy_grass,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,leafy_grass，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+泥土,surface/mud,https://polyhaven.com/a/brown_mud_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,brown_mud_02，UASTC / UASTC / UASTC，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+樹皮,surface/bark,https://polyhaven.com/a/chinese_hackberry_bark,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,chinese_hackberry_bark，UASTC / UASTC / UASTC，平鋪 1.59 m，表面設定 v6/street/surfaces.json
+樹葉,surface/leaf,https://polyhaven.com/a/forest_leaves_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,forest_leaves_02，ETC1S / UASTC / ETC1S，平鋪 1.05 m，表面設定 v6/street/surfaces.json
+海堤石,surface/seawall,https://polyhaven.com/a/seaside_rock,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,seaside_rock，ETC1S / UASTC / ETC1S，平鋪 1.95 m，表面設定 v6/street/surfaces.json
+山坡植被,surface/slope,https://polyhaven.com/a/leafy_grass,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,leafy_grass，UASTC / UASTC / UASTC，平鋪 1.72 m，表面設定 v6/street/surfaces.json
+水面,surface/ripple,依本作海面波紋分布烘焙 water.mjs,專案原創,—,1024×1024 × 3,打光及分區引擎檢視，待實機,HarbourWater，UASTC / UASTC / UASTC，平鋪 2 m，表面設定 v6/street/surfaces.json
+乳白燈罩,surface/light,https://ambientcg.com/view?id=SurfaceImperfections003,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,SurfaceImperfections003，UASTC / UASTC / UASTC，平鋪 0.7 m，表面設定 v6/street/surfaces.json
+琺瑯漆,surface/enamel,https://ambientcg.com/view?id=Metal009,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,Metal009，UASTC / UASTC / UASTC，平鋪 1.13 m，表面設定 v6/street/surfaces.json
+樹冠葉面,surface/canopy,https://polyhaven.com/a/forest_leaves_02,CC0 1.0,—,1024×1024 × 3,打光及分區引擎檢視，待實機,forest_leaves_02，ETC1S / UASTC / ETC1S，平鋪 1.62 m，表面設定 v6/street/surfaces.json
+路燈 A,postLight0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1204,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • steel, light, iron"
+路燈 B,postLight1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1548,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • steel, light, iron"
+交通燈 A,traffic0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1604,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, light, steel"
+交通燈 B,traffic1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1704,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, light, steel"
+行人過路掣 A,button0,Blender 原創，kit.py,專案原創，貼圖依各項授權,636,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel"
+行人過路掣 B,button1,Blender 原創，kit.py,專案原創，貼圖依各項授權,696,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel"
+道路指示牌 A,road0,Blender 原創，kit.py,專案原創，貼圖依各項授權,648,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel"
+道路指示牌 B,road1,Blender 原創，kit.py,專案原創，貼圖依各項授權,648,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel"
+街名牌 A,street0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1012,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, enamel"
+街名牌 B,street1,Blender 原創，kit.py,專案原創，貼圖依各項授權,824,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, enamel"
+行人欄杆 A,rail0,Blender 原創，kit.py,專案原創，貼圖依各項授權,676,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,pavement.glb • meshopt • iron
+行人欄杆 B,rail1,Blender 原創，kit.py,專案原創，貼圖依各項授權,604,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,pavement.glb • meshopt • iron
+護柱 A,bar0,Blender 原創，kit.py,專案原創，貼圖依各項授權,796,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, enamel"
+護柱 B,bar1,Blender 原創，kit.py,專案原創，貼圖依各項授權,988,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • steel, enamel"
+防撞欄 A,guard0,Blender 原創，kit.py,專案原創，貼圖依各項授權,536,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, steel, enamel"
+防撞欄 B,guard1,Blender 原創，kit.py,專案原創，貼圖依各項授權,564,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, steel, enamel"
+巴士站 A,bus0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1172,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel, teak"
+巴士站 B,bus1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1172,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel, teak"
+的士站 A,taxi0,Blender 原創，kit.py,專案原創，貼圖依各項授權,500,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel"
+的士站 B,taxi1,Blender 原創，kit.py,專案原創，貼圖依各項授權,500,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel"
+港鐵出口 A,metro0,Blender 原創，kit.py,專案原創，貼圖依各項授權,2336,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, frame, smoke, enamel, light, steel, grey"
+港鐵出口 B,metro1,Blender 原創，kit.py,專案原創，貼圖依各項授權,2460,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, frame, smoke, enamel, light, steel, grey"
+垃圾桶 A,bin0,Blender 原創，kit.py,專案原創，貼圖依各項授權,840,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • enamel, iron"
+垃圾桶 B,bin1,Blender 原創，kit.py,專案原創，貼圖依各項授權,988,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • enamel, iron"
+郵筒 A,mail0,Blender 原創，kit.py,專案原創，貼圖依各項授權,540,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel"
+郵筒 B,mail1,Blender 原創，kit.py,專案原創，貼圖依各項授權,540,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel"
+消防栓 A,hydrant0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1028,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • enamel, steel, iron"
+消防栓 B,hydrant1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1280,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • enamel, steel, iron"
+電箱 A,power0,Blender 原創，kit.py,專案原創，貼圖依各項授權,576,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, enamel, steel"
+電箱 B,power1,Blender 原創，kit.py,專案原創，貼圖依各項授權,576,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, enamel, steel"
+長椅 A,bench0,Blender 原創，kit.py,專案原創，貼圖依各項授權,888,1024×1024 × 3 / 材質,保留舊版後備,"pavement.glb • meshopt • iron, teak, steel"
+長椅 B,bench1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1040,1024×1024 × 3 / 材質,保留舊版後備,"pavement.glb • meshopt • iron, teak, steel"
+花槽 A,bed0,Blender 原創，kit.py,專案原創，貼圖依各項授權,644,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, grey, beige, mud"
+花槽 B,bed1,Blender 原創，kit.py,專案原創，貼圖依各項授權,812,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, grey, beige, mud, teak"
+報紙檔 A,news0,Blender 原創，kit.py,專案原創，貼圖依各項授權,2652,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, frame, smoke, enamel, light, beige, steel"
+報紙檔 B,news1,Blender 原創，kit.py,專案原創，貼圖依各項授權,2836,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, frame, smoke, enamel, light, beige, steel"
+電話亭 A,phone0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1478,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, frame, smoke, enamel, light, steel"
+電話亭 B,phone1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1478,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, frame, smoke, enamel, light, steel"
+圍板 A,fence0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1104,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • steel, enamel"
+圍板 B,fence1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1104,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • steel, enamel"
+雪糕筒 A,cone0,Blender 原創，kit.py,專案原創，貼圖依各項授權,536,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel"
+雪糕筒 B,cone1,Blender 原創，kit.py,專案原創，貼圖依各項授權,666,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel"
+冷氣機 A,ac0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1084,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel"
+冷氣機 B,ac1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1140,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel"
+窗花 A,grille0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1358,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • steel, iron"
+窗花 B,grille1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1358,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • steel, iron"
+晾衣架 A,rack0,Blender 原創，kit.py,專案原創，貼圖依各項授權,708,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,workshop.glb • meshopt • steel
+晾衣架 B,rack1,Blender 原創，kit.py,專案原創，貼圖依各項授權,744,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,workshop.glb • meshopt • steel
+水管 A,pipe0,Blender 原創，kit.py,專案原創，貼圖依各項授權,632,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,workshop.glb • meshopt • iron
+水管 B,pipe1,Blender 原創，kit.py,專案原創，貼圖依各項授權,664,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,workshop.glb • meshopt • steel
+排氣口 A,vent0,Blender 原創，kit.py,專案原創，貼圖依各項授權,588,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel"
+排氣口 B,vent1,Blender 原創，kit.py,專案原創，貼圖依各項授權,588,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel"
+簷篷 A,awning0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1208,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • enamel, steel"
+簷篷 B,awning1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1208,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • enamel, steel"
+鐵閘 A,gate0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1008,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • steel, iron"
+鐵閘 B,gate1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1008,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • steel, iron"
+櫥窗 A,window0,Blender 原創，kit.py,專案原創，貼圖依各項授權,2440,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, frame, smoke, enamel, light, beige, steel, silver"
+櫥窗 B,window1,Blender 原創，kit.py,專案原創，貼圖依各項授權,2440,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, frame, smoke, enamel, light, beige, steel, silver"
+招牌 A,sign0,Blender 原創，kit.py,專案原創，貼圖依各項授權,748,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • enamel, iron"
+招牌 B,sign1,Blender 原創，kit.py,專案原創，貼圖依各項授權,564,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • enamel, iron"
+霓虹 A,neon0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1380,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • enamel, light, iron"
+霓虹 B,neon1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1012,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • enamel, light, iron"
+天台水缸 A,tank0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1740,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, teak"
+天台水缸 B,tank1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1956,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, steel"
+機房 A,plantroom0,Blender 原創，kit.py,專案原創，貼圖依各項授權,800,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel"
+機房 B,plantroom1,Blender 原創，kit.py,專案原創，貼圖依各項授權,856,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, enamel, steel"
+棚架 A,scaffold0,Blender 原創，kit.py,專案原創，貼圖依各項授權,920,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,workshop.glb • meshopt • teak
+棚架 B,scaffold1,Blender 原創，kit.py,專案原創，貼圖依各項授權,920,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,workshop.glb • meshopt • teak
+海濱欄杆 A,pierRail0,Blender 原創，kit.py,專案原創，貼圖依各項授權,660,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, steel"
+海濱欄杆 B,pierRail1,Blender 原創，kit.py,專案原創，貼圖依各項授權,660,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, steel"
+海濱燈柱 A,lamp0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1628,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, steel, light"
+海濱燈柱 B,lamp1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1628,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, steel, light"
+繫纜樁 A,mooring0,Blender 原創，kit.py,專案原創，貼圖依各項授權,532,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, steel"
+繫纜樁 B,mooring1,Blender 原創，kit.py,專案原創，貼圖依各項授權,560,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, steel"
+救生圈 A,ring0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1396,1024×1024 × 3 / 材質,保留舊版後備,"pavement.glb • meshopt • iron, enamel"
+救生圈 B,ring1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1688,1024×1024 × 3 / 材質,保留舊版後備,"pavement.glb • meshopt • iron, enamel"
+碼頭 A,jetty0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1400,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • teak, aged, iron"
+碼頭 B,jetty1,Blender 原創，kit.py,專案原創，貼圖依各項授權,2304,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • teak, aged, iron, steel"
+護舷 A,fender0,Blender 原創，kit.py,專案原創，貼圖依各項授權,848,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, steel"
+護舷 B,fender1,Blender 原創，kit.py,專案原創，貼圖依各項授權,876,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • iron, steel"
+停泊船 A,boat0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1696,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • enamel, teak, smoke, frame, iron"
+停泊船 B,boat1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1788,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"workshop.glb • meshopt • enamel, teak, smoke, frame, iron, steel"
+榕樹 A,tree0,Blender 原創，kit.py,專案原創，貼圖依各項授權,11064,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"trees.glb • meshopt • bark, canopy"
+榕樹 B,tree1,Blender 原創，kit.py,專案原創，貼圖依各項授權,11064,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"trees.glb • meshopt • bark, canopy"
+灌木 A,shrub0,Blender 原創，kit.py,專案原創，貼圖依各項授權,2400,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"trees.glb • meshopt • bark, canopy"
+灌木 B,shrub1,Blender 原創，kit.py,專案原創，貼圖依各項授權,2400,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"trees.glb • meshopt • bark, canopy"
+盆栽 A,potted0,Blender 原創，kit.py,專案原創，貼圖依各項授權,2932,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"trees.glb • meshopt • iron, grey, beige, mud, bark, canopy"
+盆栽 B,potted1,Blender 原創，kit.py,專案原創，貼圖依各項授權,2920,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"trees.glb • meshopt • grey, mud, bark, canopy"
+棕櫚 A,palm0,Blender 原創，kit.py,專案原創，貼圖依各項授權,7436,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"trees.glb • meshopt • bark, canopy"
+棕櫚 B,palm1,Blender 原創，kit.py,專案原創，貼圖依各項授權,7684,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"trees.glb • meshopt • bark, canopy"
+觸覺磚 A,guide0,Blender 原創，kit.py,專案原創，貼圖依各項授權,524,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,pavement.glb • meshopt • tactile
+觸覺磚 B,guide1,Blender 原創，kit.py,專案原創，貼圖依各項授權,572,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,pavement.glb • meshopt • tactile
+路緣 A,kerb0,Blender 原創，kit.py,專案原創，貼圖依各項授權,840,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • kerb, paver"
+路緣 B,kerb1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1080,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • kerb, paver, enamel"
+井蓋 A,lid0,Blender 原創，kit.py,專案原創，貼圖依各項授權,1208,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,pavement.glb • meshopt • cover
+井蓋 B,lid1,Blender 原創，kit.py,專案原創，貼圖依各項授權,1248,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • cover, steel"
+渠蓋 A,drain0,Blender 原創，kit.py,專案原創，貼圖依各項授權,536,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, cover"
+渠蓋 B,drain1,Blender 原創，kit.py,專案原創，貼圖依各項授權,564,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"pavement.glb • meshopt • iron, cover, grate"
+尖沙咀廣場東北兩棟 LOD0,terrace0,Blender 自建，現有縮尺地塊 b3611617964 / b3630715633 外輪廓參考 Open3Dhk https://3d.map.gov.hk/,底圖資料版權屬香港特別行政區政府及相關機構，見 game/p3/source.html,49790,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"terrace-0.glb • meshopt • grey, smoke, beige, frame, iron, light, copper, silver, green, panel, mosaic, fair, blue"
+尖沙咀廣場東北兩棟 LOD1,terrace1,Blender 自建，現有縮尺地塊 b3611617964 / b3630715633 外輪廓參考 Open3Dhk https://3d.map.gov.hk/,底圖資料版權屬香港特別行政區政府及相關機構，見 game/p3/source.html,25806,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"terrace-1.glb • meshopt • grey, smoke, beige, frame, iron, light, copper, silver, green, panel, mosaic, fair, blue"
+尖沙咀廣場東北兩棟 LOD2,terrace2,Blender 自建，現有縮尺地塊 b3611617964 / b3630715633 外輪廓參考 Open3Dhk https://3d.map.gov.hk/,底圖資料版權屬香港特別行政區政府及相關機構，見 game/p3/source.html,4594,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"terrace-2.glb • meshopt • grey, smoke, beige, frame, green, iron, mosaic, fair, blue"
+尖沙咀廣場東北兩棟 LOD3,terrace3,Blender 自建，現有縮尺地塊 b3611617964 / b3630715633 外輪廓參考 Open3Dhk https://3d.map.gov.hk/,底圖資料版權屬香港特別行政區政府及相關機構，見 game/p3/source.html,1114,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"terrace-3.glb • meshopt • grey, smoke, beige, frame, green, mosaic, fair, blue"
+海堤石、壓頂與海濱扶手 A,quay0,海濱第 10 岸段，Blender 自建，quay.py,專案原創，貼圖依各項授權,1128,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"quay.glb • meshopt • seawall, grey, beige, steel, iron"
+海堤石、壓頂與海濱扶手 B,quay1,海濱第 10 岸段，Blender 自建，quay.py,專案原創，貼圖依各項授權,1548,1024×1024 × 3 / 材質,分區引擎檢視，待完整遊戲驗收,"quay.glb • meshopt • seawall, grey, beige, steel, iron"
+棕櫚 遠景 0,palm0-card,原創模型經 Blender 透明烘焙，impostor.py,專案原創，貼圖依各項授權,2,512×512,已接入分區,ETC1S，103–134 m 過渡，418–492 m 淡出，距離按格中心計
+棕櫚 遠景 1,palm1-card,原創模型經 Blender 透明烘焙，impostor.py,專案原創，貼圖依各項授權,2,512×512,已接入分區,ETC1S，103–134 m 過渡，418–492 m 淡出，距離按格中心計
+榕樹 遠景 0,tree0-card,原創模型經 Blender 透明烘焙，impostor.py,專案原創，貼圖依各項授權,2,512×512,已接入分區,ETC1S，103–134 m 過渡，418–492 m 淡出，距離按格中心計
+榕樹 遠景 1,tree1-card,原創模型經 Blender 透明烘焙，impostor.py,專案原創，貼圖依各項授權,2,512×512,已接入分區,ETC1S，103–134 m 過渡，418–492 m 淡出，距離按格中心計
+尖沙咀天星碼頭,TST-C2 / pier,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-36 / 19
+TST-C2 建築 LOD 0,district/TST-C2-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,7572,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-C2 建築 LOD 1,district/TST-C2-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,7052,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-C2 建築 LOD 2,district/TST-C2-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2996,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-C2 建築 LOD 3,district/TST-C2-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2960,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+酒店 10,TST-C4 / b3579717833,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,158 / 52
+商場 12,TST-C4 / b3591617945,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,162 / 100
+香港藝術館,TST-C4 / museum,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,130 / 85
+TST-C4 建築 LOD 0,district/TST-C4-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,27536,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-C4 建築 LOD 1,district/TST-C4-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,12288,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-C4 建築 LOD 2,district/TST-C4-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2180,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-C4 建築 LOD 3,district/TST-C4-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1560,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+住宅 04,TST-B3 / b3582017442,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,49.9612 / 204.3275
+酒店 24,TST-B3 / b3693015715,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,84 / 200
+TST-B3 建築 LOD 0,district/TST-B3-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,28352,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B3 建築 LOD 1,district/TST-B3-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,12872,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B3 建築 LOD 2,district/TST-B3-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1424,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B3 建築 LOD 3,district/TST-B3-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,684,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+商廈 09,TST-B2 / b3574117384,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-31.4447 / 211.5784
+住宅 18,TST-B2 / b3649815643,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-87 / 203.105
+TST-B2 建築 LOD 0,district/TST-B2-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,30268,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B2 建築 LOD 1,district/TST-B2-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,11612,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B2 建築 LOD 2,district/TST-B2-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1224,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B2 建築 LOD 3,district/TST-B2-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,648,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+唐樓 08,TST-B4 / b3617517964,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,118 / 200
+TST-B4 建築 LOD 0,district/TST-B4-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,12564,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B4 建築 LOD 1,district/TST-B4-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,4468,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B4 建築 LOD 2,district/TST-B4-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,572,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B4 建築 LOD 3,district/TST-B4-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,320,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+香港文化中心,TST-C5 / b3560617222,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,195 / 106.75
+香港太空館,TST-C5 / b3575217258,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,193.5 / 71.45
+工廈 07,TST-C5 / b3574117384,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,242 / 58
+商廈 16,TST-C5 / b3610617667,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,247.3461 / 104.6436
+TST-C5 建築 LOD 0,district/TST-C5-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,61872,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-C5 建築 LOD 1,district/TST-C5-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,27368,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-C5 建築 LOD 2,district/TST-C5-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,5872,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-C5 建築 LOD 3,district/TST-C5-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,3644,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+商場 05,TST-A3 / b3610617667,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,27.9879 / 250.9173
+唐樓 22,TST-A3 / b3581017541,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,62.7593 / 258.8081
+商廈 23,TST-A3 / b3713115748,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,30 / 316
+TST-A3 建築 LOD 0,district/TST-A3-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,39004,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A3 建築 LOD 1,district/TST-A3-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,15508,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A3 建築 LOD 2,district/TST-A3-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1600,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A3 建築 LOD 3,district/TST-A3-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,912,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+彌敦門戶,TST-B5 / tower,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,286.2685 / 210.9185
+TST-B5 建築 LOD 0,district/TST-B5-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,22376,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B5 建築 LOD 1,district/TST-B5-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,10168,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B5 建築 LOD 2,district/TST-B5-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,968,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-B5 建築 LOD 3,district/TST-B5-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,392,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+甲廈 06,TST-A2 / b3543217806,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-86.5 / 251
+酒店 17,TST-A2 / b3638215657,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-30 / 258
+TST-A2 建築 LOD 0,district/TST-A2-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,29616,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A2 建築 LOD 1,district/TST-A2-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,11304,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A2 建築 LOD 2,district/TST-A2-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1108,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A2 建築 LOD 3,district/TST-A2-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,616,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+住宅 11,TST-A4 / b3745015639,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,110 / 258
+商場 19,TST-A4 / b3463015827,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,94 / 314
+HARBOUR NEXUS,TST-A4 / tower,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,184.1453 / 251.818
+1881 Heritage,TST-A4 / heritage,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,101 / 228
+TST-A4 建築 LOD 0,district/TST-A4-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,72956,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A4 建築 LOD 1,district/TST-A4-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,39428,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A4 建築 LOD 2,district/TST-A4-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,14296,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A4 建築 LOD 3,district/TST-A4-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,13404,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+工廈 14,TST-A1 / b3617517964,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-124 / 259.425
+住宅 25,TST-A1 / b3397015947,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-116 / 228
+TST-A1 建築 LOD 0,district/TST-A1-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,22088,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A1 建築 LOD 1,district/TST-A1-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,8296,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A1 建築 LOD 2,district/TST-A1-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,940,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A1 建築 LOD 3,district/TST-A1-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,572,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+甲廈 20,TST-A5 / b3376916222,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,222 / 254
+工廈 21,TST-A5 / b3574117384,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,222 / 312
+海防匯,TST-A5 / tower,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,281.3 / 244.5
+半島酒店,TST-A5 / hotel,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,216 / 218
+TST-A5 建築 LOD 0,district/TST-A5-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,53572,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A5 建築 LOD 1,district/TST-A5-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,25828,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A5 建築 LOD 2,district/TST-A5-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,6248,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+TST-A5 建築 LOD 3,district/TST-A5-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,5128,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+長江集團中心,HK-C2 / b3458315630,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-645.6 / -1317.1
+HK-C2 建築 LOD 0,district/HK-C2-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,19192,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C2 建築 LOD 1,district/HK-C2-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,11352,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C2 建築 LOD 2,district/HK-C2-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1308,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C2 建築 LOD 3,district/HK-C2-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,868,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+金鐘廊,HK-C4 / harcourt,Blender 原創外觀，位置及尺寸沿用遊戲 p1,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-439.4526 / -1294.3003
+嘉庭,HK-C4 / court,Blender 原創外觀，位置及尺寸沿用遊戲 p1,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-392.552 / -1311.6337
+甲廈 24,HK-C4 / b3380716211,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-438.5613 / -1336.4115，合併 b3371515740
+HK-C4 建築 LOD 0,district/HK-C4-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,49868,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C4 建築 LOD 1,district/HK-C4-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,21612,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C4 建築 LOD 2,district/HK-C4-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2092,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C4 建築 LOD 3,district/HK-C4-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1008,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+皇后大道中,HK-B3 / north,Blender 原創外觀，位置及尺寸沿用遊戲 p1,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-489.547 / -1188.5224
+酒店 13,HK-B3 / b3376916222,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-518 / -1192
+商場 23,HK-B3 / b3482115673,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-485.3049 / -1151.2484
+甲廈 32,HK-B3 / b3421815978,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-536.7114 / -1162.8603
+HK-B3 建築 LOD 0,district/HK-B3-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,64976,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B3 建築 LOD 1,district/HK-B3-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,28120,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B3 建築 LOD 2,district/HK-B3-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2752,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B3 建築 LOD 3,district/HK-B3-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1316,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+商場 15,HK-D3 / b3474915699,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-540.1473 / -1368.3284
+商場 31,HK-D3 / b3397015947,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-490 / -1386
+甲廈 35,HK-D3 / b3413415908,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-505.0162 / -1355.6635
+甲廈 49,HK-D3 / b3657415673,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-551.3922 / -1437.7945
+甲廈 51,HK-D3 / b3482115673,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-508.628 / -1442.6304
+HK-D3 建築 LOD 0,district/HK-D3-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,76988,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D3 建築 LOD 1,district/HK-D3-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,33564,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D3 建築 LOD 2,district/HK-D3-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,3592,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D3 建築 LOD 3,district/HK-D3-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1724,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+商廈 14,HK-B2 / b3401016052,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-626.3211 / -1223.0214
+甲廈 43,HK-B2 / b3406516298,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-598 / -1232
+HK-B2 建築 LOD 0,district/HK-B2-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,28632,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B2 建築 LOD 1,district/HK-B2-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,10760,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B2 建築 LOD 2,district/HK-B2-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1168,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B2 建築 LOD 3,district/HK-B2-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,632,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+花園道,HK-B4 / garden,Blender 原創外觀，位置及尺寸沿用遊戲 p1,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-428.5183 / -1197.198
+中環步廊,HK-B4 / chater,Blender 原創外觀，位置及尺寸沿用遊戲 p1,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-386.6358 / -1217.893
+住宅 12,HK-B4 / b3426615729,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-378.5189 / -1170.9697
+商廈 18,HK-B4 / b3468115836,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-424.1028 / -1150.3519
+HK-B4 建築 LOD 0,district/HK-B4-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,70212,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B4 建築 LOD 1,district/HK-B4-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,31980,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B4 建築 LOD 2,district/HK-B4-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2916,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B4 建築 LOD 3,district/HK-B4-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1352,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+甲廈 17,HK-D2 / b3426615729,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-622.761 / -1410.9181
+甲廈 25,HK-D2 / b3408615727,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-575.1519 / -1354.8726
+商廈 30,HK-D2 / b3405516304,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-587.7132 / -1424.2583
+HK-D2 建築 LOD 0,district/HK-D2-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,54728,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D2 建築 LOD 1,district/HK-D2-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,21936,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D2 建築 LOD 2,district/HK-D2-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2504,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D2 建築 LOD 3,district/HK-D2-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1116,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+甲廈 16,HK-D4 / b3408616210,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-422 / -1370
+HK-D4 建築 LOD 0,district/HK-D4-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,17692,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D4 建築 LOD 1,district/HK-D4-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,6652,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D4 建築 LOD 2,district/HK-D4-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,764,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D4 建築 LOD 3,district/HK-D4-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,352,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+住宅 36,HK-C1 / b3408616210,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-692.4515 / -1261.2643
+HK-C1 建築 LOD 0,district/HK-C1-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,13464,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C1 建築 LOD 1,district/HK-C1-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,6088,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C1 建築 LOD 2,district/HK-C1-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,704,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C1 建築 LOD 3,district/HK-C1-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,336,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+力寶中心,HK-C5 / lippo,Blender 原創外觀，位置及尺寸沿用遊戲 p1,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-351.1 / -1328.4
+HK-C5 建築 LOD 0,district/HK-C5-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,52976,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C5 建築 LOD 1,district/HK-C5-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,26080,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C5 建築 LOD 2,district/HK-C5-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,3476,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-C5 建築 LOD 3,district/HK-C5-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2080,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+甲廈 11,HK-A3 / b3397015947,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-552 / -1056
+皇后廊,HK-A3 / tower,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-537.7832 / -1122.2734
+HK-A3 建築 LOD 0,district/HK-A3-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,42772,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A3 建築 LOD 1,district/HK-A3-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,14516,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A3 建築 LOD 2,district/HK-A3-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1416,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A3 建築 LOD 3,district/HK-A3-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,684,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+住宅 52,HK-E3 / b3591617945,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-486 / -1476
+甲廈 56,HK-E3 / b3711715005,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-470 / -1534
+甲廈 57,HK-E3 / b3334315726,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-538 / -1498
+HK-E3 建築 LOD 0,district/HK-E3-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,49672,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E3 建築 LOD 1,district/HK-E3-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,19936,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E3 建築 LOD 2,district/HK-E3-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2116,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E3 建築 LOD 3,district/HK-E3-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1052,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+滙豐總行,HK-B1 / b3447515691,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-671 / -1228
+住宅 20,HK-B1 / b3405516304,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-738.8621 / -1197.0686
+HK-B1 建築 LOD 0,district/HK-B1-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,43576,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B1 建築 LOD 1,district/HK-B1-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,23608,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B1 建築 LOD 2,district/HK-B1-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,7096,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B1 建築 LOD 3,district/HK-B1-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,6120,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+酒店 29,HK-B5 / b3401016052,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-262.6548 / -1178.3896
+甲廈 33,HK-B5 / b3376916222,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-263.5297 / -1215.8931
+商廈 38,HK-B5 / b3474915699,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-324 / -1220
+商廈 42,HK-B5 / b3421216047,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-322.2718 / -1191.1089
+HK-B5 建築 LOD 0,district/HK-B5-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,53888,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B5 建築 LOD 1,district/HK-B5-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,23752,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B5 建築 LOD 2,district/HK-B5-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2688,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-B5 建築 LOD 3,district/HK-B5-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1308,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+商廈 22,HK-D1 / b3376916222,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-741.7617 / -1412.9977
+商廈 26,HK-D1 / b3380716211,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-740.4201 / -1368.6825
+住宅 28,HK-D1 / b3509915604,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-705.9339 / -1378.1149
+山頂纜車總站,HK-D1 / tower,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-671.1 / -1443.8
+HK-D1 建築 LOD 0,district/HK-D1-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,74668,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D1 建築 LOD 1,district/HK-D1-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,30628,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D1 建築 LOD 2,district/HK-D1-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,3272,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D1 建築 LOD 3,district/HK-D1-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1668,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+金鐘道,HK-D5 / pacific,Blender 原創外觀，位置及尺寸沿用遊戲 p1,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-300.427 / -1348.0107
+甲廈 19,HK-D5 / b3421815978,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-288 / -1376
+HK-D5 建築 LOD 0,district/HK-D5-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,37080,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D5 建築 LOD 1,district/HK-D5-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,13672,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D5 建築 LOD 2,district/HK-D5-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1484,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-D5 建築 LOD 3,district/HK-D5-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,712,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+酒店 37,HK-A2 / b3474915699,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-604 / -1112
+畢打匯,HK-A2 / tower,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-637.3724 / -1110.0036
+HK-A2 建築 LOD 0,district/HK-A2-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,30004,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A2 建築 LOD 1,district/HK-A2-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,14884,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A2 建築 LOD 2,district/HK-A2-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1304,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A2 建築 LOD 3,district/HK-A2-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,620,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+甲廈 27,HK-A4 / b3408616210,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-366 / -1104
+商廈 34,HK-A4 / b3408615727,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-379.1522 / -1073.043
+商場 39,HK-A4 / b3463015827,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-413.7916 / -1058.6394
+HK-A4 建築 LOD 0,district/HK-A4-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,44628,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A4 建築 LOD 1,district/HK-A4-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,17188,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A4 建築 LOD 2,district/HK-A4-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1936,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A4 建築 LOD 3,district/HK-A4-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1008,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+商場 55,HK-E2 / b3581017541,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-622 / -1484
+HK-E2 建築 LOD 0,district/HK-E2-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,17912,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E2 建築 LOD 1,district/HK-E2-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,7112,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E2 建築 LOD 2,district/HK-E2-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,616,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E2 建築 LOD 3,district/HK-E2-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,344,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+商場 47,HK-E4 / b3426615729,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-360.6 / -1499.2
+羅便臣半山峰,HK-E4 / tower,Blender 原創外觀，位置及尺寸沿用遊戲 old,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-451.6165 / -1468.7179
+HK-E4 建築 LOD 0,district/HK-E4-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,40168,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E4 建築 LOD 1,district/HK-E4-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,19264,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E4 建築 LOD 2,district/HK-E4-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1856,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E4 建築 LOD 3,district/HK-E4-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,756,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+甲廈 40,HK-A1 / b3408615727,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-708 / -1104
+HK-A1 建築 LOD 0,district/HK-A1-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,13140,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A1 建築 LOD 1,district/HK-A1-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,5252,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A1 建築 LOD 2,district/HK-A1-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,644,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A1 建築 LOD 3,district/HK-A1-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,320,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+住宅 44,HK-A5 / b3406516298,Blender 原創外觀，位置及尺寸沿用遊戲 p2,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-334.3776 / -1095.3906
+HK-A5 建築 LOD 0,district/HK-A5-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,13132,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A5 建築 LOD 1,district/HK-A5-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,5716,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A5 建築 LOD 2,district/HK-A5-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,672,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-A5 建築 LOD 3,district/HK-A5-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,340,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+酒店 45,HK-E1 / b3325716463,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-749.9321 / -1528.5711
+商廈 46,HK-E1 / b3574915637,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-706.5929 / -1483.5219
+酒店 53,HK-E1 / b3574117384,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-692 / -1546
+商廈 58,HK-E1 / b3463015827,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-676 / -1484
+HK-E1 建築 LOD 0,district/HK-E1-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,72780,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E1 建築 LOD 1,district/HK-E1-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,28068,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E1 建築 LOD 2,district/HK-E1-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,2780,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E1 建築 LOD 3,district/HK-E1-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1376,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+甲廈 48,HK-E5 / b3468115836,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-324.5 / -1468.8
+商廈 50,HK-E5 / b3730314692,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-266.9765 / -1489.4548
+商廈 54,HK-E5 / b3574117384,Blender 原創外觀，位置及尺寸沿用遊戲 p3,專案原創，沿用材質授權及遊戲地理資料聲明,按格合併,共用 1024×1024 × 3,已接入，待整城驗收,-308 / -1504
+HK-E5 建築 LOD 0,district/HK-E5-0.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,46992,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E5 建築 LOD 1,district/HK-E5-1.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,19368,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E5 建築 LOD 2,district/HK-E5-2.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,1864,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+HK-E5 建築 LOD 3,district/HK-E5-3.glb,authoring/v6/district/architect.py 與 landmarks.py,專案原創，貼圖依各項授權,964,共用 1024×1024 × 3,已接入,meshopt，UV 以公尺投射，頂點 AO
+永安冰室|WING ON CAFE,district/fronts.glb / shopfront0,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1788,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+海星茶樓|STAR TEA HOUSE,district/fronts.glb / shopfront1,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2340,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+中環洋行|CENTRAL TRADING,district/fronts.glb / shopfront2,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1928,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+錦華餅家|KAM WAH BAKERY,district/fronts.glb / shopfront3,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2476,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+新藝唱片|SUN NGAI RECORDS,district/fronts.glb / shopfront4,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2548,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+東方珠寶|ORIENT JEWELLERY,district/fronts.glb / shopfront5,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2136,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+榮記麵家|WING KEE NOODLES,district/fronts.glb / shopfront6,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2544,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+維港書局|HARBOUR BOOKS,district/fronts.glb / shopfront7,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2416,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+南洋商行|NANYANG COMPANY,district/fronts.glb / shopfront8,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2252,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+文華旅店|MAN WAH HOTEL,district/fronts.glb / shopfront9,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1892,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+海濱戲院|BAY CINEMA,district/fronts.glb / shopfront10,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2472,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+福來藥房|FOOK LOI PHARMACY,district/fronts.glb / shopfront11,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2412,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+花園道|GARDEN ROAD,district/fronts.glb / shopfront12,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1776,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+金鐘廊|QUEENSWAY PLAZA,district/fronts.glb / shopfront13,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2256,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+皇后大道中|QUEENS ROAD CENTRAL,district/fronts.glb / shopfront14,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2168,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+金鐘道|QUEENSWAY,district/fronts.glb / shopfront15,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1972,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+嘉庭|THE COURT,district/fronts.glb / shopfront16,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1460,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+中環步廊|CENTRAL WALK,district/fronts.glb / shopfront17,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1876,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+畢打匯|PEDDER PLACE,district/fronts.glb / shopfront18,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1780,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+長江集團中心|CHEUNG KONG CENTER,district/fronts.glb / shopfront19,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2512,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+力寶中心|LIPPO CENTRE,district/fronts.glb / shopfront20,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1708,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+香港文化中心|CULTURAL CENTRE,district/fronts.glb / shopfront21,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2152,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+山頂纜車|PEAK TRAM,district/fronts.glb / shopfront22,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,1988,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+海防匯|HAIPHONG PLACE,district/fronts.glb / shopfront23,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2004,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+彌敦門戶|NATHAN GATE,district/fronts.glb / shopfront24,專案立體文字，Noto Sans CJK Bold,字體 SIL OFL 1.1，立體字牌為專案設計,2224,共用 1024×1024 × 3,已接入,Blender 匯出面數，店名及擺位為遊戲設計
+雙岸街區配置,district/plan.json,P4 遊戲資料與 v6 分區規劃,地理資料聲明見 p1、p2、p3 的 source.html,—,—,已接入,手動指定地標及鏡頭，按路沿及空地條件配置街道物件
+茶餐廳 立體櫥窗 A,district/highstreet.glb / vitrine0,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,4460,共用 1024×1024 × 3,保留舊版後備,"Meshopt · 149 處 · enamel, frame, light, silver, teak"
+書局 立體櫥窗 B,district/highstreet.glb / vitrine1,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,4428,共用 1024×1024 × 3,保留舊版後備,"Meshopt · 196 處 · enamel, frame, light, silver, teak"
+西餅 立體櫥窗 C,district/highstreet.glb / vitrine2,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,4852,共用 1024×1024 × 3,保留舊版後備,"Meshopt · 138 處 · enamel, frame, light, silver, teak"
+鐘錶 立體櫥窗 D,district/highstreet.glb / vitrine3,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,7004,共用 1024×1024 × 3,保留舊版後備,"Meshopt · 222 處 · enamel, frame, light, silver, teak"
+唱片 立體櫥窗 E,district/highstreet.glb / vitrine4,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,3068,共用 1024×1024 × 3,保留舊版後備,"Meshopt · 183 處 · enamel, frame, light, silver, teak"
+涼茶 立體櫥窗 F,district/highstreet.glb / vitrine5,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,5268,共用 1024×1024 × 3,保留舊版後備,"Meshopt · 198 處 · enamel, frame, light, silver, teak"
+茶餐廳 雙面燈箱 A,district/highstreet.glb / blade0,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,2388,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 28 處 · frame, enamel, light"
+書局 雙面燈箱 B,district/highstreet.glb / blade1,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1172,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 61 處 · frame, enamel, light"
+西餅 雙面燈箱 C,district/highstreet.glb / blade2,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1340,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 30 處 · frame, enamel, light"
+鐘錶 雙面燈箱 D,district/highstreet.glb / blade3,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1820,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 71 處 · frame, enamel, light"
+唱片 雙面燈箱 E,district/highstreet.glb / blade4,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,876,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 49 處 · frame, enamel, light"
+涼茶 雙面燈箱 F,district/highstreet.glb / blade5,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1100,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 65 處 · frame, enamel, light"
+冰室 雙面燈箱 G,district/highstreet.glb / blade6,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1004,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 28 處 · frame, enamel, light"
+旅店 雙面燈箱 H,district/highstreet.glb / blade7,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1036,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 23 處 · frame, enamel, light"
+摺臂簷篷 A,district/highstreet.glb / valance0,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1776,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 211 處 · enamel, frame, light"
+摺臂簷篷 B,district/highstreet.glb / valance1,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1776,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 88 處 · enamel, frame, light"
+摺臂簷篷 C,district/highstreet.glb / valance2,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1776,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 93 處 · enamel, frame, light"
+摺臂簷篷 D,district/highstreet.glb / valance3,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1776,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 95 處 · enamel, frame, light"
+行人資訊牌 A,district/highstreet.glb / guideboard0,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,3200,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 18 處 · frame, enamel, light"
+行人資訊牌 B,district/highstreet.glb / guideboard1,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,2856,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 22 處 · frame, enamel, light"
+雙面餐牌 A,district/highstreet.glb / menuBoard0,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1008,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 52 處 · teak, enamel, light, frame"
+雙面餐牌 B,district/highstreet.glb / menuBoard1,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1008,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 44 處 · teak, enamel, light, frame"
+碼頭繫鏈護舷 A,district/highstreet.glb / berth0,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,1024,共用 1024×1024 × 3,保留舊版後備,"Meshopt · 6 處 · iron, frame"
+碼頭繫鏈護舷 B,district/highstreet.glb / berth1,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,584,共用 1024×1024 × 3,保留舊版後備,"Meshopt · 6 處 · iron, frame"
+冰室露天茶座 A,district/highstreet.glb / bistro0,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,3100,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 34 處 · frame, enamel, teak"
+冰室露天茶座 B,district/highstreet.glb / bistro1,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,2832,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 30 處 · frame, enamel, teak"
+茶餐廳圓桌 C,district/highstreet.glb / bistro2,專案立體模型及 Noto CJK 字體,字體 SIL OFL 1.1，材質與原庫共用,2344,共用 1024×1024 × 3,已接入，等待實機檢視,"Meshopt · 61 處 · frame, enamel, teak"
+茶餐廳 茶具與荔枝,district/atelier.glb / vitrine0,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,19384,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 149 處 · Page, Porcelain, enamel, frame, light, silver, teak · 物件庫含第一種陳列，遊戲使用兩套與兩級細節"
+書局 皮裝書與散頁,district/atelier.glb / vitrine1,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,27521,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 196 處 · Binding, Page, enamel, frame, light, silver, teak · 物件庫含第一種陳列，遊戲使用兩套與兩級細節"
+西餅 層酥與蛋糕,district/atelier.glb / vitrine2,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,59230,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 138 處 · Page, Patisserie, enamel, frame, light, silver, teak · 物件庫含第一種陳列，遊戲使用兩套與兩級細節"
+鐘錶 懷錶與腕錶,district/atelier.glb / vitrine3,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,31772,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 222 處 · Timepiece, copper, crystal, enamel, frame, light, silver, skinHide, teak · 物件庫含第一種陳列，遊戲使用兩套與兩級細節"
+唱片 黑膠與卡式機,district/atelier.glb / vitrine4,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,27572,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 183 處 · Artwork, Lacquer, Page, crystal, enamel, frame, light, silver, teak · 物件庫含第一種陳列，遊戲使用兩套與兩級細節"
+涼茶 釉陶器皿,district/atelier.glb / vitrine5,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,19620,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 198 處 · Porcelain, enamel, frame, light, silver, teak · 物件庫含第一種陳列，遊戲使用兩套與兩級細節"
+木座椅 漆面與螺栓 A,district/atelier.glb / bench0,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,630,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,Meshopt · 207 處 · Quayside
+海濱救生圈 A,district/atelier.glb / ring0,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,2482,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 0 處 · frame, enamel, light, Quayside"
+碼頭輪胎護舷 A,district/atelier.glb / berth0,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,3616,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 6 處 · frame, Quayside"
+港內航道浮標 A,district/atelier.glb / channel0,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,610,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,Meshopt · 3 處 · Quayside
+木座椅 漆面與螺栓 B,district/atelier.glb / bench1,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,630,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,Meshopt · 194 處 · Quayside
+海濱救生圈 B,district/atelier.glb / ring1,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,2482,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 23 處 · frame, enamel, light, Quayside"
+碼頭輪胎護舷 B,district/atelier.glb / berth1,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,1896,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,"Meshopt · 6 處 · frame, Quayside"
+港內航道浮標 B,district/atelier.glb / channel1,district/Sources.csv,專案原創、CC0 素材及 OFL 字型,610,依材質 1024 或 2048，三張一組,分區與物件庫已繪製，待實機,Meshopt · 4 處 · Quayside
+烘焙酥皮與蛋糕,Patisserie,district/Sources.csv,來源依登錄表,—,電腦 2048，手機 1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM
+懷錶、腕錶與皮革,Timepiece,district/Sources.csv,來源依登錄表,—,電腦 2048，手機 1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM
+皮裝書脊與燙金,Binding,district/Sources.csv,來源依登錄表,—,電腦 2048，手機 1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM
+書頁、布紋與卡式機,Page,district/Sources.csv,來源依登錄表,—,電腦 2048，手機 1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM
+茶具、瓷釉與果品,Porcelain,district/Sources.csv,來源依登錄表,—,電腦 2048，手機 1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM
+救生圈、輪胎、浮標與長椅,Quayside,district/Sources.csv,來源依登錄表,—,電腦 2048，手機 1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM
+唱片封套印刷紙,Artwork,district/Sources.csv,來源依登錄表,—,1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM
+黑膠壓片,Lacquer,district/Sources.csv,來源依登錄表,—,1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM
+錶鏡,SurfaceImperfections003,district/Sources.csv,來源依登錄表,—,1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM
+皮革襯墊,brown_leather,district/Sources.csv,來源依登錄表,—,1024 × 3,分區及物件庫已繪製，待實機,KTX2 / base + normal + ORM

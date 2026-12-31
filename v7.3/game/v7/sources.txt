@@ -1,0 +1,35 @@
+維港風雲 V7.3　兩岸街面
+以實際遊戲地塊為基礎。1,236 棟限於 P2、P3 的普通樓宇，排除舊樣板接管的樓身與重疊地塊，不能當成全部香港建築。地塊編號沿用去重前的 P2、P3 清單順序，編號從 0 起。frontages.csv 提供逐棟座標、櫥窗與天台記錄。四面有窗不代表每段牆均有店面。
+街景模型由本專案透過 Three.js 製作。joinery.js 有 12 款店頭、5 款樓面構件、供水、花槽、繫泊燈及連廊燈具。civic.json 來自現有地政總署模型的折線，供 9 棟原有地標加立體金屬包邊。未將這些細部稱為新建地標。shops.ktx2 以 Noto CJK（SIL OFL，授權見 ../v6/district/Noto-CJK.txt）排印原創商號和區牌，含 mipmaps。櫃體、商品與市區植栽使用既有素材庫。
+harbour.js 依區載入同名 JSON 和 BIN。BIN 每筆 16 bytes，little-endian，依次是 fittings 索引 u8、X 和 Z 毫米 i32、Y 厘米 u16、方向乘一萬 i16、倍率乘一百 u8、牌號 u8、橫向倍率乘一百 u8。店頭依牌號選擇商品，包含近景及中距離版本。區域檔逾時先保留舊配置並重試。
+light/banks.js 移除灣仔重複樓身與底座舊色塊，light/finish.glsl 處理幕牆與窗後空間。v6/districts.js 更新可進入室內的地坪接縫。未改動人物、道路、碰撞、駕駛和存檔。商店為展示櫥窗，沒有增開室內空間。
+接手先看 progress.csv、frontages.csv、test.json。實機幀率未測試。全圖接縫、山線、地標真實度、逐街穿模及 121 個未確認平坦支承的天台仍待核對。
+
+以下為首版 V7 資產記錄
+維港風雲 V7　資產與實作紀錄
+新增場景以香港為題材，店名與分區陳列為遊戲創作。區界依遊戲坐標劃分。沒有將 1,235 個外牆配色位置當成獨立的實景樓宇。
+kit.glb 由本專案在 Blender 以米為單位建模、倒角與配置 UV，使用 meshopt 壓縮。letter.ktx2 為原創雙語店牌排版，使用 Noto Sans / Serif CJK 字體（SIL OFL）輸出字圖，UASTC 與 mipmaps。使用現有 Metal009、teak_veneer、granite_tile 及玻璃等材質，見 ../v6/assets.csv。櫥窗及商品來源見 ../v6/district/Sources.csv。沿用 V6 的房間烘焙圖與葉片材質。
+政府資料來源為香港特別行政區政府地政總署 Open3Dhk 及數碼地形模型。香港特別行政區政府及有關機構擁有相關資料知識產權。現有遊戲用縮放及移位配合道路，部分街廓重用樓型。地標與地圖標籤以遊戲為準。
+區域資料每列依次為物件、世界 X／Y／Z、繞 Y 軸角度（弧度）、尺寸、招牌索引、局部橫向倍率。index.json 是範圍與鏡位，coats.json 是 X、Z、外牆編號、分區編號。links.json 是連廊起點。V6 進度檔為歷史記錄。請以本區 progress.csv 及 test.json 為準。
+主程式 light/game.js 的 HK5 及沿岸地標段包含入口細部。v6/districts.js 提供現有材質、樓板、植栽及櫥窗，v7/harbour.js 依區載入、按距離分層顯示。light/banks.js 及 light/finish.glsl 處理外牆與透視窗景。特寫房間為視差貼圖，不提供額外可進入空間。現有道路、可進入室內、碰撞及存檔沿用，新增玻璃連廊只供觀賞。未增設高架行車路線。
+模型三角形數
+{
+ "plantDeck0": 1660,
+ "plantDeck1": 1356,
+ "plantDeck2": 1144,
+ "cooler": 800,
+ "lattice": 1068,
+ "deli": 1554,
+ "arcade": 706,
+ "housing": 970,
+ "stall": 2546,
+ "pierSeat": 512,
+ "pierBarrier": 516,
+ "lightPost": 276,
+ "bitt": 220,
+ "stoneBank": 792,
+ "wayboard": 426,
+ "gallerySpan": 948,
+ "gully": 640,
+ "bladeSign": 180
+}
