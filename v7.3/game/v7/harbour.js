@@ -1,3 +1,4 @@
+import {landmarks74} from './landmarks74.js';
 import {addRoom74} from '../light/interiors.js';
 import {joinery} from './joinery.js';
 const fittings=["brace73","plantDeck2","shop736","shop733","bay731","plate73","shop7310","shop735","shop738","shop737","shop730","bay730","drain73","shop731","plantDeck1","bay732","shop7311","tank73","plantDeck0","shop734","shop739","bay733","shop732","bay734","potted1","lamp0","bistro2","bench0","menuBoard1","potted0","bistro1","bistro0","menuBoard0","lamp1","bench1","quay73","bed73","shrub1","shrub0","rim731","rim735","rim736","rim7311","rim7312","rim7313","rim7314","rim7315","rim7316"];
@@ -19,7 +20,9 @@ async function get(name,method='json'){
  const r=await fetch(new URL(name,import.meta.url).href,{signal:AbortSignal.timeout?.(20000)});
  if(!r.ok)throw Error(name+' '+r.status);return r[method]()
 }
-const radius=k=>k==='recess74'?57:k.startsWith('menuBoard')?29:k.startsWith('bistro')?43:k.startsWith('rim73')?288:k.startsWith('shop73')?59:k.startsWith('bay73')?118:k==='bed73'?78:k==='brace73'?148:k==='tank73'?244:k==='drain73'?74:k==='plate73'?39:k==='quay73'?116:k.startsWith('stock')?9:k.startsWith('tray')?25:k.startsWith('vitrine')?57:k==='gallerySpan'?290:k.startsWith('plantDeck')?244:/^(tree|palm)/.test(k)?145:/^(stoneBank|pierBarrier|lightPost)/.test(k)?118:/^(deli|housing|arcade|stall|bladeSign)/.test(k)?90:k==='gully'?39:65;
+const detail74={lane74:59,roofVent74:244,beacon74:244,grate74:32,soffit74:100,coping74:106};
+const radius=k=>detail74[k]??(k.startsWith('landmark74_')?290:legacyRadius(k));
+const legacyRadius=k=>k==='recess74'?57:k.startsWith('menuBoard')?29:k.startsWith('bistro')?43:k.startsWith('rim73')?288:k.startsWith('shop73')?59:k.startsWith('bay73')?118:k==='bed73'?78:k==='brace73'?148:k==='tank73'?244:k==='drain73'?74:k==='plate73'?39:k==='quay73'?116:k.startsWith('stock')?9:k.startsWith('tray')?25:k.startsWith('vitrine')?57:k==='gallerySpan'?290:k.startsWith('plantDeck')?244:/^(tree|palm)/.test(k)?145:/^(stoneBank|pierBarrier|lightPost)/.test(k)?118:/^(deli|housing|arcade|stall|bladeSign)/.test(k)?90:k==='gully'?39:65;
 function shade(T,maps,letter,day,labels,room){
  const a=maps.get('Metal009'),b=maps.get('teak_veneer'),c=maps.get('granite_tile');
  const m=new T.MeshStandardMaterial({vertexColors:true,map:a.base,normalMap:a.normal,roughnessMap:a.orm,normalScale:new T.Vector2(.125,.125),envMapIntensity:.83,roughness:.87});
@@ -90,6 +93,7 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
  const pools=new Map(),coats=new Map(),tiles=new Map(),temp=new T.Matrix4(),obj=new T.Object3D(),jobs=new Set(),nodes=new Map();
  kit.scene.traverse(o=>{if(o.isMesh)nodes.set(o.name,o)});
  joinery(T,nodes,await get('./civic.json').catch(e=>{stat.errors.civic=String(e);return {}}));
+ const places74=landmarks74(T,nodes);
  const cache73=new Map();
  function exists(id){
   if(!cache73.has(id))cache73.set(id,nodes.has(id)||!!meshOf(id));
@@ -98,7 +102,7 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
  let stale=true,previous=new T.Vector3(1e7,1e7,1e7),now=null;
  function group(id){
   if(pools.has(id))return pools.get(id);
-  const src=nodes.get(id),cap=id.startsWith('rim73')?1:id.startsWith('bay73')?336:/^(shop73|bed73|plate73|quay73|vitrine|tank73|plantDeck|brace73)/.test(id)?128:id==='gallerySpan'?128:id==='pierBarrier'||id==='stoneBank'?108:/^(tree|shrub|palm)/.test(id)?160:128;
+  const src=nodes.get(id),cap=/^(landmark74_|rim73)/.test(id)?1:id.startsWith('bay73')?336:/^(shop73|bed73|plate73|quay73|vitrine|tank73|plantDeck|brace73)/.test(id)?128:id==='gallerySpan'?128:id==='pierBarrier'||id==='stoneBank'?108:/^(tree|shrub|palm)/.test(id)?160:128;
   const parts=src?[src]:groupFinish(T,lib,meshOf(id)),rows=[],limit=radius(id);
   for(const o of parts){
    const g=o.geometry;
@@ -160,11 +164,13 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
    const dist=Math.hypot(Math.max(0,x-p.x,p.x-u),Math.max(0,z-p.z,p.z-v));
    if((!c.buckets||c.partial)&&!c.busy&&dist<373&&!(performance.now()<c.retry)){
     c.busy=true;
-    const j=Promise.all([get(c.id+'.json'),c.kit73?get(c.id+'.bin','arrayBuffer').then(buf=>fitted(buf,c.kit73)).catch(e=>{stat.errors[c.id+'73']=String(e);return null}):[]])
-    .then(([old,more])=>{
+    const j=Promise.all([get(c.id+'.json'),get('extra74/'+c.id+'.json').catch(e=>{stat.errors[c.id+'74']=String(e);return null}),c.kit73?get(c.id+'.bin','arrayBuffer').then(buf=>fitted(buf,c.kit73)).catch(e=>{stat.errors[c.id+'73']=String(e);return null}):[]])
+    .then(([base,extra,more])=>{
+     const old=base.concat(places74[c.id]||[],extra||[]);
+     if(extra!==null)delete stat.errors[c.id+'74'];
      if(more===null){if(!c.buckets)attach(c,old);c.retry=performance.now()+4000;c.partial=true;return}
      if(c.buckets)detach(c);
-     c.partial=false;delete stat.errors[c.id+'73'];attach(c,old.concat(more))
+     c.partial=extra===null;if(c.partial)c.retry=performance.now()+4000;delete stat.errors[c.id+'73'];attach(c,old.concat(more))
     }).catch(e=>{c.retry=performance.now()+9000;stat.errors[c.id]=String(e)}).finally(()=>{jobs.delete(j);c.busy=false;stale=true});
     jobs.add(j)
    }else if(c.buckets&&dist>535){

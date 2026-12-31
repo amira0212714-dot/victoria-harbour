@@ -1,3 +1,4 @@
+import {bridge74} from '../v7/landmarks74.js';
 import {rooms74} from './interiors.js';
 import {finish} from './facade.js';
 import {landscape} from '../p3/relief.js';
@@ -231,6 +232,7 @@ export async function prepare(T,lite){
    b.entrance=mesh;root.add(mesh);
   }
   for(const b of buildings)if(b.kind===6||b.kind===8)foyer(b);
+  bridge74(T,root,ground,buildings);
   for(const k of Object.keys(geom))if(k.endsWith('f')||k.endsWith('r'))delete geom[k];
   function baseLayer(b,show){
     if(show===!!b.close)return;
