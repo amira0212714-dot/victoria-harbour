@@ -247,6 +247,7 @@ const PRESET_ALIASES = Object.freeze({
 });
 
 const DEFAULT_ENV_CONFIG = Object.freeze({
+  frontLateralBalance: 0.80, // provisional arcade handling balance; validate in game
   wetness: 0, // 0 = 乾地, 1 = 暴雨濕地
   wetGripLoss: 0.32, // 滿濕地抓地折減比例
   surfaceGrip: 1.0, // 路面基礎摩擦倍率
@@ -523,28 +524,31 @@ export function stepVehicle(state, input = {}, config, dt, env) {
     const maxFootBrakeGrip = muFront * FzFront + muRear * FzRear;
     const footBrakeMag = effBrakeInput * Math.min(cfg.maxBrakeForce, maxFootBrakeGrip);
     const handbrakeMag = rawHandbrake * muRear * FzRear * cfg.handbrakeDragRatio;
-    const rollingMag =
-      effRollingCoeff * cfg.mass * GRAVITY +
-      (1 - state.throttleApplied) * cfg.engineBrakeForce * clamp(Math.abs(u) / 3.0, 0, 1);
+    const rollingMag = effRollingCoeff * cfg.mass * GRAVITY;
+    const engineBrakeMag = (1 - state.throttleApplied) * cfg.engineBrakeForce *
+      clamp(Math.abs(u) / 3.0, 0, 1);
 
-    const totalPassiveStopForce = footBrakeMag + handbrakeMag + rollingMag;
+    // Service brake, rear handbrake and engine braking share each axle's tyre budget.
+    // Aerodynamic drag and rolling resistance are separate from tyre braking.
+    const frontBrake = Math.min(frontDriveGrip,
+      footBrakeMag * cfg.brakeFrontBias + engineBrakeMag * cfg.driveFrontBias);
+    const rearBrake = Math.min(rearDriveGrip,
+      footBrakeMag * (1 - cfg.brakeFrontBias) + handbrakeMag + engineBrakeMag * (1 - cfg.driveFrontBias));
+    const tyreBrake = frontBrake + rearBrake;
+    const totalPassiveStopForce = tyreBrake + rollingMag;
 
-    // 實際施加在前後軸的縱向力大小（供摩擦圓計算）
-    const activeBrakeOnMotion =
-      Math.abs(u) > 0.05 ? Math.min(footBrakeMag, (Math.abs(u) * cfg.mass) / h) : 0;
-    const FxFrontLong =
-      driveForce * cfg.driveFrontBias -
-      Math.sign(u || 1) * activeBrakeOnMotion * cfg.brakeFrontBias;
-    const FxRearLong =
-      driveForce * (1 - cfg.driveFrontBias) -
-      Math.sign(u || 1) * (activeBrakeOnMotion * (1 - cfg.brakeFrontBias) +
-        (Math.abs(u) > 0.05 ? handbrakeMag : 0));
+    // Consistent axle braking forces used for the combined longitudinal/lateral budget.
+    const activeBrakeScale = Math.abs(u) > 0.05 ?
+      Math.min(1, Math.abs(u) * cfg.mass / Math.max(tyreBrake * h, 1e-9)) : 0;
+    const FxFrontLong = driveForce * cfg.driveFrontBias - Math.sign(u || 1) * frontBrake * activeBrakeScale;
+    const FxRearLong = driveForce * (1 - cfg.driveFrontBias) - Math.sign(u || 1) * rearBrake * activeBrakeScale;
 
     // 5. 摩擦圓與前後輪側滑角 / 飽和側向力
     const rhoFront = clamp(Math.abs(FxFrontLong) / (muFront * FzFront + 1), 0, 0.88);
     const rhoRear = clamp(Math.abs(FxRearLong) / (muRear * FzRear + 1), 0, 0.92);
 
-    const FyFrontMax = muFront * FzFront * Math.sqrt(1 - rhoFront * rhoFront);
+    const FyFrontMax = muFront * FzFront * Math.sqrt(1 - rhoFront * rhoFront) *
+      clamp(finiteOr(cfg.frontLateralBalance, 0.8), 0.5, 1);
     const FyRearMax = muRearLat * FzRear * Math.sqrt(1 - rhoRear * rhoRear);
 
     const cosSteer = Math.cos(effSteer);
@@ -603,7 +607,9 @@ export function stepVehicle(state, input = {}, config, dt, env) {
       rNext = rDyn;
     } else {
       const kinDamp = 1 - Math.exp(-18 * h);
-      const vKinStep = vRot + (vKin - vRot) * kinDamp;
+      // Even the low-speed kinematic blend must respect available lateral grip.
+      const maxDv = muRear * GRAVITY * h;
+      const vKinStep = vRot + clamp((vKin - vRot) * kinDamp, -maxDv, maxDv);
       const rKinStep = r + (rKin - r) * kinDamp;
       vNext = vKinStep * (1 - dynBlend) + vDyn * dynBlend;
       rNext = rKinStep * (1 - dynBlend) + rDyn * dynBlend;

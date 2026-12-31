@@ -347,6 +347,68 @@ runTest('甩尾放手煞後可重新前進並恢復穩定', () => {
   assert.equal(state.steerAngle, 0);
 });
 
+// 12. Independent review: sustained full steering on dry/wet surfaces,
+// including coasting and approximate speed maintenance. Test intended in-game limits.
+runTest('5 類車乾／濕地滿舵滑行及維速不意外打轉', () => {
+  const limits = {supercar:300,luxury:240,taxi_van:160,minibus:100,bus:80};
+  for (const [name, maxKmh] of Object.entries(limits)) {
+    const cfg = createVehicleConfig(name);
+    const speeds = new Set([maxKmh]);
+    for (let k=15;k<=Math.min(maxKmh,140);k++) speeds.add(k);
+    for (let k=145;k<=maxKmh;k+=5) speeds.add(k);
+    for (const wetness of [0,1]) for (const mode of ['coast','maintain']) {
+      for (const k of speeds) {
+        const target=k/3.6;
+        const st=createVehicleState({curSpd:target});
+        for(let i=0;i<240;i++) {
+          const throttle=mode==='coast'?0:Math.max(0,Math.min(1,.3+(target-st.curSpd)*.15));
+          stepVehicle(st,{steer:1,throttle},cfg,1/60,{wetness});
+          assertAllFinite(st,name);
+          if(st.speed>2) assert.ok(Math.abs(Math.atan2(st.latSpd,st.curSpd))<=Math.PI/4,
+            `${name} ${k}km/h wet=${wetness} ${mode} 意外打轉`);
+        }
+      }
+    }
+  }
+});
+
+// 13. Brakes must share tyre capacity; aerodynamic/rolling resistance add separately.
+runTest('5 類車乾／濕地腳煞與手煞共用抓地，煞停距離不超物理上限', () => {
+  for(const name of ['supercar','luxury','taxi_van','minibus','bus']) {
+    const cfg=createVehicleConfig(name);
+    const u0=100/3.6;
+    for (const wetness of [0,1]) {
+      const distances=[];
+      for (const handbrake of [0,1]) {
+        const st=createVehicleState({curSpd:u0});
+        for(let i=0;i<2400&&st.curSpd>0;i++)stepVehicle(st,{brake:1,handbrake},cfg,1/120,{wetness});
+        assert.ok(st.curSpd===0 && st.x>0,`${name} 應停止`);
+        const effectiveDecel=u0*u0/(2*st.x);
+        const maxTyre=cfg.tireGrip*(1-wetness*cfg.wetGripLoss)*9.81;
+        const maxResistance=cfg.rollingResistance*9.81 + .5*1.225*cfg.cdA*u0*u0/cfg.mass;
+        assert.ok(effectiveDecel<=maxTyre+maxResistance+.05,`${name} wet=${wetness} braking exceeds grip`);
+        distances.push(st.x);
+      }
+      assert.ok(distances[1]>=distances[0]*.95,`${name} handbrake gives unrealistic additional stopping`);
+    }
+  }
+});
+
+// 14. Low-speed kinematic blend cannot erase sideways velocity instantly on ice.
+runTest('低抓地低速側滑減速度受摩擦限制', () => {
+  const cfg=createVehicleConfig('taxi_van');
+  const st=createVehicleState({latSpd:1.9});
+  let peak=0,t=0;
+  while(t<5&&Math.abs(st.latSpd)>.05) {
+    const prev=st.latSpd;
+    stepVehicle(st,{},cfg,1/120,{surfaceGrip:.1});
+    peak=Math.max(peak,Math.abs(st.latSpd-prev)*120);
+    t+=1/120;
+  }
+  assert.ok(peak<=.18*9.81+.05,`低速側滑減速度 ${peak}`);
+  assert.ok(t>.9 && t<3,`低抓地停止時間 ${t}`);
+});
+
 console.log(`\n測試完成：${passed} 通過，${failed} 失敗`);
 if (failed > 0) {
   process.exitCode = 1;
