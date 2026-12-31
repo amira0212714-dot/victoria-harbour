@@ -1,3 +1,4 @@
+import {addRoom74} from '../light/interiors.js';
 import {installV7} from '../v7/harbour.js';
 import {plant,rooms,foliage,dressWindows,bindWindows} from './night.js';
 // Surrounding harbour blocks. World coordinates are fixed to v6, never scaled for LOD.
@@ -258,6 +259,16 @@ export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobil
    const geo=new T.PlaneGeometry(h,h);geo.translate(0,h/2,0);
    for(let i=0;i<4;i++)geo.attributes.uv.setY(i,1-geo.attributes.uv.getY(i));
    propMeshes(id+' / far',items,new T.Mesh(geo,m),m,true)
+  }
+  // All V6 cabinets share one opaque, recessed opening behind the goods.
+  const vitrine74=[...by].filter(([name])=>name.startsWith('vitrine')).flatMap(([,v])=>v);
+  if(vitrine74.length){
+   const back=new T.MeshStandardMaterial({color:0x344950,roughness:.31});
+   back.userData.pack31=true;unique.add(back);
+   back.customProgramCacheKey=()=>'vh74-recess';
+   back.onBeforeCompile=sh=>addRoom74(sh,day,'1.');
+   const plane=new T.PlaneGeometry(3.014,2.166).translate(0,1.615,.16);
+   propMeshes('vitrine74',vitrine74,new T.Mesh(plane,back),back);
   }
   if(pack){
    const batch=sidewalkLight(T,by,day),mesh=batch.list[0].mesh;

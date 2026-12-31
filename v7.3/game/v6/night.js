@@ -1,3 +1,4 @@
+import {addRoom74} from '../light/interiors.js';
 // Window volumes on existing glass. No per-window mesh, extra light or render target.
 const atlases=new WeakMap(),leafCache=new WeakMap();
 export function foliage(T,r,k){
@@ -36,42 +37,10 @@ export function bindWindows(o,atlas,day){
  const m=o.material,lit=o.userData.window7;
  if(lit===undefined||m.userData.roomWindow)return;
  m.userData.roomWindow=true;
- extend(m,'box7'+lit,sh=>{
-  sh.uniforms.roomDay7=day;sh.uniforms.roomSet7={value:atlas};
-  sh.vertexShader='attribute vec4 aperture7; varying vec4 vPane7;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vPane7=aperture7;');
-  sh.fragmentShader='uniform sampler2D roomSet7; uniform float roomDay7; varying vec4 vPane7;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
-   if(vPane7.z>.001){
-    float tile7=floor(vPane7.z*255.+.5)-1.;
-    vec3 eye7=inverseTransformDirection(normalize(vViewPosition),viewMatrix);
-    vec3 n7=inverseTransformDirection(normalize(vNormal),viewMatrix);
-    float facing7=max(.08,dot(eye7,n7));
-    vec2 uv7=clamp(vPane7.xy,0.,1.);
-    // Trace through the opening to a wall or ceiling. Reproject the hit
-    // into a finite-distance Cycles capture (camera 2.2 m, wall 4 m).
-    vec2 p7=uv7-.5;
-    vec2 ray7=-vec2(dot(cross(vec3(0.,1.,0.),n7),eye7),eye7.y)*vec2(.26,.144)/max(facing7,.34);
-    vec2 sides7=(.5-sign(ray7)*p7)/max(abs(ray7),vec2(.0001));
-    float hit7=min(1.,min(sides7.x,sides7.y));
-    // Furnishings sit in front of the back wall. Blend their shallower
-    // depth into the full box near the edges and allow for the lower spandrel.
-    float focus7=mix(.28,.44,smoothstep(.29,.5,abs(p7.x)));
-    vec2 st7=.5+(p7+hit7*ray7)/(1.+hit7*focus7*1.81818);
-    st7.y-=.076*hit7;
-    if(tile7>15.5){st7.x=1.-st7.x;tile7-=16.;}
-    vec2 cell7=vec2(mod(tile7,4.),floor(tile7*.25));
-    float dist7=length(vViewPosition);
-    float guard7=clamp(.004+dist7*.00091,.006,.115);
-    vec2 at7=(cell7+clamp(vec2(st7.x,1.-st7.y),guard7,1.-guard7))*.25;
-    vec3 room7=textureLod(roomSet7,at7,clamp(log2(max(.001,dist7)*.167),0.,5.5)).rgb;
-    float d7=clamp(roomDay7,0.,1.);
-    float rim7=smoothstep(0.,.082,min(min(uv7.x,1.-uv7.x),min(uv7.y,1.-uv7.y)));
-    float occ7=vPane7.w;
-    float shine7=mix(.94,.082,d7)*mix(.49,1.,rim7)*mix(.35,1.,smoothstep(.075,.85,facing7));
-    vec3 night7=mix(vec3(.48,.66,.88),vec3(1.,.982,.96),smoothstep(.06,.48,occ7));
-    vec3 reflection7=${lit?'max(vec3(0.),outgoingLight-totalEmissiveRadiance)*vec3(.29,.47,.65)':'outgoingLight'};
-    outgoingLight=reflection7*(1.-occ7*.55*(1.-d7)) + room7*night7*shine7*(occ7+.034);
-   }
-   #include <opaque_fragment>`)
+ extend(m,'space74'+lit,sh=>{
+  sh.vertexShader='attribute vec4 aperture7; varying float pane74;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n pane74=aperture7.z;');
+  sh.fragmentShader='varying float pane74;\n'+sh.fragmentShader;
+  addRoom74(sh,day,'0.','pane74>.001');
  })
 }
 // Each indexed triangle spans both axes of a quad. Recover panel corners after

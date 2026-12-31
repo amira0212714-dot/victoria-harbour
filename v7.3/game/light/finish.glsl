@@ -30,22 +30,9 @@ float mullion(float s,float width){
  return (1.-smoothstep(width-.48*w,width+.55*w,abs(fract(s+.5)-.5)))*(1.-smoothstep(.22,.80,w));
 }
 #ifndef PACKED_FAR
-uniform sampler2D pRooms7;
-uniform float pIndoor7,pTurn7;
 uniform vec2 pPaint7;
-vec3 roomSample7(vec2 f,vec3 eye,vec3 n,float r,float depth){
- float cr=cos(pTurn7),sr=sin(pTurn7);
- vec3 e=vec3(cr*eye.x-sr*eye.z,eye.y,cr*eye.z+sr*eye.x);
- vec2 offset=vec2(dot(cross(vec3(0.,1.,0.),n),e),-e.y)*vec2(.254,.142)/max(.32,dot(e,n));
- vec2 d=(.5-sign(offset)*(f-.5))/max(abs(offset),vec2(.0001));
- float l=min(1.,min(d.x,d.y));
- vec2 uv7=.5+(f-.5+l*offset)/(1.+.55*l);uv7.y=1.05-uv7.y;
- float idx=floor(r*16.);
- vec2 at=(vec2(mod(idx,4.),floor(idx/4.))+clamp(uv7,.017,.983))*.25;
- return textureLod(pRooms7,at,clamp(log2(max(1.,depth)*.135),0.,4.8)).rgb;
-}
 #endif
-void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission,vec3 view7){
+void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission,vec3 view7,vec3 pos74,vec3 norm74){
  float night=1.-smoothstep(.03,.76,pSun);
  float wet=clamp(pWeather,0.,1.);
  vec3 no=normalize(pn);
@@ -221,12 +208,12 @@ void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission,ve
   float lit=mix(.112,occupation,smoothstep(.09,.81,sharp));
   emission=night*tube*light*blind*lit;
   #ifndef PACKED_FAR
-   float detail7=pIndoor7*(1.-smoothstep(92.,183.,pDistance))*sharp;
+   float detail7=(1.-smoothstep(75.,145.,pDistance))*sharp;
    if(detail7>.001&&light>.002&&wallFace>.01){
-    vec3 interior7=roomSample7(vec2(uv.x,(uv.y-.15)*1.21),view7,no,hashP1(ij+vec2(pSeed,37.)),pDistance);
-    vec3 mixed7=mix(vec3(.55,.71,.89),tube,.65);
-    vec3 render7=interior7*mixed7*light*blind*(.082+night*(.078+on*(.94+.48*variation)));
-    emission=mix(emission,render7,detail7);
+    vec3 inside74=space74(pos74,view7,norm74,uv.y*floorSize,floorSize,0.,day);
+    float blend74=detail7*light*blind*smoothstep(.055,.59,dot(view7,norm74));
+    emission=mix(emission,inside74*mix(.11+on*.88,.53,day),blend74);
+    alb*=1.-blend74*.59;
    }
   #endif
   if(id==11.)emission+=night*wallFace*mullion(t/8.04,.011)*vec3(.04,.087,.114);
@@ -277,9 +264,11 @@ void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission,ve
   alb=paint*(1.-line*.64);metal=mix(.012,.84,line);rough=.15+.16*line;
   emission=night*(1.-line)*mix(vec3(.14,.18,.26),vec3(.36,.23,.11),v)*step(.31,v);
   #ifndef PACKED_FAR
-  if(pIndoor7>.5&&pDistance<125.){
-   vec3 room7=roomSample7(fract(vec2(a,ps.y/3.1)),view7,no,hashP1(room+vec2(pSeed,7.)),pDistance);
-   emission=mix(emission,(1.-line)*room7*(.132+night*mix(.32,1.17,v)),1.-smoothstep(62.,125.,pDistance));
+  if(pDistance<125.&&abs(norm74.y)<.22){
+    float vis74=(1.-line)*(1.-smoothstep(62.,125.,pDistance))*smoothstep(.04,.5,dot(view7,norm74));
+    vec3 room74=space74(pos74,view7,norm74,mod(ps.y,3.1),3.1,1.,pSun);
+    emission=mix(emission,room74*(.6+.51*night),vis74);
+    alb*=1.-.77*vis74;
   }
   #endif
  }else if(kind<3.5){

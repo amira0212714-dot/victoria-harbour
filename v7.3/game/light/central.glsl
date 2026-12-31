@@ -25,7 +25,7 @@ float mullion(float s,float width){
  float w=max(.001,fwidth(s));
  return (1.-smoothstep(width-.48*w,width+.55*w,abs(fract(s+.5)-.5)))*(1.-smoothstep(.22,.80,w));
 }
-void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission){
+void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission,vec3 view74,vec3 pos74,vec3 norm74){
  float night=1.-smoothstep(.03,.76,pSun);
  float wet=clamp(pWeather,0.,1.);
  vec3 no=normalize(pn);
@@ -81,6 +81,11 @@ void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission){
   metal=mix(.09,mix(.013,.895,max(rail,truss)),nearMix);
   emission=show*bay*lit*indoor*blind*night*(1.-structural)*(1.-rail)*(.32+work*.66);
   emission+=night*(isBoc*vec3(.46,.63,.83)*structural*.90+vec3(.003,.009,.016));
+  if(pDistance<145.&&glazing>.01){
+    float vis74=(1.-smoothstep(72.,145.,pDistance))*glazing*bay*smoothstep(.04,.6,dot(view74,norm74));
+    emission=mix(emission,space74(pos74,view74,norm74,sub.y*slabH,slabH,0.,pSun)*mix(.13+lit,.52,pSun),vis74);
+    alb*=1.-.62*vis74;
+  }
   emission+=.062*raw*pSun;
   return;
  }
@@ -104,6 +109,12 @@ void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission){
   float v=hashP1(room+pSeed);
   alb=paint*(1.-line*.64);metal=mix(.012,.84,line);rough=.15+.16*line;
   emission=night*(1.-line)*mix(vec3(.14,.18,.26),vec3(.36,.23,.11),v)*step(.31,v);
+  if(pDistance<125.&&abs(norm74.y)<.22){
+   float vis74=(1.-line)*(1.-smoothstep(62.,125.,pDistance))*smoothstep(.04,.5,dot(view74,norm74));
+   vec3 room74=space74(pos74,view74,norm74,mod(ps.y,3.1),3.1,1.,pSun);
+   emission=mix(emission,room74*(.61+.51*night),vis74);
+   alb*=1.-.77*vis74;
+  }
  }else if(kind<3.5){
   emission=paint*(.46+night*2.45);rough=.34;
  }else if(kind<4.5){

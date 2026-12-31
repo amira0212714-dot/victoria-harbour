@@ -1,3 +1,4 @@
+import {addRoom74} from '../light/interiors.js';
 // HK-C3. Scale and alignment from the existing P1 / P2 plots. The skyline is
 // independently streamable without fetching close geometry or its textures.
 import { MeshoptDecoder } from '../p1/lib/mesh.js';
@@ -39,7 +40,8 @@ export function finish(T,params,maps,range,key,far,probes,day){
    // Retain the measured roughness and normal. Change smoothly from the street
    // probe to the filtered harbour environment as the eye follows the tower up.
    const dither=mat.onBeforeCompile;
-   mat.customProgramCacheKey=()=>'hk.c3.glass.1';
+   const office74=key==='Office'||key==='Jade',lobby74=key==='Lobby';
+   mat.customProgramCacheKey=()=>'hk.c3.glass.74.'+key;
    mat.onBeforeCompile=sh=>{
     dither(sh);Object.assign(sh.uniforms,probes.street,{courtDay:day});
     sh.fragmentShader=probes.glsl+'\nuniform float courtDay;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
@@ -51,6 +53,7 @@ export function finish(T,params,maps,range,key,far,probes,day){
       float fC3=(.19+.48*edgeC3)*(1.-smoothstep(9.,55.,hC3));
       outgoingLight+=fC3*(localC3-.45*reflectedLight.indirectSpecular);
       #include <opaque_fragment>`);
+    if(lobby74||office74)addRoom74(sh,day,lobby74?'2.':'0.');
    };
  }
  return mat;

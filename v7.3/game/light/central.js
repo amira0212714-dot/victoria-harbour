@@ -1,3 +1,4 @@
+import {rooms74} from './interiors.js';
 import {finish} from './facade.js';
 import {MeshoptDecoder as decoder} from '../p1/lib/mesh.js';
 const here=name=>new URL(name,new URL("../p1/",import.meta.url)).href;
@@ -50,9 +51,9 @@ export async function prepare(T,lite){
    m.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,u);
     sh.vertexShader='varying vec3 ps;varying vec3 pn;varying vec2 pt;varying vec4 pf;\n'+(tower?'':'attribute vec4 finishP1;\n')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nps=position;pn=normal;pt=uv;pf='+(tower?'vec4(0.);':'finishP1;'));
-    sh.fragmentShader=glsl+'\n'+sh.fragmentShader
+    sh.fragmentShader=rooms74+glsl+'\n'+sh.fragmentShader
      .replace('#include <map_fragment>', `
-      vec3 pCol,pEmit;float pR,pM;surfaceP1(pCol,pR,pM,pEmit);
+      vec3 pCol,pEmit;float pR,pM;surfaceP1(pCol,pR,pM,pEmit,normalize(vViewPosition)*mat3(viewMatrix),cameraPosition-vViewPosition*mat3(viewMatrix),normalize(vNormal)*mat3(viewMatrix));
       diffuseColor.rgb=pCol;totalEmissiveRadiance+=pEmit;
       if(pDetail>.5 && pDistance>44.0){
        float threshold=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));

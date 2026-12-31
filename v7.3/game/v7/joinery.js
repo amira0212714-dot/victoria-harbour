@@ -43,6 +43,8 @@ export function joinery(T,nodes,civic){
   }
  }
  const pipe=(c,x,y,z,r,h,n=10)=>turn(1,c,x,y,z,[[0,0],[0,r],[h,r],[h,0]],n);
+ B(10,glass,0,1.615,.148,3.014,2.166,.023,.004);
+ end('recess74');
  for(let j=0;j<12;j++){
   const m=[0x406759,0x8c4d39,0xb46e32,0x2a3e48,0x37343f,0x80362c,0x23292c,0x346c66,0x805646,0x736b5c,0x2d454f,0xb2b1a0][j],cap=[8,2,8,1,1,2,3,8,2,2,1,3][j];
   const trim=[1,3,5,6,10].includes(j)?bronze:silver;

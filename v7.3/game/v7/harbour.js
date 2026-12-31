@@ -1,3 +1,4 @@
+import {addRoom74} from '../light/interiors.js';
 import {joinery} from './joinery.js';
 const fittings=["brace73","plantDeck2","shop736","shop733","bay731","plate73","shop7310","shop735","shop738","shop737","shop730","bay730","drain73","shop731","plantDeck1","bay732","shop7311","tank73","plantDeck0","shop734","shop739","bay733","shop732","bay734","potted1","lamp0","bistro2","bench0","menuBoard1","potted0","bistro1","bistro0","menuBoard0","lamp1","bench1","quay73","bed73","shrub1","shrub0","rim731","rim735","rim736","rim7311","rim7312","rim7313","rim7314","rim7315","rim7316"];
 function fitted(buf,n){
@@ -18,11 +19,11 @@ async function get(name,method='json'){
  const r=await fetch(new URL(name,import.meta.url).href,{signal:AbortSignal.timeout?.(20000)});
  if(!r.ok)throw Error(name+' '+r.status);return r[method]()
 }
-const radius=k=>k.startsWith('menuBoard')?29:k.startsWith('bistro')?43:k.startsWith('rim73')?288:k.startsWith('shop73')?59:k.startsWith('bay73')?118:k==='bed73'?78:k==='brace73'?148:k==='tank73'?244:k==='drain73'?74:k==='plate73'?39:k==='quay73'?116:k.startsWith('stock')?9:k.startsWith('tray')?25:k.startsWith('vitrine')?57:k==='gallerySpan'?290:k.startsWith('plantDeck')?244:/^(tree|palm)/.test(k)?145:/^(stoneBank|pierBarrier|lightPost)/.test(k)?118:/^(deli|housing|arcade|stall|bladeSign)/.test(k)?90:k==='gully'?39:65;
-function shade(T,maps,letter,day,labels){
+const radius=k=>k==='recess74'?57:k.startsWith('menuBoard')?29:k.startsWith('bistro')?43:k.startsWith('rim73')?288:k.startsWith('shop73')?59:k.startsWith('bay73')?118:k==='bed73'?78:k==='brace73'?148:k==='tank73'?244:k==='drain73'?74:k==='plate73'?39:k==='quay73'?116:k.startsWith('stock')?9:k.startsWith('tray')?25:k.startsWith('vitrine')?57:k==='gallerySpan'?290:k.startsWith('plantDeck')?244:/^(tree|palm)/.test(k)?145:/^(stoneBank|pierBarrier|lightPost)/.test(k)?118:/^(deli|housing|arcade|stall|bladeSign)/.test(k)?90:k==='gully'?39:65;
+function shade(T,maps,letter,day,labels,room){
  const a=maps.get('Metal009'),b=maps.get('teak_veneer'),c=maps.get('granite_tile');
  const m=new T.MeshStandardMaterial({vertexColors:true,map:a.base,normalMap:a.normal,roughnessMap:a.orm,normalScale:new T.Vector2(.125,.125),envMapIntensity:.83,roughness:.87});
- m.name='V7 / ironwork';m.userData.pack31=true;m.customProgramCacheKey=()=>'vh73-fittings-1';
+ m.name='V7 / ironwork';m.userData.pack31=true;m.customProgramCacheKey=()=>'vh74-fittings-'+room;
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{d7:day,labels73:{value:labels},letter7:{value:letter},tile73:{value:maps.get('marble_01').base},timber73:{value:b.normal},stone73:{value:c.normal},wood7:{value:b.base},plinth7:{value:c.base}});
   sh.vertexShader='attribute vec2 finish7;attribute float mark7;varying vec2 layer7;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n layer7=vec2(floor(finish7.x*8.+.5),mark7);');
@@ -62,6 +63,7 @@ function shade(T,maps,letter,day,labels){
     roughnessFactor=k7==4.?.122:k7==9.?.86:k7==8.?.33:k7>4.?.43:clamp(.37*roughnessFactor+(k7==1.?.135:k7==3.?.56:.38),.19,.93);`)
    .replace('#include <emissivemap_fragment>',`
     totalEmissiveRadiance+=ink73*mix(1.52,.17,d7)*vec3(1.,.838,.573)+diffuseColor.rgb*(k7==13.?mix(.87,.043,d7):k7==5.?mix(2.34,.17,d7):k7==6.?mix(1.29,.165,d7):.045*(1.-d7));`);
+  if(room)addRoom74(sh,day,'1.','k7==10.');
  };
  return m
 }
@@ -102,7 +104,7 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
    const g=o.geometry;
    let m,mark;
    if(src){
-    if(!coats.has(limit)){const mat=shade(T,maps,letter,day,labels);fade(mat,limit);coats.set(limit,mat)}
+    if(!coats.has(limit)){const mat=shade(T,maps,letter,day,labels,limit===57||limit===59);fade(mat,limit);coats.set(limit,mat)}
     m=coats.get(limit);
     mark=new T.InstancedBufferAttribute(new Float32Array(cap),1).setUsage(T.DynamicDrawUsage);
     g.setAttribute('mark7',mark);g.setAttribute('finish7',g.attributes.uv1||g.attributes.uv2);
@@ -138,6 +140,7 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
    if(!c.buckets.has(key))c.buckets.set(key,[]);
    const put=label=>c.buckets.get(key).push({id:label,x,y,z,a,s,sign,sx,limit:(radius(label)+5)**2});
    put(id);
+   if(id.startsWith('vitrine'))put('recess74');
    if(id.startsWith('vitrine')&&maps.has('Patisserie')){
     const alt=Math.abs(Math.round(x*47+z*37))%2;
     for(const k of ['stock','tray']){const label=k+id.slice(-1)+alt;if(exists(label))put(label)}

@@ -1,3 +1,4 @@
+import {rooms74} from './interiors.js';
 import {finish} from './facade.js';
 import {landscape} from '../p3/relief.js';
 import {cityViews} from './visibility.js';
@@ -93,7 +94,7 @@ export async function prepare(T,lite){
    const m=new T.MeshStandardMaterial({roughness:.44,metalness:.23,envMapIntensity:shop?.67:.84});
    const t=b?.tex;
    const [coat,district]=colors7.get(b?.x+':'+b?.z)||[-1,0];
-   const uniforms={pRooms7:room7,pIndoor7:indoor7,pPaint7:{value:new T.Vector2(coat,district)},pTurn7:{value:shop?0:(b?.turn||0)*Math.PI*.5},pSun:globals.uDaylight,pDusk:globals.uSunsetGlow,pWeather:globals.uCloudCover,
+   const uniforms={pPaint7:{value:new T.Vector2(coat,district)},pSun:globals.uDaylight,pDusk:globals.uSunsetGlow,pWeather:globals.uCloudCover,
     pAtlas:far?{value:atlas}:t.photo,pSign:{value:b?.extended?sign:baseSign},pSmall:{value:atlas},pStone:{value:maps.worn},pRough:{value:maps.wornR},pBrick:{value:maps.clock},
     pDistance:far?{value:9999}:b.distance,pLoaded:far?{value:0}:t.mix,pBase:{value:0},pDetail:{value:+(type===2)},
     pTile:{value:new T.Vector2((t?.cell||0)%12,Math.floor((t?.cell||0)/12))},
@@ -102,8 +103,8 @@ export async function prepare(T,lite){
    m.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,uniforms);
     sh.vertexShader=attrs+(far?'attribute vec4 blockP3;attribute vec4 finishP1;':('uniform vec3 pScale;uniform float pCode;'+(shop?'attribute vec4 finishP1;':'')))+'\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npt=uv;pn=normal;'+(far?'ps=blockP3.xyz;pf=finishP1;pTag=blockP3.w;':'ps=position*pScale;pTag=pCode;pf='+(shop?'finishP1;':'vec4(0.);')));
-    sh.fragmentShader=(far?'#define PACKED_FAR\n':'')+glsl+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`
-     vec3 pCol,pLight;float pR,pM;surfaceP1(pCol,pR,pM,pLight,normalize(vViewPosition)*mat3(viewMatrix));diffuseColor.rgb=pCol;totalEmissiveRadiance+=pLight;
+    sh.fragmentShader=(far?'#define PACKED_FAR\n':rooms74)+glsl+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+     vec3 pCol,pLight;float pR,pM;surfaceP1(pCol,pR,pM,pLight,normalize(vViewPosition)*mat3(viewMatrix),cameraPosition-vViewPosition*mat3(viewMatrix),normalize(vNormal)*mat3(viewMatrix));diffuseColor.rgb=pCol;totalEmissiveRadiance+=pLight;
      if(pDetail>.5&&pDistance>44.0&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<smoothstep(44.,50.,pDistance))discard;
      `).replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(pR,.075,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(pM,0.,1.);');
     finish(sh,maps,far?'far':shop?'street':'tower');
