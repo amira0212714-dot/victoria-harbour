@@ -1,4 +1,5 @@
 import {makeOptics,opticsFS} from './optics.js';
+import {promenade} from '../v7/shore74.js';
 import {steelMap} from './facade.js';
 import {installDistricts} from '../v6/districts.js';
 import {views as districtViews} from '../v6/district/views.js';
@@ -20333,32 +20334,17 @@ function hkArrival(){
       }
       return true
     }
-    function initAmbientNPCs() {
-const spawnZones=Array.from({length:18},(_,i)=>k3.along(10,12,31+9.5*i,5.3+(i%3)*3));
-
-      spawnZones.forEach(([nx, nz], idx) => {
-        const rig = createStreetwearCharacter(npcOutfits[idx % npcOutfits.length]);
-        rig.root.position.set(nx, GROUND_Y, nz);
-        scene.add(rig.root);
-
-        const isWatcher = (idx < 11 && idx % 3 === 0);
-        npcList.push({
-          rig,
-          fixedSpot: true,
-homeBounds:{minX:nx-6,maxX:nx+6,minZ:nz-3,maxZ:nz+3},
-          pos: new THREE.Vector3(nx, GROUND_Y, nz),
-          yaw: isWatcher ? rand(-0.28, 0.28) : rand(-Math.PI, Math.PI),
-          targetX: nx + rand(-14, 14),
-          targetZ: nz+rand(-3,3),
-          state: isWatcher ? 'watch' : 'walk',
-          timer: rand(2.5, 8.0),
-          phase: rand(0, Math.PI * 2),
-          walkSpeed: rand(1.35, 1.90)
-        });
-      });
-    }
-
-    initAmbientNPCs();
+    const shore74=promenade(k3,i4,k3FreePedestrian,GROUND_Y);
+    const shorePool74=Array.from({length:18},(_,idx)=>{
+      const rig=createStreetwearCharacter(npcOutfits[idx % npcOutfits.length]);
+      rig.root.visible=false;
+      scene.add(rig.root);
+      const n={rig,fixedSpot:true,shoreSlot:true,shorePath:null,
+        pos:new THREE.Vector3(0,GROUND_Y,-350),yaw:0,
+        state:'walk',timer:0,phase:rand(0,Math.PI*2),walkSpeed:rand(1.35,1.9)};
+      npcList.push(n);
+      return n;
+    });
 
     // [v29 零穿模同乘過海人潮] 對齊天星小輪二樓長椅真實座標 (bx = -3, -1, 1, 3, bz = ±2.05) 與椅背朝向 (+X: rotation.y = Math.PI*0.5)
     const ferryDeckNPCs = [];
@@ -20647,7 +20633,7 @@ if(wz<0){wx-=562;wz-=8}else{wx-=32;wz-=20}
           if (ch.name === 'promenadeGroup') ch.visible = onCentralSide ? true : !hideStreetExterior;
           if (ch.name === 'centralDistrictGroup') ch.visible = onCentralSide ? !hideStreetExterior : true;
         });
-        npcList.forEach((n) => { n.rig.root.visible = !hideStreetExterior; });
+        npcList.forEach((n) => { n.rig.root.visible = !hideStreetExterior && (!n.shoreSlot || !!n.shorePath); });
         hkTrafficGroup.visible = !hideStreetExterior;
 
         playerState.mode = 'interior';
@@ -20672,7 +20658,7 @@ if(wz<0){wx-=562;wz-=8}else{wx-=32;wz-=20}
           if (!interiorRooms[k].isOpenAir) interiorRooms[k].group.visible = false;
         });
         cityWorld.children.forEach((ch) => { ch.visible = true; });
-        npcList.forEach((n) => { n.rig.root.visible = true; });
+        npcList.forEach((n) => { n.rig.root.visible = true && (!n.shoreSlot || !!n.shorePath); });
         hkTrafficGroup.visible = true;
 
         const outX = customX !== undefined ? customX : (room ? room.exitWorldX : -14.0);
@@ -24748,10 +24734,11 @@ currentZone=Math.abs(px+36)<12&&pz<50?'尖沙咀天星碼頭客運總站':'尖�
 
       // 2. 更新全港動態 AI 路人 NPC（加入 185m 視距智慧休眠剔除，避免遠處被摩天大樓遮擋的路人消耗骨骼矩陣與 DrawCall！）
       const hideAllOutdoorNPCs = (playerState.mode === 'interior' && playerState.currentInterior && !interiorRooms[playerState.currentInterior]?.isOpenAir);
+      if(!hideAllOutdoorNPCs)shore74.place(shorePool74,npcList,playerState.pos,Math.min(215,(graphicsConfig.drawDist||285)*.72));
       for (let i = 0; i < npcList.length; i++) {
 
         const npc = npcList[i];
-        if (hideAllOutdoorNPCs) {
+        if (hideAllOutdoorNPCs || (npc.shoreSlot && !npc.shorePath)) {
           npc.rig.root.visible = false;
           continue;
         }
@@ -25034,7 +25021,8 @@ const landZ=npc.landZ,landX=npc.landX;
               if (npc.rig.shadowDisc) npc.rig.shadowDisc.visible = true;
               npc.state = 'walk';
               npc.timer = rand(4.0, 8.0);
-npc.targetX=landX+rand(-4,4);npc.targetZ=landZ+rand(-4,4);
+if(npc.shorePath){npc.homeBounds=null;shore74.goal(npc);}
+else {npc.targetX=landX+rand(-4,4);npc.targetZ=landZ+rand(-4,4);}
               showNpcInstantBubble(npc, pick(CANTON_RECOVER_LINES), '#57e389', 3.2);
             }
           }
@@ -25075,6 +25063,7 @@ k3.protect(npc.pos,1.4,false);
           npc.loco.getupBlend     = THREE.MathUtils.lerp(npc.loco.getupBlend, 0.0, Math.min(1, dt * 10.0));
           npc.loco.swimBlend      = THREE.MathUtils.lerp(npc.loco.swimBlend, 0.0, Math.min(1, dt * 10.0));
 
+          const shoreX74=npc.pos.x,shoreZ74=npc.pos.z;
           npc.timer -= dt;
           const distPlayer = Math.sqrt(distSq);
           let evadeX = 0, evadeZ = 0;
@@ -25086,7 +25075,8 @@ k3.protect(npc.pos,1.4,false);
             npc.timer = Math.max(npc.timer, 2.0);
           }
 
-          if (npc.timer <= 0) {
+          if (npc.shorePath) shore74.target(npc);
+          else if (npc.timer <= 0) {
             const onIsl = npc.pos.z < hkMap.config.collisionSplit;
             if (npc.state === 'walk' && ((!onIsl && k3.edge(npc.pos.x,npc.pos.z).dist<10) || (onIsl && i4.edge(npc.pos.x,npc.pos.z).dist<10)) && Math.random() < 0.45) {
               npc.state = 'watch';
@@ -25135,6 +25125,7 @@ const e3=bank4(npc.pos.z).edge(npc.pos.x,npc.pos.z);let yd=Math.atan2(e3.nx,e3.n
             npc.rig.neck.rotation.x = -0.24 + Math.sin(timeSec * 1.2 + i) * 0.05;
           }
 
+          if(npc.shorePath && npcSpeed && !shore74.check(npc,shoreX74,shoreZ74))npcSpeed=0;
           const preColX = npc.pos.x, preColZ = npc.pos.z;
           if (npc.homeBounds) {
             npc.pos.x = clamp(npc.pos.x, npc.homeBounds.minX, npc.homeBounds.maxX);
@@ -25146,6 +25137,8 @@ i4.protect(npc.pos,1.05);
           }
           resolveWorldCollisions(npc.pos, 0.42, true, false);
           if (npc.state === 'walk' && Math.hypot(npc.pos.x - preColX, npc.pos.z - preColZ) > 0.015) {
+            if (npc.shorePath) npc.timer=0;
+            else
             if (npc.homeBounds) {
               npc.targetX = clamp(npc.pos.x + (npc.pos.x - preColX) * 18.0 + rand(-10, 10), npc.homeBounds.minX, npc.homeBounds.maxX);
               npc.targetZ = clamp(npc.pos.z + (npc.pos.z - preColZ) * 18.0 + rand(-10, 10), npc.homeBounds.minZ, npc.homeBounds.maxZ);
@@ -28285,7 +28278,7 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
           if (!interiorRooms[k].isOpenAir) interiorRooms[k].group.visible = false;
         });
         cityWorld.children.forEach((ch) => { ch.visible = true; });
-        npcList.forEach((n) => { n.rig.root.visible = true; });
+        npcList.forEach((n) => { n.rig.root.visible = true && (!n.shoreSlot || !!n.shorePath); });
         hkTrafficGroup.visible = true;
       }
       if (playerState.mode === 'yacht_driver' && !keepVehicle) {
