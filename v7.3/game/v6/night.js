@@ -119,6 +119,10 @@ function breeze(m,time,foliage,day){
    vec4 mvPosition=viewMatrix*plant7;
    gl_Position=projectionMatrix*mvPosition;`);
   if(!foliage)return;
+  canopyLight74(sh,day);
+ })
+}
+function canopyLight74(sh,day){
   sh.uniforms.foliageDay7=day;
   sh.fragmentShader='uniform float foliageDay7; varying float leafTone7;\n'+sh.fragmentShader
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.76);')
@@ -133,7 +137,24 @@ function breeze(m,time,foliage,day){
     outgoingLight+=diffuseColor.rgb*scatter7*(irradiance*.27+vec3(.08,.075,.064));
     outgoingLight+=frond7*mix(.033,.28,foliageDay7)*(.57+.43*abs(normal.y));
     #include <opaque_fragment>`)
- })
+}
+// Older individual trees keep their model, UVs, alpha cutout and placement.
+// Use the same leaf colour and transmission response as the V6/V7 instances.
+export function legacyCanopy74(mat,day){
+ mat.envMapIntensity=.49;
+ extend(mat,'legacyLeaves74',sh=>{
+  sh.vertexShader='varying float leafTone7;\n'+sh.vertexShader.replace('#include <project_vertex>',`
+    #include <project_vertex>
+    vec4 stem74=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+     stem74=instanceMatrix*stem74;
+    #endif
+    vec3 leaf74=(modelMatrix*stem74).xyz;
+    leafTone7=.5+.5*sin(dot(leaf74,vec3(1.614,.766,2.493)));
+  `);
+  canopyLight74(sh,day);
+ });
+ return mat;
 }
 export function plant(T,mesh,id,base,clock,day,garden){
  const mat=mesh.material,leaf=/\/ (canopy|leaf)$/.test(mat.name);

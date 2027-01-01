@@ -6,7 +6,7 @@ import {plant,rooms,foliage,dressWindows,bindWindows} from './night.js';
 // movable objects continue to use the game's original simulation.
 import {groupFinish,streetFinish,sidewalkLight} from './streetBatch.js';
 import {MeshoptDecoder} from '../p1/lib/mesh.js';
-import {splitDeck,coverage,fetchSet} from './quarter.js';
+import {coverage,fetchSet} from './quarter.js';
 import {finish} from './centralTower.js';
 async function get(name,json=false){
  const r=await fetch(new URL(name,import.meta.url).href,{signal:AbortSignal.timeout?.(30000)});
@@ -31,7 +31,7 @@ function nearest72(p,blocks){
  return best<Infinity?Math.hypot(dx,dz,dy):Infinity
 }
 const byPlot=(list,c)=>list.filter(b=>c.blocks.some(t=>Math.abs(t.x-b.x)<.002&&Math.abs(t.z-b.z)<.002));
-export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobile,probes,globals,floors=[],legacy=[],slabs,wet,water}){
+export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobile,probes,globals,floors=[],legacy=[],slabs,sidewalks74=[],wet,water}){
  const stats=window.__district6={},root=new T.Group(),driver=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  root.name='V6 / Districts';scene.add(root);root.updateMatrixWorld(true);root.matrixAutoUpdate=root.matrixWorldAutoUpdate=false;
  const day=globals.uDaylight,groups=[],batches=[],pending=new Set(),streetMaterials=new Map();
@@ -62,18 +62,29 @@ export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobil
    cache.set(id,m)
   }return cache.get(id)
  }
+ // All remaining shoreline triangles get the same metric mapping as their
+ // own plaza. Either landmark can still cut its own hole before or after this.
+ // Never put another plane over the slab or depend on a landmark's load radius.
  function addDeck(i){
-  if(lands[i])return;
-  const slab=slabs[i?0:2],anchor=i?window.__boc06:window.__vh06;
-  if(!slab?.parent||anchor?.phase!=='ready')return;
-  const [g,rest]=splitDeck(T,slab.geometry,i?{x:-506.9,z:-877.6}:{x:43,z:68},250);
-  const {base,normal,orm}=maps.get(i?'granite_tile':'concrete_pavement_02');
+  const slab=slabs[i?0:2];
+  if(!slab?.parent)return;
+  const key=i?'granite_tile':'concrete_pavement_02';
+  const {base,normal,orm}=maps.get(key);
   const m=new T.MeshStandardMaterial({map:base,normalMap:normal,normalScale:new T.Vector2(.32,.32),aoMap:orm,roughnessMap:orm,roughness:.94,metalness:0,color:i?0xc7cfd2:0xdadad6});
-  m.userData.pack31=true;m.name='V6 / '+(i?'Granite':'Paving');
-  const deck=mark(new T.Mesh(g,wet(m,false,.017,.108)));deck.name=i?'HK / sidewalks':'TST / sidewalks';
-  deck.userData.k3base=true;deck.material.polygonOffset=true;deck.material.polygonOffsetFactor=deck.material.polygonOffsetUnits=2;
-  deck.position.copy(slab.position);deck.quaternion.copy(slab.quaternion);deck.scale.copy(slab.scale);
-  const old=slab.geometry;slab.geometry=rest;slab.parent.add(deck);deck.updateMatrixWorld(true);slabs.push(deck);lands[i]=deck;old.dispose()
+  m.name='V7.4 / '+key;m.userData.pack31=true;m.userData.bank74=key;
+  m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=2;
+  const finish=wet(m,false,.017,.108);
+  const walk=sidewalks74[i];
+  // The island parent translates local Z by -420 m.
+  const x=i?-506.9:43,z=i?-877.6:68;
+  for(const surface of [slab,walk]){
+   if(!surface)continue;
+   const {position,uv}=surface.geometry.attributes;
+   for(let k=0;k<position.count;k++)uv.setXY(k,(position.getX(k)-x)*.5,(position.getZ(k)-z)*.5);
+   uv.needsUpdate=true;
+   surface.material=finish;surface.receiveShadow=true;
+  }
+  lands[i]=slab;
  }
  function attach(c,model,l){
   const range={value:new T.Vector2(0,1)},cache=new Map();
@@ -374,11 +385,21 @@ export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobil
  async function preload(p,full=false){
   update(p);if(start)await start;
   if(!ready)return;
+  const since=performance.now();
   if(ext)await ext.preload(p);
+  // A batch may finish while V7 rows are decoding. Repump before checking
+  // pending: an empty in-flight set alone says nothing about unqueued cells.
+  update(last);
   for(let i=0;i<200;i++){
    if(!full&&groups.filter(c=>c.distance<92).every(c=>c.active&&c.levels[c.status.target]))break;
    if(!pending.size)break;
    await Promise.race(pending);update(last)
+  }
+  if(full){
+   const missing=groups.filter(c=>!c.active||!c.levels[c.status.target]).map(c=>c.id);
+   const layers=groups.reduce((n,c)=>n+c.levels.filter(Boolean).length,0);
+   stats.preflight74={ms:performance.now()-since,cells:groups.length,layers,missing,pending:pending.size,
+    decks:lands.filter(Boolean).length,raised:sidewalks74.filter(o=>o.material.userData.bank74).length,materials:maps.size,extension:!!ext};
   }
  }
  return {update,preload,root,stats,get extension(){return ext},get plan(){return plan},get maps(){return maps}}

@@ -1,3 +1,4 @@
+import {legacyCanopy74} from '../v6/night.js';
 import {afterHours74} from './interiors.js';
 import {createShelter74} from './shelter74.js';
 import {cascades74,frameBudget74,maskBloom74,bounce74,grade74,lut74} from './render74.js';
@@ -127,7 +128,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
       }
     })();
     let p1Street=null,districts6=null;
-    const gridLegacy6=[],floors6=[];
+    const gridLegacy6=[],floors6=[],sidewalks74=[];
     function old6(x,z,...parts){
       if(!(Math.abs(x-43)<250&&Math.abs(z-68)<250)&&!(Math.abs(x+506.9)<250&&Math.abs(z+1297.6)<250))return;
       for(const o of parts)o.traverse(n=>{n.userData.vhRetirable=true;n.userData.p1Block=true});
@@ -1747,7 +1748,8 @@ window.__hkMap5=window.__hkMap4;
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(arr(p), 3)); g.setAttribute('uv', new THREE.BufferAttribute(arr(u), 2));
         g.computeVertexNormals();
-        return [g, new THREE.MeshStandardMaterial({ map: hkLoad(img, true), roughness: .82, alphaTest: leaf ? .4 : 0, side: leaf ? THREE.DoubleSide : THREE.FrontSide })];
+        const flora74 = new THREE.MeshStandardMaterial({ map: hkLoad(img, true), roughness: .82, alphaTest: leaf ? .4 : 0, side: leaf ? THREE.DoubleSide : THREE.FrontSide });
+        return [g,leaf ? legacyCanopy74(flora74,globalUniforms.uDaylight) : flora74];
       }));
     }
     function hkTree(scale, seed) {
@@ -1801,7 +1803,7 @@ window.__hkMap5=window.__hkMap4;
         const crown = new THREE.BufferGeometry();
         crown.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); crown.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); crown.computeVertexNormals();
         const bark = hkLoad(HKFLORA.island_tree_02.parts.island_tree_02[2], true); bark.wrapS = bark.wrapT = THREE.RepeatWrapping; bark.repeat.set(7, 1);
-        hkPalmParts = [[trunk, new THREE.MeshStandardMaterial({ map: bark, color: 0xd8c4a8, roughness: .92 })], [crown, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, side: THREE.DoubleSide })]];
+        hkPalmParts = [[trunk, new THREE.MeshStandardMaterial({ map: bark, color: 0xd8c4a8, roughness: .92 })], [crown, legacyCanopy74(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, side: THREE.DoubleSide }),globalUniforms.uDaylight)]];
       }
       const g = new THREE.Group();
       for (const [geo, mat] of hkPalmParts) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.userData.hkSeen = true; g.add(m); }
@@ -1812,6 +1814,12 @@ window.__hkMap5=window.__hkMap4;
     function hkScanGround(){scene.traverse(hkGroundItem72)}
     function hkGroundItem72(o){
         const box=hkGroundBox72,d=hkGroundSize72;
+        // Keep the original litter footprint but never infer brick from the colour of a finished deck.
+        if (o.material?.userData?.bank74 && !o.userData.hkSeen) {
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          hkRefl.ground.push(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+          o.userData.hkSeen=true;
+        }
         if (!o.isMesh || o.isSkinnedMesh || o.userData.hkSeen || o.material?.userData?.pack31) return;
         o.userData.hkSeen = true;
         if (o.isInstancedMesh) { o.computeBoundingBox(); box.copy(o.boundingBox); }
@@ -10019,38 +10027,13 @@ for(const [x,z] of i4.d.cross){
           // 4) 現代黑鋼懸挑店招雨遮、垂直發光刀牌與港式熱氣點心蒸籠／咖哩魚蛋木攤車！
           // =========================================================================
           {
-            // (A) 烘焙高精度暖陶人行道拼磚貼圖 + 法線 (Terracotta Herringbone Sidewalk Paver PBR，對標影片 00:00 / 00:12 / 01:20 溫潤紅陶磚人行道！)
-            const swC = document.createElement('canvas'); swC.width = 512; swC.height = 512;
-            const swH = document.createElement('canvas'); swH.width = 512; swH.height = 512;
-            const swc = swC.getContext('2d'), swh = swH.getContext('2d');
-            swc.fillStyle = '#3b2b24'; swc.fillRect(0, 0, 512, 512);
-            swh.fillStyle = 'rgb(52,52,52)'; swh.fillRect(0, 0, 512, 512);
-            let tSeed = 61029;
-            const tRand = () => { tSeed = (tSeed * 1664525 + 1013904223) >>> 0; return tSeed / 4294967296; };
-            const bw = 64, bh = 32;
-            for (let r = 0; r < 512 / bh; r++) {
-              const ox = (r % 2) * (bw * 0.5);
-              for (let c = -1; c <= 512 / bw; c++) {
-                const bx = c * bw + ox, by = r * bh;
-                const vr = Math.floor((tRand() - 0.5) * 26);
-                swc.fillStyle = `rgb(${156 + vr}, ${98 + Math.floor(vr * 0.65)}, ${74 + Math.floor(vr * 0.5)})`;
-                swc.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
-                const hv = 185 + Math.floor(tRand() * 42);
-                swh.fillStyle = `rgb(${hv},${hv},${hv})`;
-                swh.fillRect(bx + 3, by + 3, bw - 6, bh - 6);
-              }
-            }
-            hkAge(swC, { h: swH, size: 1024, seed: 71, cracks: 14, alpha: .8, cw: 1.8, edge: .45, stains: 35, moss: 14 });
-      const terraDiff = enableSharpMipmaps(new THREE.CanvasTexture(swC), 16);
-            terraDiff.wrapS = terraDiff.wrapT = THREE.RepeatWrapping;
-            terraDiff.repeat.set(2, 16);
-            terraDiff.colorSpace = THREE.SRGBColorSpace;
-            const terraNorm = heightCanvasToNormalTexture(swH, 2.2, 2, 16);
-
-            const raisedTerraSidewalkMat = injectWetUrbanReflectionShader(new THREE.MeshStandardMaterial({
-              map: terraDiff, normalMap: terraNorm, normalScale: new THREE.Vector2(0.75, 0.75),
-              roughness: 0.46, metalness: 0.08, envMapIntensity: 1.35
-            }), false);
+            // Non-red fallback until the matching bank's KTX2 set is ready.
+            // Retain both raised surfaces, their original curb reveal and all path heights.
+            const raisedSidewalkMat74 = injectWetUrbanReflectionShader(new THREE.MeshStandardMaterial({
+              map:groundPBR.paverDiff,normalMap:groundPBR.paverNorm,roughnessMap:groundPBR.paverRough,
+              normalScale:new THREE.Vector2(.38,.38),roughness:.86,metalness:.025
+            }),false);
+            raisedSidewalkMat74.userData.pack31=true;
             const curbBevelGraniteMat = new THREE.MeshStandardMaterial({
               color: 0xd4d0c8, map: archSurfaceTex.stoneDiff, roughnessMap: archSurfaceTex.stoneRough,
               normalMap: archSurfaceTex.stoneNorm, normalScale: new THREE.Vector2(0.8, 0.8),
@@ -10133,7 +10116,7 @@ for(const [x,z] of i4.d.cross){
               }
 
               const curbMerged = mergeStaticBoxMeshes(curbBoxes, curbBevelGraniteMat);
-              const walkMerged = mergeStaticBoxMeshes(walkBoxes, raisedTerraSidewalkMat);
+              const walkMerged = mergeStaticBoxMeshes(walkBoxes, raisedSidewalkMat74);
               if (curbMerged) parentGrp.add(curbMerged);
               if (walkMerged) parentGrp.add(walkMerged);
 
@@ -10204,7 +10187,7 @@ for(const [x,z] of i4.d.cross){
                 });
               }
 }
-k3surface(k3.d.paint[4],GROUND_Y+.133,raisedTerraSidewalkMat);k3surface(k3.d.paint[5],GROUND_Y+.145,curbBevelGraniteMat);
+sidewalks74[0]=k3surface(k3.d.paint[4],GROUND_Y+.133,raisedSidewalkMat74);k3surface(k3.d.paint[5],GROUND_Y+.145,curbBevelGraniteMat);
 {
  const parentGrp=centralDistrictGroup,bollardPts=[];
  const posts=[],lights=[],arms=[];
@@ -10245,7 +10228,7 @@ k3surface(k3.d.paint[4],GROUND_Y+.133,raisedTerraSidewalkMat);k3surface(k3.d.pai
                 });
               }
 }
-i4surface(i4.d.paint[4],GROUND_Y+.133,raisedTerraSidewalkMat);i4surface(i4.d.paint[5],GROUND_Y+.145,curbBevelGraniteMat);
+sidewalks74[1]=i4surface(i4.d.paint[4],GROUND_Y+.133,raisedSidewalkMat74);i4surface(i4.d.paint[5],GROUND_Y+.145,curbBevelGraniteMat);
 
             // (C) 為全港紅綠燈號誌桿掛上正宗香港「黃色電子行人過路發聲按掣盒 (HK Yellow Audible Push-Button Box)」！
             {
@@ -44899,13 +44882,13 @@ if(o.userData?.k3road!=null){o.material=[hwyAsphaltEW,urbanAsphaltNS,porousRainR
       });
 
       enqueue(() => {
-        const tstPaverM = injectWetUrbanReflectionShader(acquireWorldPBR('pave_herringbone_red', 'clean', 550, 433, 256), false);
+        const tstPaverM = injectWetUrbanReflectionShader(acquireWorldPBR('sidewalk_granite_flag', 'clean', 210, 165, 256), false);
         const cenPaverM = injectWetUrbanReflectionShader(acquireWorldPBR('sidewalk_granite_flag', 'clean', 210, 140, 256), false);
         const slabs = window.__harbourGroundSlabs || [];
         cenPaverM.polygonOffset = true; cenPaverM.polygonOffsetFactor = 2; cenPaverM.polygonOffsetUnits = 2;
         tstPaverM.polygonOffset = true; tstPaverM.polygonOffsetFactor = 2; tstPaverM.polygonOffsetUnits = 2;
-        if (slabs[0]) slabs[0].material = cenPaverM;
-        if (slabs[2]) slabs[2].material = tstPaverM;
+        if (slabs[0] && !slabs[0].material.userData.bank74) slabs[0].material = cenPaverM;
+        if (slabs[2] && !slabs[2].material.userData.bank74) slabs[2].material = tstPaverM;
 
         const basaltSeawallM = acquireWorldPBR('basalt', 'weathered', 48, 2, 128);
         const graniteKerbM   = acquireWorldPBR('curb_cut_granite', 'weathered', 64, 2, 128);
@@ -49458,7 +49441,11 @@ async function preload(report){
    const maps=[...hkPack31.textures,...Object.values(hkRefl.tx||{}).flat(),grain28].filter(Boolean);
    for(let i=0;i<100 && maps.some(t=>!t.image?.width);i++)await next();
    hkScanGround(); hkLitter(camera.position);
-   for(const t of new Set(maps))if(t.image?.width)renderer.initTexture(t);
+   const upload=[...new Set(maps)].filter(t=>t.image?.width);
+   for(let i=0;i<upload.length;i++){
+     renderer.initTexture(upload[i]);
+     if((i+1)%6===0)await next();
+   }
  });
  await step(65,'正在編譯遊戲畫面',()=>{
   // The actor pass already ran before the first frame.
@@ -50123,17 +50110,28 @@ hkSkyMap.prewarm();
         legacy:legacyClock6,ripples:hkRipples,mobile:IS_MOBILE_HW,globals:globalUniforms,wet:window.__injectWetUrbanReflectionShader});
       tower6=installCentral({T:THREE,GLTFLoader,scene,renderer,city:p2Street,central:p1Street,probes:hkProbes,deck:window.__harbourGroundSlabs[0],
         mobile:IS_MOBILE_HW,globals:globalUniforms,wet:window.__injectWetUrbanReflectionShader});
-      const first=quarter6?.update(startEye)||tower6?.update(startEye);
-      if(first)await Promise.race([first,new Promise(resolve=>setTimeout(resolve,18000))]);
+      // Both anchors own independent dependencies. Their individual fetches have
+      // timeouts and fallback handling. Never let a timer win the ready barrier.
+      await Promise.all([quarter6?.update(startEye),tower6?.update(startEye)]);
       streets6=installStreets({T:THREE,scene,GLTFLoader,renderer,city:p2Street,probes:hkProbes,legacy:oldStreet6,
         mobile:IS_MOBILE_HW,globals:globalUniforms,shore:oldQuay6});
       const walk=streets6.update(startEye);
-      if(walk)await Promise.race([walk,new Promise(resolve=>setTimeout(resolve,22000))]);
+      if(walk)await walk;
       districts6=installDistricts({T:THREE,GLTFLoader,scene,renderer,city:p2Street,central:p1Street,probes:hkProbes,
         mobile:IS_MOBILE_HW,globals:globalUniforms,legacy:gridLegacy6,floors:floors6,water:waterMat.uniforms,
-        slabs:window.__harbourGroundSlabs,wet:window.__injectWetUrbanReflectionShader});
+        slabs:window.__harbourGroundSlabs,sidewalks74,wet:window.__injectWetUrbanReflectionShader});
       const districtEye=p1Frame?new THREE.Vector3(...p1Frame.slice(0,3)):startEye;
-      await Promise.race([districts6.preload(districtEye),new Promise(resolve=>setTimeout(resolve,12500))]);
+      await districts6.preload(districtEye,true);
+      const pre=window.__district6?.preflight74, zones=window.__harbour7?.preload74;
+      const photos=await p2Street.preloadPhotos74?.(districtEye);
+      if(pre)pre.photos=photos;
+      if(!photos||photos.wanted!==photos.resident||!pre||pre.pending||pre.missing.length||pre.decks!==2||pre.raised!==2||!zones?.complete||
+          !window.__district6?.foliage||!window.__district6?.rooms||
+          Object.keys(window.__harbour7?.errors||{}).length||window.__district6?.detailError||
+          [window.__vh06,window.__boc06,...Object.values(window.__street6||{})].some(s=>s?.phase==='fallback')){
+        hkRuntime.preload74='degraded';
+        console.warn('[HK preload] district fallback',pre,zones);
+      }else hkRuntime.preload74='ready';
     }
     setupHarbourRendering();
     prepareCityShaders();

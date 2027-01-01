@@ -141,13 +141,13 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
   }
   const pool={rows,cap,old:[],next:[]};pools.set(id,pool);return pool
  }
- function attach(c,items){
-  c.buckets=new Map();
+ function prepareRows(c,items){
+  const buckets=new Map();
   for(const [id,x,y,z,a,s,sign,sx]of items){
    if(!exists(id)){stat.errors['missing-'+id]=true;continue}
    const key=Math.floor(x/48)*512+Math.floor(z/48);
-   if(!c.buckets.has(key))c.buckets.set(key,[]);
-   const put=label=>c.buckets.get(key).push({id:label,x,y,z,a,s,sign,sx,limit:(radius(label)+5)**2});
+   if(!buckets.has(key))buckets.set(key,[]);
+   const put=label=>buckets.get(key).push({id:label,x,y,z,a,s,sign,sx,limit:(radius(label)+5)**2});
    put(id);
    if(id.startsWith('vitrine'))put('recess74');
    if(id.startsWith('vitrine')&&maps.has('Patisserie')){
@@ -155,6 +155,10 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
     for(const k of ['stock','tray']){const label=k+id.slice(-1)+alt;if(exists(label))put(label)}
    }
   }
+  return buckets
+ }
+ function attach(c,buckets){
+  c.buckets=buckets;
   for(const [key,rows]of c.buckets){if(!tiles.has(key))tiles.set(key,new Set());tiles.get(key).add(rows)}
   stale=true;delete stat.errors[c.id]
  }
@@ -163,26 +167,59 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
   for(const [key,rows]of c.buckets){const list=tiles.get(key);list.delete(rows);if(!list.size)tiles.delete(key)}
   c.buckets=null;stale=true
  }
+ // Cache decoded rows, not scene nodes. Entering a zone only changes the active
+ // spatial index. Each source has at most one in-flight parse, including retries.
+ const prepared=new Map(),pending=new Map();
+ const distance=(c,p)=>{
+  const [x,z,u,v]=c.extent;
+  return Math.hypot(Math.max(0,x-p.x,p.x-u),Math.max(0,z-p.z,p.z-v));
+ };
+ function prepare(c){
+  if(prepared.has(c))return Promise.resolve(prepared.get(c));
+  if(pending.has(c))return pending.get(c);
+  const j=Promise.all([get(c.id+'.json'),get('extra74/'+c.id+'.json').catch(e=>{stat.errors[c.id+'74']=String(e);return null}),
+    c.kit73?get(c.id+'.bin','arrayBuffer').then(buf=>fitted(buf,c.kit73)).catch(e=>{stat.errors[c.id+'73']=String(e);return null}):[]])
+   .then(([base,extra,more])=>{
+    if(extra!==null)delete stat.errors[c.id+'74'];
+    if(more!==null)delete stat.errors[c.id+'73'];
+    const rows=prepareRows(c,base.concat(places74[c.id]||[],extra||[],more||[]));
+    c.partial=extra===null||more===null;
+    if(c.partial)c.retry=performance.now()+4000;
+    else {prepared.set(c,rows);delete stat.errors[c.id]}
+    if(now&&distance(c,now)<373&&(!c.buckets||!c.partial)){
+     if(c.buckets)detach(c);
+     attach(c,rows);
+    }
+    return rows;
+   }).catch(e=>{c.retry=performance.now()+9000;stat.errors[c.id]=String(e)})
+   .finally(()=>{pending.delete(c);jobs.delete(j);stale=true});
+  pending.set(c,j);jobs.add(j);return j;
+ }
  function stream(p){
   for(const c of index){
-   const [x,z,u,v]=c.extent;
-   const dist=Math.hypot(Math.max(0,x-p.x,p.x-u),Math.max(0,z-p.z,p.z-v));
-   if((!c.buckets||c.partial)&&!c.busy&&dist<373&&!(performance.now()<c.retry)){
-    c.busy=true;
-    const j=Promise.all([get(c.id+'.json'),get('extra74/'+c.id+'.json').catch(e=>{stat.errors[c.id+'74']=String(e);return null}),c.kit73?get(c.id+'.bin','arrayBuffer').then(buf=>fitted(buf,c.kit73)).catch(e=>{stat.errors[c.id+'73']=String(e);return null}):[]])
-    .then(([base,extra,more])=>{
-     const old=base.concat(places74[c.id]||[],extra||[]);
-     if(extra!==null)delete stat.errors[c.id+'74'];
-     if(more===null){if(!c.buckets)attach(c,old);c.retry=performance.now()+4000;c.partial=true;return}
-     if(c.buckets)detach(c);
-     c.partial=extra===null;if(c.partial)c.retry=performance.now()+4000;delete stat.errors[c.id+'73'];attach(c,old.concat(more))
-    }).catch(e=>{c.retry=performance.now()+9000;stat.errors[c.id]=String(e)}).finally(()=>{jobs.delete(j);c.busy=false;stale=true});
-    jobs.add(j)
-   }else if(c.buckets&&dist>535){
-    detach(c)
-   }
+   const d=distance(c,p);
+   if((!c.buckets||c.partial)&&d<373&&!(performance.now()<c.retry)){
+    if(prepared.has(c))attach(c,prepared.get(c));else prepare(c);
+   }else if(c.buckets&&d>535)detach(c);
   }
   stat.loaded=index.filter(c=>c.buckets).map(c=>c.id)
+ }
+ let preflight;
+ async function warm(p){
+  const start=performance.now(),order=[...index].sort((a,b)=>distance(a,p)-distance(b,p));
+  const plan=stat.preload74={order:order.map(c=>c.id),priority:order.filter(c=>distance(c,p)<373).map(c=>c.id),complete:false};
+  // One district's JSON, extra details and frontage at a time after the entry ring.
+  // No matrix creation or additional draws for distant areas.
+  for(const c of order){
+   if(!prepared.has(c)&&!(performance.now()<c.retry)){
+    await prepare(c);
+    await new Promise(r=>setTimeout(r,0));
+   }
+  }
+  plan.decoded=prepared.size;
+  plan.files=index.reduce((n,c)=>n+(prepared.has(c)?(c.kit73?3:2):0),0);
+  plan.complete=prepared.size===index.length;
+  plan.ms=performance.now()-start;
  }
  let retry=0;
  function update(p,force=false){
@@ -223,5 +260,9 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
   globals.streetCover74?.set(covers);
   stat.visible=n;stat.batches=calls;stat.trimmed=cut
  }
- return {update,async preload(p){update(p,true);await Promise.all([...jobs]);if(now)update(now,true)},index,pools}
+ return {update,async preload(p){
+  update(p,true);await Promise.all([...jobs]);
+  await (preflight??=warm(p));
+  if(now)update(now,true)
+ },index,pools}
 }

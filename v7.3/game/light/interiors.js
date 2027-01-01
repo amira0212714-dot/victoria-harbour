@@ -16,7 +16,12 @@ vec3 space74(vec3 pos,vec3 eye,vec3 n,float y,float height,float mode,float day)
   vec2 norm=n.xz/max(.0001,length(n.xz));
   vec2 axis=vec2(norm.y,-norm.x);
   float u=dot(pos.xz,axis);
-  float key=floor(dot(pos.xz,norm)*.5)+floor(pos.y-y+.2)*7.;
+  // Stable across panes on one floor. Index the wall and floor separately:
+  // two shopfronts on the same plane can have different finishes and displays.
+  float plane74=floor(dot(pos.xz,norm)*.5+.03);
+  float level74=floor(pos.y-y+.2);
+  float key=plane74+level74*7.;
+  float scheme74=floor(noise74(vec2(plane74+mode*19.,level74+dot(norm,vec2(37.,71.))))*6.);
   float seed=noise74(vec2(key,2.));
   float facing=max(.055,dot(eye.xz,norm));
   vec2 ray=-vec2(dot(eye.xz,axis),eye.y)/facing;
@@ -26,7 +31,7 @@ vec3 space74(vec3 pos,vec3 eye,vec3 n,float y,float height,float mode,float day)
   float endZ=min(depth,(ray.y>0.?height-wall:wall)/max(.00001,abs(ray.y)));
   vec2 hit=vec2(u,wall)+ray*endZ;
   float aa=clamp(.0018*(length(pos-cameraPosition)+endZ)/facing,.007,.21);
-  float aisle=mix(3.6,6.2,atrium);
+  float aisle=mix(3.28+.32*mod(scheme74,3.),6.2,atrium);
   float offset=seed*4.;
   float rearX=mod(hit.x+offset,aisle)-.5*aisle;
   float section=noise74(vec2(floor((hit.x+offset)/aisle),key));
@@ -34,14 +39,24 @@ vec3 space74(vec3 pos,vec3 eye,vec3 n,float y,float height,float mode,float day)
   vec3 timber=mix(vec3(.29,.105,.045),vec3(.47,.302,.14),seed);
   vec3 trim=mix(timber,brass,atrium);
   vec3 wallTint=mix(vec3(.32,.41,.43),vec3(.71,.612,.455),seed);
+  // Oak, slate, sage, clay, pale stone and blue-grey. Vary the room
+  // proportions, ceiling fixtures, wall finish and cabinetry together.
+  vec3 finish74=scheme74<1.?vec3(.68,.50,.33):scheme74<2.?vec3(.24,.34,.41):
+    scheme74<3.?vec3(.31,.48,.39):scheme74<4.?vec3(.64,.36,.25):
+    scheme74<5.?vec3(.72,.69,.61):vec3(.34,.42,.56);
+  wallTint=mix(wallTint,finish74,.64);
+  trim=mix(trim,finish74,.28);
   vec3 col;
   if(endZ<depth){
     vec2 p=vec2(hit.x,endZ);
     vec2 seam=abs(fract(p/.9+.5)-.5)*.9;
     float grout=edge74(min(seam.x,seam.y),.005,aa);
     if(ray.y>0.){
-      vec2 grid=abs(mod(p+vec2(.7,.27),vec2(3.6,2.7))-vec2(1.8,1.35));
+      vec2 cell74=vec2(aisle,2.34+.29*mod(scheme74,3.));
+      vec2 grid=abs(mod(p+vec2(.7,.27),cell74)-cell74*.5);
       float panel=edge74(grid.x,.74,aa)*edge74(grid.y,.061,aa);
+      if(scheme74==1.||scheme74==4.)panel=edge74(length(grid),.19,aa);
+      if(scheme74==2.||scheme74==5.)panel=edge74(grid.y,.51,aa)*edge74(abs(grid.x)-.38,.045,aa);
       col=wallTint*(.64-.17*grout)+vec3(2.85,2.37,1.76)*panel;
       col+=.25*exp(-1.7*length(grid));
     }else{
@@ -53,11 +68,18 @@ vec3 space74(vec3 pos,vec3 eye,vec3 n,float y,float height,float mode,float day)
   }else{
     float wash=.42+.44*smoothstep(0.,height,hit.y)+.24*exp(-abs(rearX));
     col=wallTint*wash;
+    if(scheme74==0.||scheme74==3.)col*=1.-.34*edge74(mod(hit.x,.18)-.09,.008,aa);
+    if(scheme74==2.||scheme74==4.)col=mix(col,trim,.72*(1.-smoothstep(.79,.86,hit.y)));
     float arch=edge74(abs(rearX)-aisle*.46,.065,aa);
     col=mix(col,trim,arch);
     // Recessed shelving, artwork and door openings are continuous along the wall.
     if(abs(rearX)<1.24&&hit.y<2.38){
-      if(section<.32) col=mix(ink,timber,.52+.43*edge74(rearX,.015,aa));
+      if(section>.81&&scheme74>=3.){
+        // Tall, backlit product niches in some bays.
+        float niche=edge74(abs(rearX)-.56,.38,aa)*edge74(hit.y-1.42,.77,aa);
+        col=mix(col,finish74*(.76+.32*hit.y),niche);
+        col+=niche*edge74(mod(hit.y,.47)-.38,.022,aa)*vec3(.62,.47,.28);
+      }else if(section<.32) col=mix(ink,timber,.52+.43*edge74(rearX,.015,aa));
       else if(section<.72 && mode<1.5){
         float band=mod(hit.y,.39);
         float book=noise74(vec2(floor(hit.x*11.),floor(hit.y/.39)));
@@ -96,7 +118,15 @@ vec3 space74(vec3 pos,vec3 eye,vec3 n,float y,float height,float mode,float day)
     }
   }
   vec3 tint=mix(vec3(.79,.87,1.),vec3(1.,.805,.577),seed);
-  return col*mix(tint,vec3(.98,.982,1.),day*.7)*(.83+.17*smoothstep(.06,.44,facing));
+  // Transmitted radiance only. Keep the PBR lobe and sky reflection separate.
+  float daylight74=clamp(day,0.,1.);
+  float cosine74=clamp(facing,0.,1.);
+  float fresnel74=.045+.955*pow(1.-cosine74,5.);
+  float far74=smoothstep(6.,118.,length(pos-cameraPosition));
+  float contrast74=(1.-.44*daylight74)*(1.-.33*far74)*(.64+.36*cosine74);
+  vec3 room74=mix(wallTint*.59,col,contrast74);
+  float transmission74=(1.-fresnel74)*(1.-.22*far74)*mix(1.,.31,daylight74);
+  return room74*mix(tint,vec3(.88,.95,1.),daylight74*.74)*transmission74;
 }
 `;
 
@@ -124,7 +154,13 @@ export function addRoom74(shader,day,mode,mask='true'){
         float view74=smoothstep(.02,.60,dot(n74,eye74))*(1.-smoothstep(69.,136.,dist74));
         vec3 interior74=space74(p74,eye74,n74,y74,height74,mode74,day74);
         vec3 transmitted74=interior74*mix(.22+use74*1.08,mode74>.5?.88:.55,day74);
-        outgoingLight=mix(outgoingLight,transmitted74+max(outgoingLight-totalEmissiveRadiance,vec3(0.))*(mode74==1.?.08:.32),view74);
+        // Do not replace the front surface with the room, even head-on.
+        float rim74=pow(1.-clamp(dot(n74,eye74),0.,1.),5.);
+        vec3 surface74=max(outgoingLight-totalEmissiveRadiance,vec3(0.));
+        vec3 spec74=reflectedLight.directSpecular+reflectedLight.indirectSpecular;
+        float reflect74=mix(mix(.38,.67,day74),1.,rim74);
+        vec3 glass74=surface74*reflect74+spec74*(1.-reflect74);
+        outgoingLight=mix(outgoingLight,glass74+transmitted74,view74);
       }
     }
     #include <opaque_fragment>`);

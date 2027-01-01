@@ -84,7 +84,7 @@ void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission,ve
   if(pDistance<145.&&glazing>.01){
     float vis74=(1.-smoothstep(72.,145.,pDistance))*glazing*bay*smoothstep(.04,.6,dot(view74,norm74));
     emission=mix(emission,space74(pos74,view74,norm74,sub.y*slabH,slabH,0.,pSun)*mix(.13+lit,.52,pSun),vis74);
-    alb*=1.-.62*vis74;
+    alb*=1.-.62*vis74*(1.-.52*clamp(pSun,0.,1.));
   }
   emission+=.062*raw*pSun;
   return;
@@ -113,7 +113,7 @@ void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission,ve
    float vis74=(1.-line)*(1.-smoothstep(62.,125.,pDistance))*smoothstep(.04,.5,dot(view74,norm74));
    vec3 room74=space74(pos74,view74,norm74,mod(ps.y,3.1),3.1,1.,pSun);
    emission=mix(emission,room74*(.61+.51*night),vis74);
-   alb*=1.-.77*vis74;
+   alb*=1.-.77*vis74*(1.-.52*clamp(pSun,0.,1.));
   }
  }else if(kind<3.5){
   emission=paint*(.46+night*2.45);rough=.34;

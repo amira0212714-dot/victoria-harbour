@@ -38,7 +38,13 @@ export function streetFinish(m,part,display,day){
   const glass=m.onBeforeCompile;
   m.customProgramCacheKey=()=>'vh-display-glass';
   m.onBeforeCompile=(s,r)=>{glass(s,r);
-   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a+=.34*pow(max(0.,1.-abs(dot(normalize(vViewPosition),normal))),3.);\n#include <opaque_fragment>');
+   s.uniforms.displayDay74=day;
+   s.fragmentShader='uniform float displayDay74;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    float cosDisplay74=clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.);
+    float edgeDisplay74=pow(1.-cosDisplay74,4.);
+    float veil74=.13*displayDay74+.065*smoothstep(7.,53.,length(vViewPosition));
+    diffuseColor.a=min(.83,diffuseColor.a+veil74+.48*edgeDisplay74);
+    #include <opaque_fragment>`);
   };
   return m;
  }

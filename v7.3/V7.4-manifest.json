@@ -1,6 +1,6 @@
 {
  "version": "V7.4 兩岸街景與日夜光影",
- "stage": "13",
+ "stage": "visual-fix-01",
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
@@ -242,15 +242,15 @@
   },
   {
    "path": "light/banks.js",
-   "size": 20811,
-   "sha256": "592711691fb1bb5043708b2d20a7e6f5255913f82e0b98deae6267c79d32bcd6",
-   "crc32": 2824888189
+   "size": 22072,
+   "sha256": "48f229ca47144406e4dc5f5a4bdba905fb799b6eada0b47173a7bbcc46fa448d",
+   "crc32": 3944485639
   },
   {
    "path": "light/central.glsl",
-   "size": 5637,
-   "sha256": "aa0cb69c22ee8c500e6abcc39ea6dbed681cd94447de116546deb36498aac331",
-   "crc32": 3844201635
+   "size": 5691,
+   "sha256": "c1fbcbeb9c67e43ba08ca71d877427e928f7938566745f4ad5eadefd2bb72554",
+   "crc32": 410523368
   },
   {
    "path": "light/central.js",
@@ -272,15 +272,15 @@
   },
   {
    "path": "light/finish.glsl",
-   "size": 12426,
-   "sha256": "4825626ec8821a550a436fc5adb6a6a8a4b6e03420438962b7c2e6e507d1829b",
-   "crc32": 1368912424
+   "size": 12480,
+   "sha256": "b03201e57c00d6965a9b6ef30796339441253a5303879ea0b58be97d2f9e419a",
+   "crc32": 3715392506
   },
   {
    "path": "light/game.js",
-   "size": 12328887,
-   "sha256": "dedc44f873748e1ce1157d8fd992c50ef3d2368cec1b0300b316035133cdde96",
-   "crc32": 1520459518
+   "size": 12328756,
+   "sha256": "842b600393e7c35e7e52a69589a299a68ff778cfd873669c53629e83a8daef64",
+   "crc32": 4253498320
   },
   {
    "path": "light/index.html",
@@ -290,9 +290,9 @@
   },
   {
    "path": "light/interiors.js",
-   "size": 6167,
-   "sha256": "94449e21d3e2d4d1b26455baa27a365a6d5221c1d4bf99da2486e633e8f2f29f",
-   "crc32": 4146292658
+   "size": 8381,
+   "sha256": "9bb49a8384a6546cf20912d3e1f67279c124fc764e3c585c99a19b0e37b6cc8d",
+   "crc32": 2130434472
   },
   {
    "path": "light/optics.js",
@@ -4004,9 +4004,9 @@
   },
   {
    "path": "v6/districts.js",
-   "size": 22788,
-   "sha256": "ed3482df5ca62a38a39363ca51162212e2c4fc99e24f910ca7370066e0d8a928",
-   "crc32": 2939432077
+   "size": 23569,
+   "sha256": "17b2ea5bec38fed59b0d5454d2c54620bf78ee517a09646c662dab5ec8e7f23a",
+   "crc32": 3210064474
   },
   {
    "path": "v6/geo/basin.glb",
@@ -4118,9 +4118,9 @@
   },
   {
    "path": "v6/night.js",
-   "size": 9094,
-   "sha256": "c79615d8ea51e0e774fd35de09de43518e92f434868fd6aa48fad63a759665a8",
-   "crc32": 221011184
+   "size": 9805,
+   "sha256": "da796d8d788dcf3c942145a1034a187a994afa8894b9ec99b8f1a729f3f77b97",
+   "crc32": 1703072497
   },
   {
    "path": "v6/progress.csv",
@@ -4232,9 +4232,9 @@
   },
   {
    "path": "v6/streetBatch.js",
-   "size": 6797,
-   "sha256": "e1b76781c1e1d2ab8d064f83f42850d927a2a147875883ae14b6dc0a67e1eef0",
-   "crc32": 4011022460
+   "size": 7060,
+   "sha256": "d798f6d9d96e28898230a3e0018c85b3e74bb3d801b9f08c81151a63b0f12a98",
+   "crc32": 2334580017
   },
   {
    "path": "v6/streets.js",
@@ -5222,9 +5222,9 @@
   },
   {
    "path": "v7/harbour.js",
-   "size": 14278,
-   "sha256": "b0da8a2740c7e774e1c1bbd902e10b8d49fcf5b243969c9bda0aeba77cc30a5f",
-   "crc32": 3387747998
+   "size": 15678,
+   "sha256": "d61edeff429a58974bfd0e23efd49db7716a6bd7c0fa7438137077872372eb00",
+   "crc32": 284282520
   },
   {
    "path": "v7/hung.bin",
@@ -5448,5 +5448,7 @@
    "sha256": "3b46090f855e1fa8448d15046567da6b6f63eb0c211a9934bfe6437b679d980e",
    "crc32": 2238347443
   }
- ]
+ ],
+ "inputStage": "13",
+ "targetCommitUnverified": "917a1615b769cb06d7a5460427f932e14fbae659"
 }

@@ -213,7 +213,7 @@ void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission,ve
     vec3 inside74=space74(pos74,view7,norm74,uv.y*floorSize,floorSize,0.,day);
     float blend74=detail7*light*blind*smoothstep(.055,.59,dot(view7,norm74));
     emission=mix(emission,inside74*mix(.11+on*.88,.53,day),blend74);
-    alb*=1.-blend74*.59;
+    alb*=1.-blend74*.59*(1.-.52*clamp(pSun,0.,1.));
    }
   #endif
   if(id==11.)emission+=night*wallFace*mullion(t/8.04,.011)*vec3(.04,.087,.114);
@@ -268,7 +268,7 @@ void surfaceP1(out vec3 alb,out float rough,out float metal,out vec3 emission,ve
     float vis74=(1.-line)*(1.-smoothstep(62.,125.,pDistance))*smoothstep(.04,.5,dot(view7,norm74));
     vec3 room74=space74(pos74,view7,norm74,mod(ps.y,3.1),3.1,1.,pSun);
     emission=mix(emission,room74*(.6+.51*night),vis74);
-    alb*=1.-.77*vis74;
+    alb*=1.-.77*vis74*(1.-.52*clamp(pSun,0.,1.));
   }
   #endif
  }else if(kind<3.5){

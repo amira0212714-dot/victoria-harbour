@@ -284,6 +284,37 @@ export async function prepare(T,lite){
    }catch(e){t.next=clock+14000;console.warn('P3 photo',e)}
    finally{clearTimeout(timer);t.busy=false;jobs--}
   }
+  const photos74=new Set();
+  function schedulePhoto74(t){
+   const job=improve(t).finally(()=>photos74.delete(job));
+   photos74.add(job);return job;
+  }
+  // Resolve the nearest pictures in the existing working set before the
+  // loading panel closes. Preserve the normal cap, radius, fallback and LOD.
+  async function preloadPhotos74(cam){
+   const start=performance.now();
+   update(cam,true);
+   await Promise.all([...photos74]);
+   const cap=lite?32:54,width=lite?1:2;
+   const wanted=pictures.filter(t=>t.nearest<380).sort((a,b)=>a.nearest-b.nearest).slice(0,cap);
+   const todo=wanted.filter(t=>!active.has(t)&&!t.busy&&clock>=t.next).slice(0,Math.max(0,cap-active.size));
+   async function upload(){
+    let n=0;
+    for(const t of staged){
+     staged.delete(t);
+     if(active.has(t)&&t.photo.value!==atlas){
+      renderer.initTexture?.(t.photo.value);t.start=performance.now();
+      if(++n%width===0)await new Promise(r=>setTimeout(r,0));
+     }
+    }
+   }
+   await upload();
+   for(let i=0;i<todo.length;i+=width){
+    await Promise.all(todo.slice(i,i+width).map(schedulePhoto74));
+    await upload();
+   }
+   return {wanted:wanted.length,resident:wanted.filter(t=>active.has(t)).length,ms:performance.now()-start};
+  }
   let lastX=Infinity,lastY=Infinity,lastZ=Infinity;
   function update(cam,force=false){
    tick++;clock=performance.now();
@@ -345,7 +376,7 @@ export async function prepare(T,lite){
       if(!end)return;
       end.photo.value.dispose();end.photo.value=atlas;end.mix.value=0;active.delete(end);
      }
-     improve(best)
+     schedulePhoto74(best)
     }
    }
   }
@@ -385,7 +416,7 @@ export async function prepare(T,lite){
     compact(b.block);
    }
   }
-  return {root,preload,update,setNight7,buildings,replaceZone,sections,active,chunks,city,occluders,replaceClock,replaceCourt,terraces:[...tstC3],replaceTerraces:()=>replaceCourt([...tstC3],tstC3),loadK};
+  return {root,preload,preloadPhotos74,update,setNight7,buildings,replaceZone,sections,active,chunks,city,occluders,replaceClock,replaceCourt,terraces:[...tstC3],replaceTerraces:()=>replaceCourt([...tstC3],tstC3),loadK};
  }
  return {mount,land:(...args)=>landscape(T,...args,terrain),has:(x,z)=>homes.has(addr(x,z)),manifest}
 }
