@@ -1,0 +1,18 @@
+✔ normalizes throttle, brake, and steer without changing named inputs (7.034104ms)
+✔ accelerates and returns VEH-C displacement exactly once (1.947228ms)
+✔ brakes, handbrakes, and reports lateral speed and yaw rate (0.484461ms)
+✔ steers front wheels and rotates all wheel meshes from displacement (1.353708ms)
+✔ maps headlights, brake, tail, reverse, and indicators to named nodes (0.978507ms)
+✔ collision, teleport, and forced-stop reset curSpd, latSpd, and yawRate (0.607086ms)
+✔ reverse transition resets state before stepping in the new mode (0.74873ms)
+✔ missing VEH-C does not throw and uses stopped safe fallback (1.801699ms)
+✔ legacy physics fallback is injectable and marked as fallback (0.729541ms)
+✔ missing model or preset is safe and exposes render fallback flags (1.530269ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 402.753245

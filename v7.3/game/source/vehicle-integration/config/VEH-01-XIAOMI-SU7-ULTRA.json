@@ -1,0 +1,283 @@
+{
+  "schemaVersion": "VEH-01.1",
+  "vehicleId": "xiaomi-su7-ultra",
+  "displayName": "Xiaomi SU7 Ultra",
+  "baselineCommit": "6a721a6fdc4c8880097254128b7930a589b77039",
+  "scope": "vehicle-content-only",
+  "sourceAsset": {
+    "relativePath": "v7.3/game/source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_nurburgring.gltf",
+    "originalArchiveRelativePaths": [
+      "source/xiaomi_su7_ultra_nurburgring.glb",
+      "textures/"
+    ],
+    "format": "glTF",
+    "source": "https://sketchfab.com/3d-models/xiaomi-su7-ultra-nurburgring-df6d8c7af9764d31a4ecef61925c13bb",
+    "author": "MattDoesBlender (https://sketchfab.com/MattDoesBlender)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "assetMetadataVerified": true,
+    "modelSelection": "selected from the user-provided 2025-xiaomi-su7-ultra.zip",
+    "representation": "externalized glTF derived losslessly from supplied GLB; original GLB remains in handoff Library",
+    "externalImagesPath": "v7.3/game/source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/"
+  },
+  "model": {
+    "assetScale": [
+      1,
+      1,
+      1
+    ],
+    "sourceUnit": "unknown",
+    "gameUnitsPerMeter": 1,
+    "unitScaleStatus": "provisional-contract-default",
+    "forwardAxis": "-Z",
+    "upAxis": "+Y",
+    "rightAxis": "+X",
+    "geometryBoundsSourceUnits": {
+      "min": [
+        -1.0838799477,
+        -0.1171188056,
+        -2.6174168587
+      ],
+      "max": [
+        1.0843797922,
+        1.2816383839,
+        2.7307167053
+      ],
+      "dimensions": [
+        2.1682597399,
+        1.3987571895,
+        5.348133563
+      ]
+    },
+    "bodyProportionSource": "computed from the GLB POSITION accessors after node transforms",
+    "doNotRescaleUntil": "VEH-C and host scene unit convention are confirmed"
+  },
+  "wheels": {
+    "spinAxis": "+X",
+    "steerAxis": "+Y",
+    "radiusSource": "largest transverse half-extent of each named wheel subtree",
+    "radiusSourceUnits": 0.3614256531,
+    "entries": [
+      {
+        "id": "front-left",
+        "node": "wheel_lf.child_41",
+        "center": [
+          -0.8634802327,
+          0.2416657507,
+          -1.4472023398
+        ],
+        "radius": 0.3614256531,
+        "steer": true,
+        "drive": true
+      },
+      {
+        "id": "front-right",
+        "node": "wheel_lf.child.002_43",
+        "center": [
+          0.8632790074,
+          0.2416657507,
+          -1.4472023398
+        ],
+        "radius": 0.3614256531,
+        "steer": true,
+        "drive": true
+      },
+      {
+        "id": "rear-left",
+        "node": "wheel_lf.child.001_42",
+        "center": [
+          -0.8652311787,
+          0.2383118421,
+          1.5458675474
+        ],
+        "radius": 0.3614256531,
+        "steer": false,
+        "drive": true
+      },
+      {
+        "id": "rear-right",
+        "node": "wheel_lf.child.003_44",
+        "center": [
+          0.8597741351,
+          0.2383118421,
+          1.5458675474
+        ],
+        "radius": 0.3614256531,
+        "steer": false,
+        "drive": true
+      }
+    ],
+    "wheelAnimationContract": {
+      "steerRadians": "positive turns toward +X side in vehicle-local frame",
+      "spinRadians": "increment by signed longitudinal distance / radius around +X",
+      "translationOwner": "VEH-C only"
+    }
+  },
+  "lights": {
+    "headlights": [
+      "headlight_l_14",
+      "headlight_r_15"
+    ],
+    "brakeLights": [
+      "brakelight_7"
+    ],
+    "reverseLights": [
+      "reversinglight_l_36",
+      "reversinglight_r_37"
+    ],
+    "tailLights": [
+      "taillight_l_39",
+      "taillight_r_40"
+    ],
+    "indicators": [
+      "indicator_lf_21",
+      "indicator_rf_23",
+      "indicator_lr_22",
+      "indicator_rr_24"
+    ],
+    "stateInputs": [
+      "headlights",
+      "brake",
+      "reverse",
+      "leftIndicator",
+      "rightIndicator"
+    ]
+  },
+  "materialsAndColors": {
+    "bodyMaterialNames": [
+      "Car_Paint",
+      "Black_glossy",
+      "Carbon_Fiber",
+      "Procedural_Carbon_Fiber"
+    ],
+    "glassMaterialNames": [
+      "Window",
+      "HeadLight_Glass",
+      "HeadLight_Glass.001"
+    ],
+    "interiorMaterialNames": [
+      "Leather",
+      "Grip_plastic",
+      "Plastic_black_material",
+      "Seat_belt"
+    ],
+    "paintColorInput": "RGBA supplied by host, default null to preserve asset material",
+    "doNotInventMaterialOverrides": true
+  },
+  "interiorAndCamera": {
+    "interiorEvidenceNodes": [
+      "steeringwheel_38",
+      "window_lf_45",
+      "window_lr_46",
+      "window_rf_47",
+      "window_rr_48",
+      "windscreen_49",
+      "windscreen_r_50"
+    ],
+    "steeringWheelCenterSourceUnits": [
+      -0.3906420842,
+      0.7141438723,
+      -0.3027135432
+    ],
+    "firstPerson": {
+      "seatAnchorSourceUnits": [
+        -0.3906420842,
+        1.02,
+        -0.3027135432
+      ],
+      "lookDirection": [
+        0,
+        0,
+        -1
+      ],
+      "eyeHeightAdjustment": 0,
+      "calibrationStatus": "provisional, requires in-game seat and clipping check",
+      "usesModelForwardAxis": true
+    }
+  },
+  "lod": {
+    "levels": [
+      {
+        "name": "LOD0",
+        "source": "provided GLB",
+        "maxDistanceMeters": 35,
+        "triangleBudget": 469387
+      },
+      {
+        "name": "LOD1",
+        "source": "not supplied",
+        "maxDistanceMeters": 90,
+        "triangleBudget": "unknown"
+      },
+      {
+        "name": "LOD2",
+        "source": "not supplied",
+        "maxDistanceMeters": null,
+        "triangleBudget": "unknown"
+      }
+    ],
+    "policy": "retain supplied model at LOD0; host may select an existing project LOD fallback without changing scene quality",
+    "generatedLods": false
+  },
+  "physicsContract": {
+    "module": "v7.3/game/source/veh-c/vehicle-physics.mjs",
+    "expectedVehCCommit": "a95f1324beba6d6816fc8384b0a33b21d997f1af",
+    "units": {
+      "distance": "meters under the integration contract",
+      "time": "seconds",
+      "speed": "meters_per_second",
+      "angle": "radians",
+      "yawRate": "radians_per_second"
+    },
+    "inputs": [
+      "throttle",
+      "brake",
+      "steer",
+      "handbrake",
+      "reverse"
+    ],
+    "outputs": [
+      "curSpd",
+      "latSpd",
+      "yaw",
+      "yawRate",
+      "displacement"
+    ],
+    "stateResetEvents": [
+      "collision",
+      "teleport",
+      "forcedStop",
+      "reverseToggle"
+    ],
+    "movementRule": "VEH-C owns displacement integration. Host applies returned displacement once. vehicle-integration never writes position directly.",
+    "collisionRule": "host collision system remains authoritative; integration only resets/synchronizes VEH-C state after the host event",
+    "trafficTunnelTramRule": "no changes to traffic, tunnel, tram, map, building, loading, or preload systems"
+  },
+  "fallback": {
+    "missingModel": "keep physics active and use host missing-vehicle placeholder without throwing",
+    "missingPreset": "use legacy physics fallback selected by host",
+    "missingVehC": "call injected legacyPhysicsStep when supplied, otherwise return a stopped safe state",
+    "featureFlag": "vehicleIntegration.xiaomiSu7Ultra",
+    "safeState": {
+      "curSpd": 0,
+      "latSpd": 0,
+      "yawRate": 0,
+      "displacement": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "performance": {
+    "targetFps": 30,
+    "targetDevices": [
+      "realme Neo8",
+      "RTX 5060 Laptop"
+    ],
+    "measurementStatus": "未測試",
+    "noQualityReduction": true,
+    "noViewDistanceReduction": true,
+    "noStreetDensityReduction": true,
+    "noExistingEffectsRemoved": true
+  }
+}
