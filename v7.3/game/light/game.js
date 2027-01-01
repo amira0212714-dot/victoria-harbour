@@ -13,7 +13,7 @@ import {views as districtViews} from '../v6/district/views.js';
 import {installStreets} from '../v6/streets.js';
 import {installCentral} from '../v6/centralTower.js';
 import {inspection,install as installQuarter,skylight as loadSky6} from '../v6/quarter.js';
-import {createVehicleConfig,createVehicleState,resetVehicleState,stepVehicle} from '../source/veh-c/vehicle-physics.mjs';
+import {makeRoadCar,resetRoadCar,advanceRoadCar,roadContact,indexRoadSurfaces} from '../source/veh-c/su7-road.mjs';
 
 function hkSignLayers(w, h, title, sub, vertical) {
   const make = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -81,15 +81,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
 
     // VEH-01: the only supported road vehicle model. Never instantiate procedural fallback.
     const SU7_MODEL_URL = new URL('../source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_nurburgring.gltf', import.meta.url).href;
-    const SU7_CONFIG = createVehicleConfig({
-      preset: 'supercar', name: 'xiaomi_su7_ultra', mass: 2100, lf: 1.45, lr: 1.35,
-      maxDriveForce: 18000, maxPower: 415000, maxBrakeForce: 22000,
-      maxSpeed: 48.6, maxReverseSpeed: 13, driveFrontBias: 0.50,
-      tireGrip: 1.20, cdA: 0.72, rollingResistance: 0.014,
-    });
     let su7ModelPromise = null;
-    const su7GameYaw = yaw => yaw + Math.PI * 0.5;
-    const su7WorldYaw = yaw => yaw - Math.PI * 0.5;
 
     function createSu7Mesh() {
       if (!su7ModelPromise) {
@@ -99,47 +91,53 @@ function hkPaintSign(c, title, sub, vertical, flat) {
       }
       return su7ModelPromise.then(gltf=>prepareSu7Model(gltf,THREE,scene=>SkeletonUtils?.clone?SkeletonUtils.clone(scene):scene.clone(true)));
     }
-    function resetSu7Integration(car, reason = 'explicit') {
-      const a = car?._su7Integration; if (!a) return;
-      resetVehicleState(a.state, { yaw: su7GameYaw(car.yaw) });
-      a.state.x = 0; a.state.y = 0; a.reverse = false; car._su7ResetReason = reason;
+    function resetSu7Integration(car, speed = 0) {
+      if(!car?._su7Integration)return;
+      resetRoadCar(car._su7Integration.state,car.yaw,speed);
+      car.curSpd=speed;car.yawRate=car.steerAngle=car.latSpd=0;car._su7BrakeActive=false;
+      car._su7Integration.synced=false;
     }
-    function stepSu7Integration(car, dt, driveAxis, steerAxis, handbrakeHeld, boostHeld, timeSec) {
-      const a = car?._su7Integration; if (!a) return false;
-      const st = a.state, cfg = a.config;
-      if(Math.abs(car.curSpd-st.curSpd)>.8||Math.abs(Math.sin(car.yaw-su7WorldYaw(st.yaw)))>.12){resetVehicleState(st,{yaw:su7GameYaw(car.yaw),curSpd:car.curSpd||0});}
-      if (car._su7ResetReason) { resetSu7Integration(car, car._su7ResetReason); car._su7ResetReason = null; }
-      if (driveAxis > 0.08) a.reverse = false;
-      else if (driveAxis < -0.08 && (a.reverse || Math.abs(st.curSpd) < 0.65)) a.reverse = true;
-      const throttle = a.reverse ? Math.max(0, -driveAxis) : Math.max(0, driveAxis);
-      const brake = a.reverse ? Math.max(0, driveAxis) : Math.max(0, -driveAxis);
-      cfg.maxPower = boostHeld ? 500000 : 415000;
-      cfg.maxSpeed = boostHeld ? 54.0 : 48.6;
-      st.x = 0; st.y = 0;
-      stepVehicle(st, { throttle, brake, steer: -steerAxis, handbrake: handbrakeHeld ? 1 : 0, reverse: a.reverse }, cfg, dt, {
-        wetness: hkGTA.inClosedRoom ? 0 : clamp(Math.max(hkRainLayer.wetUniform.value, globalUniforms.uRainIntensity.value * 0.95), 0, 1),
-        surfaceGrip: clamp(1 - globalUniforms.uIceFactor.value * 0.52, 0.38, 1),
-        flatTires: { fl: !!car._tiresBlown, fr: !!car._tiresBlown, rl: !!car._tiresBlown, rr: !!car._tiresBlown }
-      });
-      const dx = st.x, dz = -st.y;
-      st.x = 0; st.y = 0;
-      const totalDist = Math.hypot(dx, dz), n = Math.max(1, Math.min(8, Math.ceil(totalDist / 0.72))), subDt = dt / n;
-      let hit = false;
-      for (let i = 0; i < n; i++) {
-        const px0 = car.mesh.position.x, pz0 = car.mesh.position.z;
-        car.mesh.position.x += dx / n; car.mesh.position.z += dz / n;
-        if (resolveVehicleOBBCollisions(car) && Math.hypot(car.mesh.position.x - (px0 + dx / n), car.mesh.position.z - (pz0 + dz / n)) > 0.025) hit = true;
-        if (window.__sweepCarBollardsSubstep) window.__sweepCarBollardsSubstep(car);
+    function stepSu7Integration(car, dt, drive, right, park, track) {
+      const a=car._su7Integration,s=a.state,p=car.mesh.position;
+      const tunnel=hkTube.car===car;
+      if(__activeTransitionLock){if(a.synced)resetSu7Integration(car,car.curSpd);return;}
+      const jumped=a.synced&&(Math.hypot(p.x-a.px,p.z-a.pz)>2||Math.abs(Math.atan2(Math.sin(car.yaw-s.yaw),Math.cos(car.yaw-s.yaw)))>.2||tunnel!==a.tunnel);
+      if(jumped)resetSu7Integration(car,car.curSpd);
+      if(a.synced && Math.abs(car.curSpd-s.u)>1e-7){
+        // External gameplay impulses/parking edits are authoritative once, not a second accelerator.
+        if(car.curSpd===0)resetSu7Integration(car);else s.u=car.curSpd;
       }
-      if (hit) { resetSu7Integration(car, 'collision'); st.curSpd = 0; st.latSpd = 0; st.yawRate = 0; }
-      else car.yaw = su7WorldYaw(st.yaw);
-      car.curSpd = st.curSpd; car.latSpd = st.latSpd; car.yawRate = st.yawRate; car.steerAngle = st.steerAngle;
-      car._throttleInput = throttle; car._boostActive = boostHeld;
-      hkSetY(car);
-      if (window.__sweepCarBollardsSubstep) window.__sweepCarBollardsSubstep(car);
-      return true;
+      if(!a.synced){s.yaw=car.yaw;s.u=car.curSpd;}
+      const env={wet:tunnel||hkGTA.inClosedRoom?0:clamp(Math.max(hkRainLayer.wetUniform.value,globalUniforms.uRainIntensity.value*.95),0,1),
+        ice:tunnel?0:globalUniforms.uIceFactor.value,flat:!!car._tiresBlown,grade:tunnel?0:hkGrade(car),crossfall:tunnel?0:hkCrossfall(car),
+        health:car.durability<=0?.16:car.durability<30?.59:1};
+      advanceRoadCar(s,{drive,right,park,track},env,dt,(dx,dz)=>{
+        car.yaw=s.yaw;car.curSpd=s.u;
+        const tx=p.x+dx,tz=p.z+dz;p.x=tx;p.z=tz;
+        if(tunnel){
+          const pad=Math.abs(Math.sin(s.yaw))*(car.halfL||2.67)+Math.abs(Math.cos(s.yaw))*(car.halfW||1.08);
+          p.x=clamp(tx,184.65+pad,200.35-pad);p.y=-20;
+        }else {resolveVehicleOBBCollisions(car);s.u=car.curSpd;}
+        if(p.x!==tx||p.z!==tz)s.impact=Math.max(s.impact,roadContact(s,p.x-tx,p.z-tz));
+        car.curSpd=s.u;
+        if(!tunnel){window.__sweepCarBollardsSubstep?.(car);s.u=car.curSpd;}
+      });
+      car.yaw=s.yaw;car.curSpd=s.u;car.latSpd=s.v;car.yawRate=s.r;car.steerAngle=s.steer;
+      car._throttleInput=s.throttle;car._boostActive=track;car._su7BrakeActive=park||s.brake>.06;
+      if(s.impact>1.5)window.__hkGarage34?.registerImpact(car,s.impact);
+      a.px=p.x;a.pz=p.z;a.tunnel=tunnel;a.synced=true;
+      if(tunnel){if(p.z>=82||p.z<=-736)hkLeaveTunnel(car,p.z>0);}
+      else{
+        hkSetY(car);
+        const portal=hkPortal(p);
+        if(portal&&!car._hkPortalNear)showToast(matchMedia('(pointer: coarse)').matches?'紅隧入口 · 點「進紅隧」HK$25，直行免費':'紅隧入口 · 按 Q 入隧道 HK$25 ｜直行不收費');
+        car._hkPortalNear=portal;
+      }
+      if(car.turnSignal&&!car.hazardLights){
+        if(Math.abs(s.steer)>.20)car._turnEntered=true;
+        if(car._turnEntered&&Math.abs(s.steer)<.045){car.turnSignal=0;car._turnEntered=false;}
+      }else car._turnEntered=false;
     }
-    
 
     window.__cinemaReady = true;
     // HK PAINT | register early; do not suppress key-up/blur/cancel cleanup.
@@ -21113,10 +21111,24 @@ if(z<=hkSlopeEnd&&z>=hkSlopeStart)for(const [ox,oz,u,v,w,l,h] of hkSlopes){const
         c.curSpd=0;
       }
     }
+    let su7PaintSupport=null;
+    function hkSu7SurfaceY(x,z){
+      if(!su7PaintSupport){
+        const heights=[.031,.031,.031,.031,.133,.145];
+        su7PaintSupport=indexRoadSurfaces([k3,i4].flatMap(bank=>bank.d.paint.map((vertices,i)=>({vertices,height:GROUND_Y+heights[i]}))));
+      }
+      return su7PaintSupport(x,z,hkRoadY(x,z));
+    }
     function hkGrade(c){
-      const p=c.mesh.position;if(p.z>hkSlopeEnd+8)return 0;
+      const p=c.mesh.position;if(!c._su7Integration && p.z>hkSlopeEnd+8)return 0;
       const x=Math.sin(c.yaw)*1.3,z=Math.cos(c.yaw)*1.3;
-      return clamp((hkRoadY(p.x-x,p.z-z)-hkRoadY(p.x+x,p.z+z))/2.6,-.24,.24);
+      const surface=c._su7Integration?hkSu7SurfaceY:hkRoadY;
+      return clamp((surface(p.x-x,p.z-z)-surface(p.x+x,p.z+z))/2.6,-.24,.24);
+    }
+    function hkCrossfall(c){
+      const p=c.mesh.position,co=Math.cos(c.yaw)*.84,si=Math.sin(c.yaw)*.84;
+      const surface=c._su7Integration?hkSu7SurfaceY:hkRoadY;
+      return clamp((surface(p.x-co,p.z+si)-surface(p.x+co,p.z-si))/1.68,-.20,.20);
     }
     function hkWheelFootprint(c){
       const m=c.mesh,u=m.userData;
@@ -21133,10 +21145,11 @@ if(z<=hkSlopeEnd&&z>=hkSlopeStart)for(const [ox,oz,u,v,w,l,h] of hkSlopes){const
     }
     function hkSetY(c){
       const m=c.mesh,p=m.position;
-      if(p.z>hkSlopeEnd+8&&!c._onHill)return;
+      if(!c._su7Integration && p.z>hkSlopeEnd+8&&!c._onHill)return;
       const {L,R,F,B}=hkWheelFootprint(c);
       const co=Math.cos(c.yaw),si=Math.sin(c.yaw);
-      const ground=(x,z)=>hkRoadY(p.x+co*x+si*z,p.z-si*x+co*z);
+      const surface=c._su7Integration?hkSu7SurfaceY:hkRoadY;
+      const ground=(x,z)=>surface(p.x+co*x+si*z,p.z-si*x+co*z);
       const lf=ground(L,F),rf=ground(R,F),lb=ground(L,B),rb=ground(R,B);
       const grade=clamp((lf+rf-lb-rb)/(2*(B-F)),-.24,.24);
       const bank=clamp((rf+rb-lf-lb)/(2*(R-L)),-.19,.19);
@@ -21236,6 +21249,8 @@ if(Math.abs(p.x+36)<11.2&&p.z>=0&&p.z<45)return '尖沙咀天星碼頭客運總�
       hkBatch(g,a);scene.add(g);
     }
     function hkSeatEye(car,x,y,fwd){
+      const sprung=car.mesh.userData.su7SprungBody;
+      if(sprung?.parent===car.mesh)return sprung.localToWorld(new THREE.Vector3(x,y,-fwd).sub(sprung.position));
       const shell=car.mesh.userData.chassisBodyNode;
       const frame=(shell?.isObject3D&&shell.parent)?shell:car.mesh;
       return frame.localToWorld(new THREE.Vector3(x,y,-fwd));
@@ -21274,7 +21289,7 @@ if(Math.abs(p.x+36)<11.2&&p.z>=0&&p.z<45)return '尖沙咀天星碼頭客運總�
       hkTube.group.visible=false;hkTube.car=null;
       c.mesh.position.set(north?325:309,GROUND_Y,north?176:-1080);
       c.yaw=north?Math.PI:0;c.curSpd=reset?0:Math.min(12,Math.abs(c.curSpd));c.steerAngle=0;c._hkPortalNear=1;
-      resolveVehicleOBBCollisions(c);hkCameraCut(c);
+      resolveVehicleOBBCollisions(c);if(c._su7Integration)hkSetY(c);hkCameraCut(c);
       hkGpsState._shoreWasIsl=undefined;
       if(!reset)showToast(north?'紅隧 · 尖東出口':'紅隧 · 灣仔出口');
     }
@@ -23801,6 +23816,9 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
         car._throttleInput = clamp(Math.abs(driveThrottleAxis), 0, 1);
         car._boostActive = boostHeld;
 
+        if (isSU7U && car._su7Integration) {
+          stepSu7Integration(car,dt,driveThrottleAxis,driveSteerAxis,handbrakeHeld,boostHeld);
+        } else {
         const curGearIdx = clamp(1 + Math.floor((Math.abs(car.curSpd) * 3.6) / 34), 1, 7);
         if (!isEV && car._prevGearIdx !== undefined && curGearIdx > car._prevGearIdx && Math.abs(car.curSpd) > 4.0) {
           car._shiftCutTimer = 0.14;
@@ -23828,9 +23846,6 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
           hkTramTick(car,dt);
           if(hkGTA.drivingCar!==car)return;
         } else {
-          if (isSU7U && car._su7Integration && hkTube.car !== car && !__activeTransitionLock) {
-            stepSu7Integration(car, dt, driveThrottleAxis, driveSteerAxis, handbrakeHeld, boostHeld, timeSec);
-          } else {
           const maxSteer = isV12GT ? 0.48 : ((is720s || isSU7U) ? 0.46 : 0.42);
           const targetSteerAngle = clamp(-driveSteerAxis * maxSteer, -maxSteer, maxSteer);
           car.steerAngle += (targetSteerAngle - (car.steerAngle || 0)) * Math.min(1, dt * 11.5);
@@ -23884,10 +23899,10 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
           if(portal&&!car._hkPortalNear)showToast(matchMedia('(pointer: coarse)').matches?'紅隧入口 · 點「進紅隧」HK$25，直行免費':'紅隧入口 · 按 Q 入隧道 HK$25 ｜直行不收費');
           car._hkPortalNear=portal;
           }
-          }
+        }
         }
         car.mesh.rotation.y = car.yaw;
-        animateHKVehicleParts(car, dt, braking, timeSec);
+        animateHKVehicleParts(car, dt, isSU7U&&car._su7Integration?!!car._su7BrakeActive:braking, timeSec);
 
         playerState.pos.copy(car.mesh.position);
         playerState.yaw = car.yaw;
@@ -23906,7 +23921,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
         const kmh = Math.round(Math.abs(car.curSpd) * 3.6);
         const gearChar = kmh < 1 ? 'P' : (car.curSpd >= 0 ? (isSU7U ? (boostHeld ? 'BOOST' : 'D') : (isHyper ? String(clamp(1 + Math.floor(kmh / 34), 1, 7)) : 'D')) : 'R');
         document.getElementById('spdNum').textContent = String(kmh);
-        document.getElementById('spdGear').textContent = car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : (isSU7U ? gearChar : (isHyper ? `D${gearChar}` : 'D')));
+        document.getElementById('spdGear').textContent = isSU7U&&car._su7Integration ? (car._su7Integration.state.gear<0?'R':boostHeld?'BOOST':'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : (isSU7U ? gearChar : (isHyper ? `D${gearChar}` : 'D')));
 
         // 更新車外 HUD 燈光、方向燈與主動尾翼狀態列
         const blinkOn = (Math.floor(timeSec * 3.2) % 2) === 0;
@@ -26158,7 +26173,8 @@ const targetYaw=sail4(f,spdNow,1);
       let hit=hkMap.driveBounds(pos,bank);
 
       const sinY = Math.sin(car.yaw), cosY = Math.cos(car.yaw);
-      const offsets = car.kind === 'bus' ? [-4.4, -2.2, 0.0, 2.2, 4.4] : [-1.52, 0.0, 1.52];
+      const capOffset=car._su7Integration ? Math.max(.1,(car.halfL||2.67)-(car.halfW||1.08)) : 1.52;
+      const offsets = car.kind === 'bus' ? [-4.4, -2.2, 0.0, 2.2, 4.4] : [-capOffset, 0.0, capOffset];
       const rad = car.halfW || 1.05;
       const vehHeight = (car.kind === 'bus' || car.kind === 'tram') ? 4.35 : ((car.kind === 'van' || car.kind === 'minibus') ? 2.25 : 1.58);
       const carBotY = pos.y + 0.12;
@@ -26194,7 +26210,7 @@ const targetYaw=sail4(f,spdNow,1);
         }
       }
 
-      const myMass = (car.kind === 'bus' || car.kind === 'tram') ? 12.5 : ((car.kind === 'minibus' || car.kind === 'van') ? 2.6 : 1.6);
+      const myMass = car._su7Integration?2.36:(car.kind === 'bus' || car.kind === 'tram') ? 12.5 : ((car.kind === 'minibus' || car.kind === 'van') ? 2.6 : 1.6);
       for (let ci = 0; ci < hkGTA.cars.length; ci++) {
         const other = hkGTA.cars[ci];
         if (other === car || !other.mesh?.visible) continue;
@@ -26750,6 +26766,8 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       if (!u) return;
 
       // 1) 四輪依各自真實物理半徑精確旋轉
+      const roadState=car._su7Integration?.state;
+      if(u.su7SprungBody&&roadState){u.su7SprungBody.rotation.x=u.suspPitch=roadState.pitch;u.su7SprungBody.rotation.z=u.suspRoll=roadState.roll;}
       if (u.wheels) {
         const radii=u.wheelRadii;
         let travel=car.curSpd*dt;
@@ -26763,21 +26781,21 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
         }
         for (let i = 0; i < u.wheels.length; i++) {
           const r = (radii && radii[i]) ? radii[i] : 0.36;
-          u.wheels[i].rotation.x-=travel/r;
+          u.wheels[i].rotation.x-=(roadState?roadState.wheelSpeeds[i]*dt:travel)/r;
         }
       }
 
       // 2) 前輪轉向節與車內方向盤同步轉向（右駕左轉 steerAngle > 0 時方向盤逆時針 +Z 旋轉）
       const steer = car.steerAngle || 0;
       if (u.frontSteer) {
-        for (let i = 0; i < u.frontSteer.length; i++) u.frontSteer[i].rotation.y = steer;
+        for (let i = 0; i < u.frontSteer.length; i++) u.frontSteer[i].rotation.y = roadState?roadState.angles[i]:steer;
       }
       if (u.steeringWheelNode) {
         if (u.isFlatTiltBusSteering) {
           // 商用大巴傾斜轉向柱：steeringWheelNode 的本地 Y 軸即為傾斜轉向柱法線軸，轉動 rotation.y 完美無偏擺！
           u.steeringWheelNode.rotation.y = steer * 3.10;
         } else {
-          const swGain = u.isYokeSteering ? 1.85 : 2.45;
+          const swGain = roadState ? 12.8 : u.isYokeSteering ? 1.85 : 2.45;
           u.steeringWheelNode.rotation.z = steer * swGain;
         }
       }
@@ -26981,9 +26999,9 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       if (u.updateCluster && car === hkGTA.drivingCar) {
         const kmh = Math.round(Math.abs(car.curSpd) * 3.6);
         const gearNum = clamp(1 + Math.floor(kmh / 34), 1, 7);
-        const gearStr = car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : String(gearNum));
+        const gearStr = roadState ? (roadState.gear<0?'R':'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : String(gearNum));
         const gearSpan = 34.0;
-        const rpmNorm = kmh < 1 ? 0.11 : clamp(0.24 + ((kmh % gearSpan) / gearSpan) * 0.72, 0.16, 0.98);
+        const rpmNorm = roadState ? clamp(kmh/350,0,1) : kmh < 1 ? 0.11 : clamp(0.24 + ((kmh % gearSpan) / gearSpan) * 0.72, 0.16, 0.98);
         const boostOn = !!car._boostActive;
         const sigKey = `${kmh}|${gearStr}|${leftBlink?1:0}|${rightBlink?1:0}|${lightsOn?1:0}|${(u.wingDeploy||0)>0.15?1:0}|${boostOn?1:0}`;
         if (u._lastClusterSig !== sigKey) {
@@ -27577,6 +27595,7 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
       hkGTA.drivingCar = null;
       const exitCarrySpd = c.curSpd || 0;
       c.axis = 'parked'; c.curSpd = 0; c.steerAngle = 0; c._throttleInput = 0; c._boostActive = false;
+      resetSu7Integration(c);
       c.driverDoorAutoOpen = true;
       c._autoCloseDriverDoorTimer = 1.05;
       animateHKVehicleParts(c, 0.016, false);
@@ -28497,8 +28516,8 @@ const p={x:wx,z:wz};bank4(wz).protect(p,3);wx=p.x;wz=p.z;
           wx=spot.x;wz=spot.z;car.mesh.rotation.y=car.yaw=spot.yaw;
         }
         car.mesh.position.set(wx,hkRoadY(wx,wz),wz);
-        hkGTA.drivingCar.curSpd = 0;
-        resolveVehicleOBBCollisions(hkGTA.drivingCar);
+        hkGTA.drivingCar.curSpd = 0;resetSu7Integration(hkGTA.drivingCar);
+        resolveVehicleOBBCollisions(hkGTA.drivingCar);if(car._su7Integration)hkSetY(car);
         playerState.pos.copy(hkGTA.drivingCar.mesh.position);
       } else {
         const walk=hkWalkwayPoint(wx,wz);
@@ -31702,7 +31721,7 @@ if(!blocked&&c.k3&&!hkAxisGo(Math.abs(fwdX)>Math.abs(fwdZ)?'x':'z',sigCycle)){
           x:-13.6,z:64.6,yaw:.30,axis:'parked',dir:0,laneDir:0,spd:0,curSpd:0,steerAngle:0,
           stuckTimer:0,mesh,lightsOn:true,turnSignal:0,hazardLights:false,doorsOpen:false,
           driverDoorAutoOpen:false,halfW:mesh.userData.halfW,halfL:mesh.userData.halfL,
-          _su7Integration:{state:createVehicleState({yaw:su7GameYaw(.30)}),config:{...SU7_CONFIG},reverse:false},
+          _su7Integration:{state:makeRoadCar(.30),synced:false},
           _su7ModelReady:true
         };
         mesh.position.set(car.x,hkRoadY(car.x,car.z),car.z);mesh.rotation.y=car.yaw;
@@ -38563,7 +38582,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       for(const root of [hkTrafficGroup,...roots]){
         const bySide=[[],[],[]],tiles=new Map(),center=new THREE.Vector3();
         root.traverse(o=>{
-          if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.castShadow||o.children.length||
+          if(o.userData?.su7DynamicPart||!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.castShadow||o.children.length||
              !eligible(o,o.material))return;
           const g=o.geometry,p=g.attributes.position;
           if(!p||!(p.array instanceof Float32Array)||p.itemSize!==3||p.isInterleavedBufferAttribute||
@@ -38798,7 +38817,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       const regular=THREE.Material.prototype, proto=THREE.Object3D.prototype;
       const baseAttr=a=>a&&a.array instanceof Float32Array&&!a.normalized&&!a.isInterleavedBufferAttribute&&a.usage===THREE.StaticDrawUsage;
       for(const root of [...roots,hkTrafficGroup]) root.traverse(o=>{
-        if(o.userData.vhRetirable||!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.onBeforeRender!==proto.onBeforeRender||
+        if(o.userData?.su7DynamicPart||o.userData.vhRetirable||!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.onBeforeRender!==proto.onBeforeRender||
            o.onAfterRender!==proto.onAfterRender)return;
         const m=o.material,g=o.geometry,a=g.attributes;
         const traffic=root===hkTrafficGroup;

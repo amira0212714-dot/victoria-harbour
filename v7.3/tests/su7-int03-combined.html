@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><title>SU7 INT-03 integrated model + physics QA</title><pre id="r">讀取正式模型與所有貼圖…</pre><script src="../game/assets/engine.js"></script><script type="module">
+import {loadHostedSu7} from '../game/vh-car-media.js';
+import {prepareSu7Model,updateSu7Lamps} from '../game/light/su7-presentation.mjs';
+import {makeRoadCar,advanceRoadCar} from '../game/source/veh-c/su7-road.mjs';
+const p=document.getElementById('r'),T=HKLIB.THREE;const assert=(v,m)=>{if(!v)throw Error(m)};
+try{
+ const g=await loadHostedSu7(HKLIB.GLTFLoader,T),root=prepareSu7Model(g,T,s=>HKLIB.SkeletonUtils.clone(s)),u=root.userData;
+ const box=new T.Box3().setFromObject(root,true),n={},tire=[];let mesh=0,tri=0;
+ root.traverse(o=>{if(!o.isMesh)return;assert(o.userData.su7DynamicPart,'dynamic exclusion '+o.name);mesh++;tri+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;n[o.material.name]=(n[o.material.name]||0)+1;if(o.material.name==='SU7 tread and sidewall rubber'){assert(o.material.metalness===0&&o.material.roughness>.8&&!!o.material.bumpMap&&o.material.color.getHex()<0x3b3b3b,'tyre material');tire.push(new T.Box3().setFromObject(o,true).min.y)}});
+ assert(Math.abs(box.min.y-.004)<.012,'ground alignment');assert(n['SU7 tread and sidewall rubber']===4&&n['SU7 tinted clear glazing']===6&&n['SU7 graphite forged rim']===4&&n['SU7 brushed brake disc']===4,'wheel/glazing assignment');
+ assert(tire.length===4&&tire.every(x=>x>=-.003&&x<=.015),'all four wheels contact');
+ assert(u.su7DuplicateFacesRemoved>=5766&&u.wheels.length===4&&u.frontSteer.length===2,'geometry and pivots');assert(u.su7SprungBody&&u.su7SprungBody.parent===root,'body-only pivot');
+ const road=makeRoadCar(0),env={wet:0,ice:0,health:1};root.position.set(10,1.75,20);root.updateMatrixWorld(true);
+ let distance=0,first100=0;
+ for(let i=0;i<240;i++){
+  advanceRoadCar(road,{drive:1,right:0,track:false},env,1/60,(dx,dz)=>{root.position.x+=dx;root.position.z+=dz;distance+=Math.hypot(dx,dz)});
+  if(!first100&&road.u>=100/3.6)first100=(i+1)/60;
+  u.su7SprungBody.rotation.set(road.pitch,0,road.roll);for(let j=0;j<4;j++)u.wheels[j].rotation.x-=road.wheelSpeeds[j]/60/u.wheelRadii[j];u.updateCluster(road.u*3.6,'D',road.throttle);
+  assert(root.position.y===1.75,'sprung body must not alter road-root elevation');
+ }
+ assert(first100>2&&first100<4&&root.position.z<20&&Math.abs(root.position.x-10)<.02,'straight acceleration and no lateral drift');
+ // Stationary contact: sprung pitch/roll cannot change wheel anchor position.
+ root.updateMatrixWorld(true);const before=u.wheels.map(w=>w.getWorldPosition(new T.Vector3()));u.su7SprungBody.rotation.set(-.045,0,.052);root.updateMatrixWorld(true);
+ assert(before.every((b,i)=>b.distanceTo(u.wheels[i].getWorldPosition(new T.Vector3()))<1e-7),'suspension keeps contact anchors');
+ updateSu7Lamps({mesh:root,curSpd:road.u,lightsOn:true},true,0);
+ p.textContent='PASS '+JSON.stringify({geometry:{mesh,tri,removedFaces:u.su7DuplicateFacesRemoved,groundContact:box.min.y,tireContact:tire},materialCounts:{rubber:n['SU7 tread and sidewall rubber'],rims:n['SU7 graphite forged rim'],glass:n['SU7 tinted clear glazing'],paint:n['SU7 Lightning Yellow metallic clearcoat']},physics:{road0to100Seconds:first100,distance4s:distance,rootY:root.position.y,sprungBodyIndependent:true},liveCluster:true},null,2);
+}catch(e){p.textContent='FAIL '+(e.stack||e);console.error(e)}
+</script>

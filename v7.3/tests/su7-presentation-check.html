@@ -13,8 +13,13 @@ try{
  assert(root.userData.wheels.length===4&&root.userData.frontSteer.length===2,'wheel pivots');
  const center=root.userData.wheels.map(w=>w.getWorldPosition(new T.Vector3()).toArray());
  let paint=0,glass=0,carbon=0,interior=0,triangles=0,meshes=0;
- root.traverse(o=>{if(!o.isMesh)return;meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;const m=o.material;if(m.name==='SU7 Lightning Yellow metallic clearcoat') {assert(m.clearcoat===1&&m.roughness===.23,'paint material');paint++}if(m.name==='SU7 tinted clear glazing'){assert(m.transparent&&m.opacity===.23&&!m.depthWrite,'window material');glass++}if(m.name==='Carbon_Fiber'&&m.map)carbon++;if(/Leather|Grip_plastic|Carbon_Steel|RGB_Screen/.test(m.name))interior++})
+ root.traverse(o=>{if(!o.isMesh)return;meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;const m=o.material;if(m.name==='SU7 Lightning Yellow metallic clearcoat') {assert(m.clearcoat===1&&m.roughness===.23,'paint material');paint++}if(m.name==='SU7 tinted clear glazing'){assert(m.transparent&&m.opacity===.12&&!m.depthWrite&&m.forceSinglePass,'window material');glass++}if(m.name==='Carbon_Fiber'&&m.map)carbon++;if(/Leather|Grip_plastic|Carbon_Steel|RGB_Screen/.test(m.name))interior++})
  assert(paint===8&&glass===6&&carbon>0&&interior>0&&typeof root.userData.updateCluster==='function','material/geometry inventory: '+[paint,glass,carbon,interior]);
+ const wheels=[133,139,145,151].map(id=>root.getObjectByName('Object_'+id));
+ assert(wheels.every(o=>o.material.name==='SU7 tread and sidewall rubber'&&o.material.bumpMap&&o.material.metalness===0&&o.material.roughness>.8),'four actual tyres');
+ assert(root.getObjectByName('Object_174').material.normalMap,'woven seat');
+ assert(root.userData.su7DuplicateFacesRemoved===5766&&triangles===425105,'duplicate skins');
+ assert(!!root.userData.su7SprungBody,'independent sprung body');
  root.position.set(10,1.75,20);root.rotation.y=.3;root.updateMatrixWorld(true);
  const before=root.position.clone();
  for(let i=0;i<200;i++){for(const w of root.userData.wheels)w.rotation.x-=.04; for(const w of root.userData.frontSteer)w.rotation.y=.2;root.userData.steeringWheelNode.rotation.z=.2;root.userData.updateCluster(i%100,'D',.5);updateSu7Lamps({mesh:root,curSpd:12,lightsOn:true,turnSignal:-1},false,i/60);}

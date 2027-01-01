@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-02",
- "inputStage": "VEH-01-INT-01-MEDIA-FIX",
+ "stage": "VEH-01-INT-03",
+ "inputStage": "VEH-01-INT-02",
  "published": false,
  "files": [
   {
@@ -279,9 +279,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11786208,
-   "sha256": "e7fff24f4d7a1743fe5f8e926a04270cd272926905915ba2f9ee20a0d013e4a5",
-   "crc32": 317160757
+   "size": 11787602,
+   "sha256": "6d98f5b440b68bb3acca681445dfa9fa675128b55e57077d95f809750ab4a4c6",
+   "crc32": 3323088963
   },
   {
    "path": "light/index.html",
@@ -315,9 +315,9 @@
   },
   {
    "path": "light/su7-presentation.mjs",
-   "size": 10515,
-   "sha256": "d7d8c2035d265fd7f66ce512047481fd388d26e3d1ba819643ad559f46335401",
-   "crc32": 584916754
+   "size": 18392,
+   "sha256": "eabce9ea29eba717c3d628b6269fd906208c0fa909a3864bdcbb184f3ac5f4b2",
+   "crc32": 1146163175
   },
   {
    "path": "light/visibility.js",
@@ -3066,6 +3066,24 @@
    "size": 7017,
    "sha256": "5d02be66cf4bdd19123528c07f5ee43cc9ee1e1a87597a4fbcecf6010d642e75",
    "crc32": 1081761460
+  },
+  {
+   "path": "source/veh-c/SU7-ROAD.md",
+   "size": 3804,
+   "sha256": "2f1db40f0a4744ede3fbdd5bf2c3a9fc23d71f8084478db2ad668bb40a6ed16f",
+   "crc32": 2240341884
+  },
+  {
+   "path": "source/veh-c/su7-road.mjs",
+   "size": 8427,
+   "sha256": "77c70885a1ef223326a9da8aeaf4275702579ec05e7c3f524bc86e13ac12064b",
+   "crc32": 1693807048
+  },
+  {
+   "path": "source/veh-c/su7-road.test.mjs",
+   "size": 12298,
+   "sha256": "30a3a7bb440ce810cfbdc8134d9371fe9d89c4464c8e3f86aeeba5f625922eef",
+   "crc32": 683936991
   },
   {
    "path": "source/veh-c/vehicle-physics.mjs",
