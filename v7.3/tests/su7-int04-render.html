@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><title>SU7 INT-04 rendering verification</title><h1>SU7 玻璃和車漆驗收</h1><pre id=status>載入正式模型、貼圖和遊戲函式…</pre><canvas id="car" width="1000" height="580"></canvas><script src="../game/assets/engine.js"></script><script type=module>
+import {prepareSu7Model,updateSu7Lamps} from '../game/light/su7-presentation.mjs';
+import {skyRead74} from '../game/light/atmosphere.js';
+import {cityBindings,checkOptics} from './su7-mode-optics-audit.mjs';
+const log=document.querySelector('#status'),canvas=document.querySelector('#car'),T=HKLIB.THREE;
+const messages=[];function write(msg){messages.push(msg);log.textContent=messages.join('\n')}
+try{
+const gl=canvas.getContext('webgl2',{antialias:true});write(gl?'WebGL2 available':'WebGL2 UNAVAILABLE: no real-time image; material checks continue.');
+const [src,asset]=await Promise.all([fetch('../game/light/game.js').then(x=>x.text()),new HKLIB.GLTFLoader().loadAsync('../game/source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_nurburgring.gltf')]);
+const city=cityBindings(src,skyRead74),root=prepareSu7Model(asset,T,x=>HKLIB.SkeletonUtils.clone(x),city),results=checkOptics(T,root,src,city,updateSu7Lamps);
+write('SHIPPED MODEL + GAME MODE CHECK: '+JSON.stringify(results,null,1));
+if(gl){
+ // Use this only as an isolated shader fixture: full city visuals are in ../game/.
+ const probes=[],tex=(c)=>{const x=new T.DataTexture(new Uint8Array(c),1,1,T.RGBAFormat);x.needsUpdate=true;probes.push(x);return x};
+ city.probes.street.hkLaneN.value=tex([10,26,44,255]);city.probes.street.hkLaneD.value=tex([125,98,83,255]);city.probes.street.vault74.value=tex([82,138,205,255]);
+ const renderer=new T.WebGLRenderer({canvas,context:gl}),scene=new T.Scene(),cam=new T.PerspectiveCamera(36,canvas.width/canvas.height,.1,250);
+ renderer.setSize(canvas.width,canvas.height,false);const room=new T.Scene();room.background=new T.Color(.35,.42,.54);
+ const pmrem=new T.PMREMGenerator(renderer),target=pmrem.fromScene(room);scene.environment=target.texture;scene.background=room.background;
+ const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(-4,6,2);scene.add(root,sun,new T.HemisphereLight(0xd3e7ff,0x4d4540,1.2));
+ cam.position.set(-5.3,2.1,5.4);cam.lookAt(0,.77,0);renderer.render(scene,cam);
+ const failed=renderer.info.programs.filter(p=>p.diagnostics?.runnable===false);if(failed.length)throw Error('shader program link failure x'+failed.length);
+ write('ISOLATED GLES MODEL PASS: '+renderer.info.render.triangles+' submitted triangles; '+renderer.info.programs.length+' programs. Not a street/tone-mapping capture.');
+}
+}catch(e){write('FAIL: '+(e.stack||e))}
+</script>

@@ -59,7 +59,114 @@ function tyreCoordinates(o,T){
  }
  g.setAttribute('uv',new T.BufferAttribute(uv,2));o.geometry=g;
 }
-export function prepareSu7Model(gltf,THREE,clone){
+// Keep the glass and clear lacquer tied to the world's sky/light fields, not to
+// a static showroom image or the visibility of objects in the chase camera.
+// No cubemap captures, new network files, transmission passes or extra draws.
+function vehicleOptics(T,root,city){
+ const local=!!(city&&city.probes&&city.day), bound=new Set(), panels=[];
+ const declarations=(local?city.probes.glsl+'\nuniform float su7Day;\n':'')+`
+   vec3 su7Environment(vec3 eye,vec3 n,float rough){
+     vec3 wide=vec3(0.);
+     #ifdef USE_ENVMAP
+       wide=getIBLRadiance(eye,n,rough);
+     #endif
+     `+(local?`
+       vec3 ray=inverseTransformDirection(normalize(mix(reflect(-eye,n),n,rough*rough)),viewMatrix);
+       float h=cameraPosition.y-(vec4(vViewPosition,0.)*viewMatrix).y;
+       vec3 localLight=hkStreetLight(ray,rough,su7Day,h);
+       // Do not project an outdoor skyline down the undersea tunnel.
+       float above=smoothstep(-4.,.35,h);
+       return mix(wide*.16,mix(wide,localLight,.78*(1.-.48*rough)),above);`:'return wide;')+'\n}\n';
+ const bind=(mat,glass)=>{
+   if(bound.has(mat))return;bound.add(mat);
+   mat.customProgramCacheKey=()=>'SU7.4.'+(glass?'glass':'paint')+(local?'.street':'.env');
+   mat.onBeforeCompile=sh=>{
+     if(local)Object.assign(sh.uniforms,city.probes.street,{su7Day:city.day});
+     const marker='#include <envmap_physical_pars_fragment>';
+     sh.fragmentShader=sh.fragmentShader.replace(marker,marker+'\n'+declarations);
+     if(glass){
+       sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+         vec3 eyeSU7=normalize(vViewPosition);
+         float edgeSU7=1.-clamp(dot(eyeSU7,normal),0.,1.);
+         // Two dielectric air/glass interfaces, n=1.52. Tint is absorption;
+         // reflection is *not* multiplied by absorption on the way to screen.
+         float fSU7=.0805+.9195*pow(edgeSU7,5.);
+         float tintSU7=diffuseColor.a;
+         float aSU7=fSU7+(1.-fSU7)*tintSU7;
+         vec3 refSU7=su7Environment(eyeSU7,normal,material.roughness);
+         vec3 paneSU7=refSU7*fSU7+reflectedLight.directSpecular+
+           (1.-fSU7)*tintSU7*diffuseColor.rgb*.27;
+         outgoingLight=paneSU7/max(aSU7,.001);
+         diffuseColor.a=aSU7;
+         #include <opaque_fragment>`);
+     }else{
+       sh.vertexShader='attribute float su7Scuff; varying float vSu7Scuff;\n'+sh.vertexShader
+        .replace('#include <begin_vertex>','#include <begin_vertex>\nvSu7Scuff=su7Scuff;');
+       sh.fragmentShader='varying float vSu7Scuff;\n'+sh.fragmentShader
+        .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+          diffuseColor.rgb*=1.-.25*vSu7Scuff;
+          roughnessFactor=mix(roughnessFactor,.56,vSu7Scuff);`)
+        .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+          #ifdef USE_CLEARCOAT
+          material.clearcoatRoughness=mix(material.clearcoatRoughness,.46,.9*vSu7Scuff);
+          #endif`)
+        .replace('#include <lights_fragment_maps>',T.ShaderChunk.lights_fragment_maps.replace(
+         'clearcoatRadiance += getIBLRadiance(', 'clearcoatRadiance += su7Environment('))
+        .replace('#include <opaque_fragment>',`#include <opaque_fragment>
+          // Existing half-resolution city SSR identifies surfaces by alpha.
+          // This car already has an all-direction street+sky lacquer lobe.
+          #ifndef TONE_MAPPING
+          gl_FragColor.a=.45;
+          #endif`);
+     }
+   };
+ };
+ root.updateMatrixWorld(true);
+ const inverse=root.matrixWorld.clone().invert();
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  const mat=o.material;
+  if(mat.name==='SU7 tinted clear glazing'){bind(mat,true);return;}
+  if(!mat.userData.isCarBodyPaint)return;
+  bind(mat,false);
+  // Instance-owned scuff scalar buffer; reuse ALL source vertices/indices/maps.
+  // No surface displacement: the original lightning mask closely overlays carbon.
+  const src=o.geometry,g=new T.BufferGeometry();g.name=src.name;
+  Object.assign(g.attributes,src.attributes);g.index=src.index;
+  g.groups=src.groups.map(p=>({...p}));g.drawRange={...src.drawRange};
+  g.boundingBox=src.boundingBox;g.boundingSphere=src.boundingSphere;
+  const attr=new T.Uint8BufferAttribute(new Uint8Array(src.attributes.position.count),1,true);
+  attr.setUsage(T.DynamicDrawUsage);g.setAttribute('su7Scuff',attr);o.geometry=g;
+  panels.push({pos:g.attributes.position,attr,neutral:inverse.clone().multiply(o.matrixWorld)});
+ });
+ let touched=false;
+ root.userData.clearSu7Scuffs=()=>{
+  if(!touched)return;
+  for(const {attr} of panels){attr.array.fill(0);attr.needsUpdate=true;}
+  touched=false;
+ };
+ root.userData.scuffSu7Contact=(x,z,energy)=>{
+  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(energy)||energy<6)return;
+  // Direction of the contacted exterior (local X right, local Z toward rear).
+  // Intersect that ray with the body envelope, not a guessed pair of stripes.
+  const edge=1/Math.max(Math.abs(x)/.94,Math.abs(z)/2.48,.001);
+  const hitX=x*edge,hitZ=z*edge;
+  const width=Math.min(.72,.30+energy*.009),height=.40+width*.4,amp=Math.min(.93,.20+energy*.020);
+  const v=new T.Vector3();touched=true;
+  for(const {pos,attr,neutral} of panels){
+   let changed=false;
+   for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i).applyMatrix4(neutral);
+    const dx=(v.x-hitX)/width,dy=(v.y-.55)/height,dz=(v.z-hitZ)/width;
+    const f=Math.max(0,1.-dx*dx-dy*dy-dz*dz),q=Math.round(255*amp*f*f);
+    if(q>attr.array[i]){attr.array[i]=q;changed=true;}
+   }
+   if(changed)attr.needsUpdate=true;
+  }
+ };
+}
+
+export function prepareSu7Model(gltf,THREE,clone,city=null){
  const root=new THREE.Group();root.name='SU7_road_root';
  const model=clone(gltf.scene);model.name='SU7_original_model';
  root.add(model);root.updateMatrixWorld(true);
@@ -111,7 +218,7 @@ export function prepareSu7Model(gltf,THREE,clone){
   }else if(name==='Car_Paint'){
    m=new THREE.MeshPhysicalMaterial({name:'SU7 dark trim clearcoat',color:old.color.clone(),metalness:.52,roughness:.22,clearcoat:.85,clearcoatRoughness:.12,envMapIntensity:1.3});
   }else if(name==='Window'){
-   m=new THREE.MeshPhysicalMaterial({name:'SU7 tinted clear glazing',color:0x293a40,metalness:0,roughness:.12,clearcoat:.18,clearcoatRoughness:.12,ior:1.50,reflectivity:.44,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,envMapIntensity:.78});
+   m=new THREE.MeshPhysicalMaterial({name:'SU7 tinted clear glazing',color:0x536365,metalness:0,roughness:.067,clearcoat:0,ior:1.52,reflectivity:.50,transparent:true,opacity:.23,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,envMapIntensity:1.05});
   }else if(name.startsWith('HeadLight_Glass')){
    m=new THREE.MeshPhysicalMaterial({name:'SU7 clear lamp lens',color:0xd9e9f2,metalness:0,roughness:.14,clearcoat:.8,clearcoatRoughness:.09,ior:1.5,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:1.1});
   }else if(name==='LEGO_Trans-Red'){
@@ -217,6 +324,11 @@ export function prepareSu7Model(gltf,THREE,clone){
  const passDoor=door('misc_6_31','window_rf_47',.83,-.84);
  const rearLeft=door('misc_8_33','window_lr_46',-.79,.29);
  const rearRight=door('misc_7_32','window_rr_48',.79,.29);
+ // Same physical coating, slightly lighter windscreen than the side panes.
+ const windshield=required('Object_166');
+ windshield.material=windshield.material.clone();windshield.material.opacity=.14;
+ const rearPane=required('Object_168');
+ rearPane.material=rearPane.material.clone();rearPane.material.opacity=.255;
  const lampNodes=(names,kind)=>{
   const made=[];
   for(const name of names){
@@ -250,6 +362,7 @@ export function prepareSu7Model(gltf,THREE,clone){
    fpvEyeOffset:{right:-.39,up:1.03,fwd:-.11},tpsPivotY:1.10,tpsDist:7.7,
    su7Lamps:lamps,paintMats,updateCluster,assetOffset:{y:offsetY,z:offsetZ},groundClearance:bounds.min.y,
    halfW:Math.max(-bounds.min.x,bounds.max.x),halfL:Math.max(-bounds.min.z,bounds.max.z)});
+ vehicleOptics(THREE,root,city);
  if(Math.abs(bounds.min.y-.004)>.012)throw Error('SU7 contact alignment failed '+bounds.min.y);
  return root;
 }

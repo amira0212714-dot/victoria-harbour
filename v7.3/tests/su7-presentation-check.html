@@ -13,7 +13,7 @@ try{
  assert(root.userData.wheels.length===4&&root.userData.frontSteer.length===2,'wheel pivots');
  const center=root.userData.wheels.map(w=>w.getWorldPosition(new T.Vector3()).toArray());
  let paint=0,glass=0,carbon=0,interior=0,triangles=0,meshes=0;
- root.traverse(o=>{if(!o.isMesh)return;meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;const m=o.material;if(m.name==='SU7 Lightning Yellow metallic clearcoat') {assert(m.clearcoat===1&&m.roughness===.23,'paint material');paint++}if(m.name==='SU7 tinted clear glazing'){assert(m.transparent&&m.opacity===.12&&!m.depthWrite&&m.forceSinglePass,'window material');glass++}if(m.name==='Carbon_Fiber'&&m.map)carbon++;if(/Leather|Grip_plastic|Carbon_Steel|RGB_Screen/.test(m.name))interior++})
+ root.traverse(o=>{if(!o.isMesh)return;meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;const m=o.material;if(m.name==='SU7 Lightning Yellow metallic clearcoat') {assert(m.clearcoat===1&&m.roughness===.23,'paint material');paint++}if(m.name==='SU7 tinted clear glazing'){assert(m.transparent&&m.opacity===(o.name==='Object_166'?.14:o.name==='Object_168'?.255:.23)&&!m.depthWrite&&m.forceSinglePass,'window material');glass++}if(m.name==='Carbon_Fiber'&&m.map)carbon++;if(/Leather|Grip_plastic|Carbon_Steel|RGB_Screen/.test(m.name))interior++})
  assert(paint===8&&glass===6&&carbon>0&&interior>0&&typeof root.userData.updateCluster==='function','material/geometry inventory: '+[paint,glass,carbon,interior]);
  const wheels=[133,139,145,151].map(id=>root.getObjectByName('Object_'+id));
  assert(wheels.every(o=>o.material.name==='SU7 tread and sidewall rubber'&&o.material.bumpMap&&o.material.metalness===0&&o.material.roughness>.8),'four actual tyres');

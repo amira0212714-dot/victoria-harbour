@@ -13,7 +13,7 @@ import {views as districtViews} from '../v6/district/views.js';
 import {installStreets} from '../v6/streets.js';
 import {installCentral} from '../v6/centralTower.js';
 import {inspection,install as installQuarter,skylight as loadSky6} from '../v6/quarter.js';
-import {makeRoadCar,resetRoadCar,advanceRoadCar,roadContact,indexRoadSurfaces} from '../source/veh-c/su7-road.mjs';
+import {makeRoadCar,resetRoadCar,advanceRoadCar,roadContact,indexRoadSurfaces,roadViewYaw} from '../source/veh-c/su7-road.mjs';
 
 function hkSignLayers(w, h, title, sub, vertical) {
   const make = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -89,7 +89,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
           ? loadHostedSu7(GLTFLoader,THREE) : new GLTFLoader().loadAsync(SU7_MODEL_URL))
           .catch(err=>{su7ModelPromise=null;throw err;});
       }
-      return su7ModelPromise.then(gltf=>prepareSu7Model(gltf,THREE,scene=>SkeletonUtils?.clone?SkeletonUtils.clone(scene):scene.clone(true)));
+      return su7ModelPromise.then(gltf=>prepareSu7Model(gltf,THREE,scene=>SkeletonUtils?.clone?SkeletonUtils.clone(scene):scene.clone(true),{probes:hkProbes,day:globalUniforms.uDaylight}));
     }
     function resetSu7Integration(car, speed = 0) {
       if(!car?._su7Integration)return;
@@ -111,6 +111,7 @@ function hkPaintSign(c, title, sub, vertical, flat) {
       const env={wet:tunnel||hkGTA.inClosedRoom?0:clamp(Math.max(hkRainLayer.wetUniform.value,globalUniforms.uRainIntensity.value*.95),0,1),
         ice:tunnel?0:globalUniforms.uIceFactor.value,flat:!!car._tiresBlown,grade:tunnel?0:hkGrade(car),crossfall:tunnel?0:hkCrossfall(car),
         health:car.durability<=0?.16:car.durability<30?.59:1};
+      let impactSide=null;
       advanceRoadCar(s,{drive,right,park,track},env,dt,(dx,dz)=>{
         car.yaw=s.yaw;car.curSpd=s.u;
         const tx=p.x+dx,tz=p.z+dz;p.x=tx;p.z=tz;
@@ -118,13 +119,17 @@ function hkPaintSign(c, title, sub, vertical, flat) {
           const pad=Math.abs(Math.sin(s.yaw))*(car.halfL||2.67)+Math.abs(Math.cos(s.yaw))*(car.halfW||1.08);
           p.x=clamp(tx,184.65+pad,200.35-pad);p.y=-20;
         }else {resolveVehicleOBBCollisions(car);s.u=car.curSpd;}
-        if(p.x!==tx||p.z!==tz)s.impact=Math.max(s.impact,roadContact(s,p.x-tx,p.z-tz));
+        if(p.x!==tx||p.z!==tz){
+          const nx=p.x-tx,nz=p.z-tz,hit=roadContact(s,nx,nz);
+          if(hit>s.impact){s.impact=hit;const co=Math.cos(s.yaw),si=Math.sin(s.yaw),l=Math.hypot(nx,nz);
+            impactSide=[(-nx*co+nz*si)/l,(-nx*si-nz*co)/l];}
+        }
         car.curSpd=s.u;
         if(!tunnel){window.__sweepCarBollardsSubstep?.(car);s.u=car.curSpd;}
       });
       car.yaw=s.yaw;car.curSpd=s.u;car.latSpd=s.v;car.yawRate=s.r;car.steerAngle=s.steer;
       car._throttleInput=s.throttle;car._boostActive=track;car._su7BrakeActive=park||s.brake>.06;
-      if(s.impact>1.5)window.__hkGarage34?.registerImpact(car,s.impact);
+      if(s.impact>1.5)window.__hkGarage34?.registerImpact(car,s.impact,impactSide);
       a.px=p.x;a.pz=p.z;a.tunnel=tunnel;a.synced=true;
       if(tunnel){if(p.z>=82||p.z<=-736)hkLeaveTunnel(car,p.z>0);}
       else{
@@ -17871,6 +17876,7 @@ z:rand(-726,-695),
         uFocusPos:         { value: new THREE.Vector3() },
         uFocusWorldDelta:  { value: new THREE.Vector3() },
         uFocusKeepRadius:  { value: 3.2 },
+        uSu7SharpRadius:   { value: 0 },
         uTexelSize:        { value: new THREE.Vector2(1.0 / initRtW, 1.0 / initRtH) },
         uBlurScale:        { value: 1.0 }
       },
@@ -17890,7 +17896,7 @@ z:rand(-726,-695),
         uniform mat4 uPrevViewProjMat;
         uniform vec3 uFocusPos;
         uniform vec3 uFocusWorldDelta;
-        uniform float uFocusKeepRadius;
+        uniform float uFocusKeepRadius,uSu7SharpRadius;
         uniform vec2 uTexelSize;
         uniform float uBlurScale;
         varying vec2 vUv;
@@ -17911,6 +17917,7 @@ z:rand(-726,-695),
 
           // 主角與當前駕駛車輛保護遮罩：在主角／座駕包圍球內將該物體自身的世界位移補償進重投影點，確保車身與角色零重影糊化！
           float distToFocus = length(W_pos - uFocusPos);
+          if(uSu7SharpRadius>0. && distToFocus<uSu7SharpRadius){gl_FragColor=centerCol;return;}
           float subjectMask = (rawD < 0.9995)
             ? (1.0 - smoothstep(uFocusKeepRadius * 0.65, uFocusKeepRadius * 1.35, distToFocus))
             : 0.0;
@@ -18085,12 +18092,12 @@ z:rand(-726,-695),
       first.texture.type=THREE.UnsignedByteType;
       const pair=[first,first.clone()];
       let index=0,valid=false;
-      const transform=new THREE.Matrix4(),scale=new THREE.Vector4();
+      const transform=new THREE.Matrix4(),scale=new THREE.Vector4(),carCentre04=new THREE.Vector3();
       const uniforms=outputPass.uniforms;
       Object.assign(uniforms,{
         lut74:{value:grade74(THREE)},gradeDay74:globalUniforms.uDaylight,gradeDusk74:globalUniforms.uSunsetGlow,
         hkPrev37:{value:null},hkDepth37:{value:sceneDepthTexture},hkPreviousClip:{value:transform},
-        hkVertical34:{value:new THREE.Vector4()},hkProjection:{value:scale},hkHasPrevious:{value:0}
+        hkVertical34:{value:new THREE.Vector4()},hkProjection:{value:scale},hkHasPrevious:{value:0},hkCarView04:{value:new THREE.Vector4()},hkInvLens04:{value:new THREE.Vector2()}
       });
       const shader=outputPass.material;
       const source=shader.fragmentShader;
@@ -18102,7 +18109,8 @@ z:rand(-726,-695),
         uniform sampler2D hkPrev37;
         uniform highp sampler2D hkDepth37;
         uniform mat4 hkPreviousClip;
-        uniform vec4 hkProjection,hkVertical34;
+        uniform vec4 hkProjection,hkVertical34,hkCarView04;
+        uniform vec2 hkInvLens04;
         uniform float hkHasPrevious;
         float encodeDist37(float d){return .07142857*log2(1.+d);}
         void main()`)+`
@@ -18114,7 +18122,12 @@ z:rand(-726,-695),
           // Measure spatial contrast before branching so neighbouring fragment derivatives are valid.
           vec3 variation=fwidth(current);
           float spread=max(variation.x,max(variation.y,variation.z));
-          if(hkHasPrevious>.5&&z<.9999999&&depth>2.){
+          bool nearCar04=false;
+          if(hkCarView04.w>.0&&abs(-depth-hkCarView04.z)<hkCarView04.w){
+            vec3 p04=vec3((vUv*2.-1.)*depth*hkInvLens04,-depth)-hkCarView04.xyz;
+            nearCar04=dot(p04,p04)<hkCarView04.w*hkCarView04.w;
+          }
+          if(!nearCar04&&hkHasPrevious>.5&&z<.9999999&&depth>2.){
             vec4 prev=hkPreviousClip*vec4(vUv*2.-1.,z,1.);
             vec2 coord=prev.xy/max(prev.w,.0001)*.5+.5;
             vec2 motion=(vUv-coord)*hkProjection.zw;
@@ -18158,6 +18171,12 @@ z:rand(-726,-695),
         transform.copy(state.currViewProjMat).invert().premultiply(state.prevViewProjMat);
         const p=camera.projectionMatrix.elements;
         scale.set(p[10],p[14],first.width,first.height);
+        const driven=hkGTA.drivingCar;
+        if(driven?._su7Integration && playerState.mode==='driving_car'){
+          carCentre04.set(0,.72,0).applyMatrix4(driven.mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+          uniforms.hkCarView04.value.set(carCentre04.x,carCentre04.y,carCentre04.z,Math.hypot(driven.halfL,driven.halfW,.80)+.18);
+        }else uniforms.hkCarView04.value.w=0;
+        uniforms.hkInvLens04.value.set(1/p[0],1/p[5]);
         const world=camera.matrixWorld.elements;
         uniforms.hkVertical34.value.set(world[1]/p[0],world[5]/p[5],-world[9],world[13]);
         cinemaLensPass.enabled=sceneMsaaRT.samples===0||!motionBlurPass.enabled;
@@ -22350,6 +22369,7 @@ if(k3barriers.some(o=>Math.hypot(o.x-px,o.z-pz)<.7))hitBox={minX:px-.4,maxX:px+.
       const rx = dz(gp.axes[2] || 0);
       const ry = dz(gp.axes[3] || 0);
       if (!hkGTA.paused && (Math.abs(rx) > 0.001 || Math.abs(ry) > 0.001)) {
+        if(playerState.mode==='driving_car'&&hkGTA.drivingCar?._su7Integration)lastFreeLookStamp=performance.now();
         tpsCamera.yaw -= rx * 2.65 * dt;
         tpsCamera.pitch = clamp(tpsCamera.pitch + ry * 2.05 * dt, tpsCamera.firstPerson ? -1.32 : -1.12, tpsCamera.firstPerson ? 1.36 : 0.82);
       }
@@ -23793,6 +23813,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
       // 分模式處理玩家運動與物理（車輛自駕 / 遊艇自駕 / 天星小輪甲板乘客 / 建築室內 / 雙岸室外）
       if (playerState.mode === 'driving_car' && hkGTA.drivingCar) {
         const car = hkGTA.drivingCar;
+        const yawBeforeDriveStep = car.yaw;
         const isTram = (car.kind === 'tram');
         const is720s = (car.kind === 'mclaren_720s');
         const isV12GT = (car.kind === 'lambo_v12_vgt');
@@ -23911,7 +23932,9 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
 
         // 開車時攝影機平滑自動回正（若玩家剛轉動滑鼠環視車內儀表或後視鏡，預留 1.6 秒自由觀察時間不強拉鏡頭！）
         const freeLookActive = isDraggingLook || ((performance.now() - lastFreeLookStamp) < 1650);
-        if (Math.abs(car.curSpd) > 1.8 && !freeLookActive) {
+        if (isSU7U && car._su7Integration) {
+          tpsCamera.yaw=roadViewYaw(tpsCamera.yaw,yawBeforeDriveStep,car.yaw,car.curSpd,dt,tpsCamera.firstPerson,freeLookActive);
+        } else if (Math.abs(car.curSpd) > 1.8 && !freeLookActive) {
           let cDiff = car.yaw - tpsCamera.yaw;
           while (cDiff > Math.PI) cDiff -= Math.PI * 2;
           while (cDiff < -Math.PI) cDiff += Math.PI * 2;
@@ -26686,7 +26709,9 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
         state.wheels.push({w,scale:w.scale.clone(),y:w.position.y});
         w.scale.y*=factor;w.scale.z*=factor;w.position.y-=(1-factor)*(u.wheelRadii?.[i]||.34);
       }
-      if(!tier)return;
+      // The SU7 has separately layered paint film / carbon. A real hit updated
+      // its own local scuff channel in registerImpact; never deform only its paint.
+      if(!tier||u.modelId==='xiaomi_su7_ultra')return;
       root.updateWorldMatrix(true,true);
       const inv=root.matrixWorld.clone().invert(),p=new THREE.Vector3(),v=new THREE.Vector3();
       const width=c.halfW||1,halfL=c.halfL||2.45;
@@ -27524,7 +27549,7 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
       const p=playerState.pos, q=c.mesh.position, bus=c.kind==='bus';
       if(Math.abs(p.y-q.y)>1.05)return null;
       const si=Math.sin(c.yaw),co=Math.cos(c.yaw),rad=playerState.radius||.38;
-      const side=(c.kind==='mansory_maybach_s680'?-1:1)*Math.max(bus?1.9:1.55,c.halfW+rad+.06);
+      const side=(c.mesh.userData?.su7DriverLeft||c.kind==='mansory_maybach_s680'?-1:1)*Math.max(bus?1.9:1.55,c.halfW+rad+.06);
       const front=bus?4.35:.22;
       const pt=(x,z)=>({x:q.x+co*x-si*z,z:q.z-si*x-co*z});
       const face=pt(side,front);
@@ -27571,7 +27596,7 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
           const dRightCab  = Math.hypot(px - (cx + rightX * 1.35 + fwdX * 4.4), pz - (cz + rightZ * 1.35 + fwdZ * 4.4));
           effD = Math.min(dFrontDoor, dMidDoor, dRightCab);
         } else {
-          const doorSide = (c.kind === 'mansory_maybach_s680') ? -1.15 : 1.15;
+          const doorSide = (c.mesh.userData?.su7DriverLeft || c.kind === 'mansory_maybach_s680') ? -1.15 : 1.15;
           const dDoor = Math.hypot(px - (cx + rightX * doorSide + fwdX * 0.25), pz - (cz + rightZ * doorSide + fwdZ * 0.25));
           effD = Math.min(rawD, dDoor + 0.35);
         }
@@ -27593,6 +27618,7 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
       const c = hkGTA.drivingCar;
       if (!c) return;
       hkGTA.drivingCar = null;
+      if(c._su7Integration)window.__notifyCameraTeleportCut?.();
       const exitCarrySpd = c.curSpd || 0;
       c.axis = 'parked'; c.curSpd = 0; c.steerAngle = 0; c._throttleInput = 0; c._boostActive = false;
       resetSu7Integration(c);
@@ -27612,7 +27638,7 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
       tpsCamera.targetDistance = 6.4;
 
       if (placeBesideCar && c.mesh) {
-        const prefDist = c.kind === 'bus' ? 2.28 : (c.kind === 'mansory_maybach_s680' ? -2.08 : 2.15);
+        const prefDist = c.kind === 'bus' ? 2.28 : (c.mesh.userData?.su7DriverLeft || c.kind === 'mansory_maybach_s680' ? -2.08 : 2.15);
         const candidates = [prefDist, -prefDist];
         let chosenPos = null;
         for (let ci = 0; ci < candidates.length; ci++) {
@@ -27757,6 +27783,7 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
       }
       best._skipCarjackOnce = false;
       hkGTA.drivingCar = best;best._saveOwned=true;
+      if(best._su7Integration)window.__notifyCameraTeleportCut?.();
       if (best.kind === 'tram') {
         best.isTramPassenger = true;best._nextExit=false;showToast('已登上叮叮 · F 按鐘落車');
         best._railZ = best.mesh.position.z;
@@ -29829,7 +29856,7 @@ if(window.__hkMap){
           const pVisR = graphicsConfig.drawDist || 320.0;
           c.mesh.visible = (pdx * pdx + pdz * pdz) <= pVisR * pVisR;
         }
-        if (c.axis === 'parked' && c !== hkGTA.drivingCar && c.mesh?.visible && c.mesh?.userData?.isUltraRealistic) {
+        if (c.axis === 'parked' && c !== hkGTA.drivingCar && c.mesh?.visible && (c.mesh.userData?.isUltraRealistic || c.mesh.userData?.su7DriverLeft)) {
           const uPk = c.mesh.userData;
           const pkDistSq = (c.mesh.position.x - playerState.pos.x) ** 2 + (c.mesh.position.z - playerState.pos.z) ** 2;
           if ((uPk.modelId === 'mansory_maybach_s680' || uPk.busDoorLeaves) && pkDistSq < 55.0 * 55.0) {
@@ -37342,7 +37369,9 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
                 o.material=SHARED_VEH_CLEARCOAT_VC_MAT;
               } else {
                 if(/^mansory_(champagne|polar)/.test(o.material.userData?.paintPresetId||''))o.userData.hkUpperPanel=true;
-                o.material=finish;
+                if(root.userData.modelId==='xiaomi_su7_ultra' && o.material.userData.isCarBodyPaint)
+                  o.material.color.copy(ink); // retain its probe shader, scuff channel and exact decal depth ordering
+                else o.material=finish;
               }
             }
             car.plate=newPlate;car._paintHex=color.hex;
@@ -37351,7 +37380,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
                 if(Math.abs(bay.x-root.position.x)<3&&Math.abs(bay.z-root.position.z)<4.6)bay.exitRequired=true;
               }
             }
-            if(!cosmeticOnly) {car._tiresBlown=false;car.durability=100;car.hazardLights=false;}
+            if(!cosmeticOnly) {car._tiresBlown=false;car.durability=100;car.hazardLights=false;root.userData.clearSu7Scuffs?.();}
             if(cosmeticOnly)hkVehicleWear(car);
             return {paintName:color.name,paintHex:color.hex,newPlate,bodyMeshes:panels.length,plateMeshes:plates.length};
           }
@@ -37453,9 +37482,10 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           const wearPuff71=new THREE.SphereGeometry(.22,6,5);
           const wearMat71=new THREE.MeshBasicMaterial({color:0x566075,transparent:true,opacity:.29,depthWrite:false});
           for(let i=0;i<4;i++)wearSmoke71.add(new THREE.Mesh(wearPuff71,wearMat71));
-          function registerImpact(c,speed){
+          function registerImpact(c,speed,side=null){
             if(!c || c!==hkGTA.drivingCar || c.kind==='tram' || !Number.isFinite(speed) || speed<6 || wear34.impactCD>0)return;
             wear34.impactCD=.55;
+            if(side)c.mesh.userData.scuffSu7Contact?.(side[0],side[1],speed);
             c.durability=bounded71(bounded71(c.durability)-clamp((speed-4)*.58,2,24));
             if(c.durability<30)c.hazardLights=true;
           }
@@ -40149,6 +40179,7 @@ hkSkyMap.prewarm();
           motionBlurPass.uniforms.uFocusPos.value.set(curFocusX, curFocusY, curFocusZ);
           motionBlurPass.uniforms.uFocusWorldDelta.value.copy(nextGenPostState.focusWorldDelta);
           motionBlurPass.uniforms.uFocusKeepRadius.value = focusKeepRad;
+          motionBlurPass.uniforms.uSu7SharpRadius.value=hkGTA.drivingCar?._su7Integration?Math.hypot(hkGTA.drivingCar.halfW,hkGTA.drivingCar.halfL,1.)+.15:0;
           motionBlurPass.uniforms.uBlurScale.value = mbActive ? (nextGenPostState.motionBlurStrength * shutterNorm) : 0.0;
         }
 

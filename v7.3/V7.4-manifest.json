@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-03",
- "inputStage": "VEH-01-INT-02",
+ "stage": "VEH-01-INT-04",
+ "inputStage": "VEH-01-INT-03",
  "published": false,
  "files": [
   {
@@ -279,9 +279,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11787602,
-   "sha256": "6d98f5b440b68bb3acca681445dfa9fa675128b55e57077d95f809750ab4a4c6",
-   "crc32": 3323088963
+   "size": 11790235,
+   "sha256": "fcccde242e75a669957c2984278c6044245debc9274d4857f07522731618e16a",
+   "crc32": 1714233263
   },
   {
    "path": "light/index.html",
@@ -315,9 +315,9 @@
   },
   {
    "path": "light/su7-presentation.mjs",
-   "size": 18392,
-   "sha256": "eabce9ea29eba717c3d628b6269fd906208c0fa909a3864bdcbb184f3ac5f4b2",
-   "crc32": 1146163175
+   "size": 24283,
+   "sha256": "9c8c79deed5eb244cb314de43aeee7a7a8fe462cd30d1dcb55e255b3b49e8d56",
+   "crc32": 911675983
   },
   {
    "path": "light/visibility.js",
@@ -3057,9 +3057,9 @@
   },
   {
    "path": "source/progress.md",
-   "size": 5312,
-   "sha256": "e5965950ccb9ed1f9443ebf6458e3421e7e2d5d946f6c1bd3343c1b971a5417a",
-   "crc32": 73847000
+   "size": 5668,
+   "sha256": "a44d0344417b7ab27d6d0730196ad23a080dc31baf68c031288e217a7b1e7f58",
+   "crc32": 2728545446
   },
   {
    "path": "source/veh-c/README.md",
@@ -3069,21 +3069,21 @@
   },
   {
    "path": "source/veh-c/SU7-ROAD.md",
-   "size": 3804,
-   "sha256": "2f1db40f0a4744ede3fbdd5bf2c3a9fc23d71f8084478db2ad668bb40a6ed16f",
-   "crc32": 2240341884
+   "size": 6552,
+   "sha256": "8785f083d5e35c710119de172d4158bf7396dad513d30fa4cffae9ee763240fe",
+   "crc32": 88190850
   },
   {
    "path": "source/veh-c/su7-road.mjs",
-   "size": 8427,
-   "sha256": "77c70885a1ef223326a9da8aeaf4275702579ec05e7c3f524bc86e13ac12064b",
-   "crc32": 1693807048
+   "size": 11319,
+   "sha256": "e4e37d5060656938d18238aa4ec577ac18f5bd4484a55f5315a8ee181e2817c7",
+   "crc32": 2537868583
   },
   {
    "path": "source/veh-c/su7-road.test.mjs",
-   "size": 12298,
-   "sha256": "30a3a7bb440ce810cfbdc8134d9371fe9d89c4464c8e3f86aeeba5f625922eef",
-   "crc32": 683936991
+   "size": 22421,
+   "sha256": "7c8f8e93c454f853a3b2b239548175b27804f6a32c3dfce546e0a8867897c1a8",
+   "crc32": 213765113
   },
   {
    "path": "source/veh-c/vehicle-physics.mjs",

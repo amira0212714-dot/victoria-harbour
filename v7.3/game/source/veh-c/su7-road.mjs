@@ -35,15 +35,20 @@ function tick(s,input,e,contact){
   s.brake=approach(s.brake,brake,H*(brake>s.brake?14:16));
   const wet=lim(val(e.wet),0,1),ice=lim(val(e.ice),0,1),flat=e.flat?1:0;
   const mu=c.mu*(1-wet*.29)*(1-ice*.75)*(1-.58*flat);
-  const abs=Math.abs(u),lock=.59/(1+(abs/11.5)**1.65)+.023;
-  // A keyboard key is a request for curvature, not 35° rack lock at motorway speed.
-  // Normal mode maps full axis to the sustainable surface-dependent lateral acceleration.
-  // Track/park brake allow more slip. Countersteer keeps authority for recovery.
-  const axis=-lim(val(input.right),-1,1);
-  const recover=axis*v>0 ? Math.min(.16,Math.abs(Math.atan2(v,abs+2))*.85):0;
-  const envelope=Math.atan(mu*G*c.L*(input.track?1.10:.84)/Math.max(1,u*u))+.006+recover;
-  const target=axis*Math.min(lock,pb?lock:envelope);
-  s.steer=approach(s.steer,target,H*(Math.abs(target)<Math.abs(s.steer)?2.25:1.6));
+  // A/D and the analogue stick command road-wheel angle. Use the full low-speed rack until
+  // the requested curvature would exceed this surface's lateral budget. A faster rack and
+  // reversal slew give city manoeuvres immediate bite without applying yaw directly.
+  const abs=Math.abs(u),axis=-lim(val(input.right),-1,1),rack=.606;
+  const available=mu*G,latTarget=(input.track?.98:.91)*available;
+  const speedSq=u*u, envelope=Math.atan(c.L*latTarget/Math.max(1,speedSq))+.007*Math.min(1,32/Math.max(abs,1));
+  const target=axis*Math.min(rack,pb?Math.max(envelope,.085+.52/(1+(abs/12)**1.8)):envelope);
+  const returning=s.steer*target<0||Math.abs(target)<Math.abs(s.steer);
+  s.steer=approach(s.steer,target,H*(returning?4.8:3.65));
+  // Predict axle cornering demand (including actual tyre slip, below). AWD/traction control
+  // must reserve lateral force before spending grip on motor torque; prioritising 1 MW of
+  // drive first made a W+D turn power-spin even on dry pavement in the original integration.
+  const rackTan=Math.tan(s.steer);
+  const steerUtil=lim(Math.abs(rackTan)*speedSq/(c.L*available),0,.96);
   const grade=lim(val(e.grade),-.5,.5),bank=lim(val(e.crossfall),-.3,.3);
   const slope=1/Math.sqrt(1+grade*grade+bank*bank),weight=m*G*slope;
   const aero=.5*1.225*u*u,down=aero*c.cLiftA,weightTotal=weight+down;
@@ -54,7 +59,15 @@ function tick(s,input,e,contact){
   s.loads[2]=rear/2-rShift;s.loads[3]=rear/2+rShift;
   const wear=lim(val(e.health,1),.12,1),driveMode=input.track?1:.68;
   const vmax=s.gear<0?c.reverseTop:c.top;
-  const demand=s.gear*s.throttle*wear*(1-.55*flat)*lim((vmax-abs)/(s.gear<0?1:2.5),0,1)*
+  // In road mode a held binary accelerator means 'continue through the bend', not
+  // 'unwind the rack by accelerating into a wider and wider arc'. When the steering
+  // already requests most of the lateral budget, prioritise line over propulsion.
+  // The actuator is motor torque only. This does not brake, clamp speed, or create grip;
+  // a gentle analogue pedal and peak mode still operate their full available envelopes.
+  const corner=lim((steerUtil-.45)/.48,0,1);
+  const roadCeiling=input.track?1:1-(.86-.10*lim((abs-16)/25,0,1))*corner*corner*(3-2*corner);
+  const motorCommand=Math.min(s.throttle,roadCeiling); // monotone in pedal at any fixed steering/speed.
+  const demand=s.gear*motorCommand*wear*(1-.55*flat)*lim((vmax-abs)/(s.gear<0?1:2.5),0,1)*
     Math.min((s.gear<0?8500:35500*driveMode),c.power*c.wheelEfficiency*driveMode/Math.max(abs,1));
   const gravity=-m*G*grade*slope,drag=-.5*1.225*c.cdA*u*abs;
   const sideGravity=-m*G*bank*slope;
@@ -64,7 +77,7 @@ function tick(s,input,e,contact){
     const f=i<2,left=(i&1)===0,X=f?c.lf:-c.lr,Y=(left?1:-1)*t*.5;
     const load=s.loads[i],limit=mu*load;
     // Ackermann: inside wheel steers farther, both front contact normals share a turn centre.
-    const tan=Math.tan(s.steer),delta=f?Math.atan2(tan,1-Y*tan/c.L):0;
+    const delta=f?Math.atan2(rackTan,1-Y*rackTan/c.L):0;
     s.angles[i]=delta;
     const co=Math.cos(delta),si=Math.sin(delta);
     const cx=u-r*Y,cy=v+r*X,wx=co*cx+si*cy,wy=-si*cx+co*cy;
@@ -77,11 +90,25 @@ function tick(s,input,e,contact){
     const regen=(1-s.throttle)*(1-s.brake)*Math.min(abs*.39,1)*m*1.05*load/weightTotal;
     const rolling=c.rr*(1+3*flat)*load;
     // Dissipative tyre forces reach zero at rest; do not inject reverse velocity when braking.
-    const brakeForce=lim(wx*m*.23/H,-(service+park+rolling+regen),service+park+rolling+regen);
-    const Fx=lim(drive-brakeForce,-limit,limit);
-    const latLimit=Math.sqrt(Math.max(0,limit*limit-Fx*Fx))*(f?1:1-.62*pb);
     const alpha=Math.atan2(wy,Math.max(Math.abs(wx),1.7));
-    const Fy=latLimit>1e-6?-latLimit*Math.tanh(load*(f?12.1:14.2)*alpha/latLimit):0;
+    const stiffness=load*(f?16.9:22.5);
+    const needFy=Math.abs(Math.tanh(stiffness*alpha/limit));
+    // Longitudinal and lateral tyre forces still share ONE friction circle. On throttle,
+    // reserve the larger of the measured side-force demand and a feed-forward corner budget.
+    // This only limits motor torque; service brake, traction-limited slides and rear handbrake
+    // remain independent. No heading interpolation, velocity alignment, or sideways teleport.
+    const reserve=pb?0:lim(Math.max(steerUtil*(f?.99:1.04),needFy*(f?1:1.09)),0,.998);
+    const motorLimit=limit*Math.sqrt(Math.max(0,1-reserve*reserve));
+    // ABS contacts retain steering under a pressed brake. Rear park still deliberately
+    // defeats this reserve on its axle; straight-line stopping power is unchanged.
+    const brakeReserve=(f||!pb)?Math.min(.86,Math.max(steerUtil,needFy)*.83):0;
+    const absLimit=limit*Math.sqrt(Math.max(0,1-brakeReserve*brakeReserve));
+    const braking=Math.min(service+rolling+regen,absLimit)+park;
+    const brakeForce=lim(wx*m*.23/H,-braking,braking);
+    const netLong=drive-brakeForce,netLimit=drive*netLong>0?motorLimit:limit;
+    const Fx=lim(netLong,-netLimit,netLimit);
+    const latLimit=Math.sqrt(Math.max(0,limit*limit-Fx*Fx))*(f?1:1-.62*pb);
+    const Fy=latLimit>1e-6?-latLimit*Math.tanh(stiffness*alpha/latLimit):0;
     const fx=co*Fx-si*Fy,fy=si*Fx+co*Fy;
     sumX+=fx;sumY+=fy;moment+=X*fy-Y*fx;
     maxRatio=Math.max(maxRatio,Math.hypot(Fx,Fy)/limit);
@@ -156,4 +183,17 @@ export function indexRoadSurfaces(layers){
     }
     return best;
   };
+}
+
+// Cockpit orientation is body-relative. A free look must not leave the driver's head
+// pointing at a fixed place in the world while the cabin turns underneath it.
+// Chase view still allows a world-space free orbit. Off input it follows the majority
+// of the actual heading delta immediately, smoothing only the remainder.
+export function roadViewYaw(view,before,after,speed,dt,cockpit,freeLook){
+  const turn=wrap(after-before);
+  if(Math.abs(turn)>.70)return freeLook?view:after; // portal/camera cut, not one simulation substep.
+  let yaw=view+turn*(cockpit?1:freeLook?0:.60);
+  if(!freeLook && Math.abs(speed)>.35)
+    yaw+=wrap(after-yaw)*(-Math.expm1(-(cockpit?7:5.8)*Math.max(0,dt)));
+  return wrap(yaw);
 }

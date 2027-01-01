@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {makeRoadCar,resetRoadCar,advanceRoadCar,roadContact,SU7_ROAD,indexRoadSurfaces} from './su7-road.mjs';
+import {makeRoadCar,resetRoadCar,advanceRoadCar,roadContact,SU7_ROAD,indexRoadSurfaces,roadViewYaw} from './su7-road.mjs';
 const dt=1/120, near=(x,y,e=1e-7)=>assert.ok(Math.abs(x-y)<=e,`${x} ≠ ${y} within ${e}`);
 const code=readFileSync(new URL('../../light/game.js',import.meta.url),'utf8');
 // Extract the shipping game functions + unmodified keyboard/analogue aggregation + MODE BRANCH,
@@ -130,4 +130,130 @@ test('Actual two-shore surface meshes: asphalt, sidewalk, curb, nonpaint and ele
  hkSetY(c);near(c.mesh.position.y,.781);near(c.mesh.rotation.x,0);near(c.mesh.rotation.z,0);
  c.mesh.position.z=111;hkSetY(c);near(c.mesh.position.y,.883);
  c.mesh.position.x=-550;c.mesh.position.z=-810;hkSetY(c);assert.ok(c.mesh.position.y>.781&&c.mesh.position.y<.895&&c.mesh.rotation.x>0);
+});
+
+// INT-04: use shipped DOM input assignment, renderer-frame subdivision, active car
+// branch, steering camera and durability rules together. World geometry is a fixture
+// with optional boxes fed to the game's actual 3-capsule/OBB solver. This is NOT a
+// hardware, GPU pixel or full-map collision benchmark.
+const degrees=180/Math.PI;
+function driveBench(opts={}){
+ const boxes=opts.boxes||[],hkIsl={},bank={},camera={yaw:opts.yaw||0,firstPerson:!!opts.cockpit};
+ let solve,g=world({...opts,contact:car=>solve(car)});
+ g.api.hkGTA.cars=[g.car];g.api.hkGTA.hp=100;g.api.hkGTA.armor=50;g.api.playerState.mode='driving_car';
+ const scuffs=[];g.car.mesh.userData={scuffSu7Contact:(x,z,closing)=>scuffs.push([x,z,closing])};g.car.mesh.visible=true;
+ solve=Function('hkMap','hkIsl','queryNearbyColliders','clamp','GROUND_Y','hkGTA',
+   slice('    function resolveVehicleOBBCollisions','    function resolveYachtHullCollisions')+'return resolveVehicleOBBCollisions;')(
+   {at:()=>bank,driveBounds:()=>false},hkIsl,()=>boxes,clamp,.75,g.api.hkGTA);
+ const wk=Function('hkGTA','clamp','playerState','tpsCamera','wearSmoke71','roundHUD71',
+   'const wear34={impactCD:0,recovery:0};'+slice('          const bounded71=', '          hkGTA.hp=bounded71')+
+   slice('          function registerImpact','          window.__drawGarageMap34')+'return {registerImpact,updateWear34};')(
+   g.api.hkGTA,clamp,g.api.playerState,camera,{visible:false,position:{copy(){}},rotation:{},children:[]},null);
+ let damages=0;
+ g.api.window.__hkGarage34.registerImpact=(...args)=>{g.stats.impact.push(args[1]);const before=g.car.durability;
+   wk.registerImpact(...args);if(g.car.durability<before)damages++;};
+ // These are the shipped focus/menu guards and the actual assignments for keyboard state,
+ // not a simulated direction supplied directly to the solver.
+ const down=slice("    window.addEventListener('keydown', (e) => {","      if (e.code === 'KeyV'",code.indexOf('    // 6) 完整鍵盤監聽'))+'});';
+ const up=slice("    window.addEventListener('keyup', (e) => {","      if (e.code === keyBindings.slideCrouch",code.indexOf(down.slice(0,70)))+'});';
+ const el=new EventTarget(),document={activeElement:{tagName:'CANVAS'}};
+ Function('window','document','keysDown','hkGTA','let pendingRebindAction=null;'+down+up)(el,document,g.api.keysDown,g.api.hkGTA);
+ const key=(code,on=true)=>{const e=new Event(on?'keydown':'keyup');e.code=code;el.dispatchEvent(e);};
+ let free=false;
+ const view=Function('isSU7U','car','tpsCamera','roadViewYaw','performance',
+   'return (dt,yawBeforeDriveStep,isDraggingLook=false)=>{const lastFreeLookStamp=-1e7;'+
+   slice('        const freeLookActive =','        const kmh =',code.indexOf('    function updatePlayerAndNPCs('))+'}')(true,g.car,camera,roadViewYaw,{now:()=>1e7});
+ let maxSlip=0,maxCam=0,maxBudget=0,path=0,time=0;
+ const update=(dt,t)=>{
+   const yaw=g.car.yaw,{x,z}=g.car.mesh.position;
+   g.run(dt,false,t);wk.updateWear34(dt,t);view(dt,yaw,free);
+   path+=Math.hypot(g.car.mesh.position.x-x,g.car.mesh.position.z-z);
+   if(Math.abs(g.s.u)>1)maxSlip=Math.max(maxSlip,Math.abs(Math.atan2(g.s.v-SU7_ROAD.lr*g.s.r,Math.abs(g.s.u)))*degrees);
+   maxCam=Math.max(maxCam,Math.abs(Math.atan2(Math.sin(g.s.yaw-camera.yaw),Math.cos(g.s.yaw-camera.yaw)))*degrees);
+   maxBudget=Math.max(maxBudget,g.s.budgetRatio);time=t;
+ };
+ const frame=Function('hkGTA','hkRuntime','simulateHKSubstep','let __simClockSec=0;'+
+   slice('    function advanceHKFrame(elapsed)', '    // F8 samples the actual frame.')+'return advanceHKFrame;')(g.api.hkGTA,{},update);
+ const go=(seconds,hz=60)=>{for(let i=0;i<Math.round(seconds*hz);i++)frame(1/hz);};
+ return {...g,camera,key,go,frame,scuffs,get slip(){return maxSlip},get cameraLag(){return maxCam},get path(){return path},get time(){return time},
+   get damage(){return damages},get budget(){return maxBudget},freeLook(on){free=on;}};
+}
+test('Real entry path: held W+A/D stable on dry/wet in both directions; 10, 30, 60 and 120Hz agree, no phantom damage',()=>{
+ for(const speed of [5,10,70/3.6,110/3.6])for(const wet of [0,1])for(const dir of ['KeyA','KeyD']){
+   const shots=[];for(const hz of [10,30,60,120]){
+     const g=driveBench({speed,wet});g.key('KeyW');g.key(dir);g.go(2,hz);
+     assert.ok(g.slip<7 && g.budget<=1+1e-11,'rear slip '+g.slip);assert.ok(Math.sign(g.s.r)===(dir==='KeyA'?1:-1));assert.ok(g.cameraLag<7);
+     near(g.car.durability,100);assert.equal(g.damage,0);assert.equal(g.stats.impact.length,0);assert.equal(g.scuffs.length,0);
+     shots.push([g.s.yaw,g.s.u,g.s.v,g.s.r,g.car.mesh.position.x,g.car.mesh.position.z,g.car.durability,g.s.steps]);
+   }
+   for(const shot of shots.slice(1))shot.forEach((n,i)=>near(n,shots[0][i],3e-8));
+   if(speed===10&&dir==='KeyA')console.log('36km/h two seconds W+A',wet?'wet':'dry','max rear slip (deg)',
+      (()=>{const h=driveBench({speed,wet});h.key('KeyW');h.key(dir);h.go(2,120);return h.slip.toFixed(2);})());
+ }
+});
+test('Real entry: timing & distance to turn the velocity vector (not just the chassis) 90 degrees at 36 and 70 km/h; 5 km/h parking circle',()=>{
+ const parking=driveBench({speed:5/3.6});parking.key('KeyA');let cruise=.07;
+ for(let f=0;f<1200;f++){const error=5/3.6-parking.s.u;cruise=clamp(cruise+error*dt*.4,0,.7);
+   parking.api.gamepadState.moveZ=clamp(error*.9+cruise,0,.7);parking.frame(dt);}
+ assert.ok(Math.abs(parking.s.u*3.6-5)<.01);
+ const rp=Math.hypot(parking.s.u,parking.s.v)/Math.abs(parking.s.r);assert.ok(rp>4.25&&rp<5.2);
+ // Contact-centre circle and outside front tyre-centre swept radius are different quantities.
+ const left=-parking.s.v/parking.s.r,side=parking.s.u/parking.s.r;
+ const outerRadius=Math.hypot(SU7_ROAD.lf-left,-SU7_ROAD.track/2-side);
+ console.log('parking', (parking.s.u*3.6).toFixed(2),'km/h; CG / outside-front tyre-centre radii',rp.toFixed(2),outerRadius.toFixed(2),'m');
+ for(const [v,tmax,dmax] of [[36,2.1,23],[70,3.85,79]]){
+   const g=driveBench({speed:v/3.6});g.key('KeyW');g.key('KeyA');let heading=0;
+   while(g.time<8 && heading<Math.PI*.5){
+     g.frame(dt);heading=g.s.yaw+Math.atan2(g.s.v,g.s.u);
+   }
+   console.log(v,'km/h entry, W+A to turn velocity 90°:',g.time.toFixed(3),'s,',g.path.toFixed(2),'m, exit', (g.s.u*3.6).toFixed(1),'km/h');
+   assert.ok(heading>=Math.PI*.5&&g.time<tmax&&g.path<dmax&&g.path>v/3.6*.8&&g.car.mesh.position.x<0&&g.car.mesh.position.z<0);
+ }
+});
+test('Entry step response, S-bend, key-up return and FPS-independent contact; no fictitious sideways force',()=>{
+ const g=driveBench({speed:10});g.key('KeyW');g.key('KeyD');g.go(.15,120);
+ assert.ok(Math.abs(g.s.steer)>.22&&g.s.r<-.45&&g.camera.yaw<0);
+ g.go(.85,120);g.key('KeyD',false);g.go(.15,120);near(g.s.steer,0);g.go(.35,120);
+ assert.ok(Math.abs(g.s.r)<.08);g.key('KeyA');g.go(.45,120);assert.ok(g.s.r>.35);
+ g.key('KeyA',false);g.key('KeyW',false);g.go(.13,120);near(g.s.throttle,0);near(g.s.steer,0);g.go(.87,120);
+ assert.ok(Math.abs(g.s.v)<.25&&Math.abs(g.s.r)<.03);assert.equal(g.car.durability,100);
+ const noMove=driveBench();noMove.key('KeyA');noMove.go(1);near(noMove.s.yaw,0);near(noMove.path,0);
+});
+test('Actual keyboard + touch/gamepad axes clip independently; first-person inherits turn, orbit is preserved',()=>{
+ const a=driveBench({speed:8,cockpit:true}),b=driveBench({speed:8,cockpit:true});b.api.gamepadState.moveZ=.85;b.api.touchMoveVec.x=.65;
+ for(const g of [a,b]){g.key('KeyW');g.key('KeyD');g.go(.6);}
+ near(a.s.yaw,b.s.yaw);near(a.s.u,b.s.u);near(a.car.mesh.position.x,b.car.mesh.position.x);
+ near(a.camera.yaw,a.s.yaw,1e-8);a.camera.yaw=a.s.yaw+.45;a.freeLook(true);a.go(.5);near(a.camera.yaw-a.s.yaw,.45,1e-8);
+ const c=driveBench({speed:7});c.freeLook(true);c.key('KeyW');c.key('KeyA');c.go(.4);near(c.camera.yaw,0);assert.ok(c.s.yaw>.1);
+ // Identical state and bend, different analogue pedals: more pedal cannot
+ // produce less longitudinal acceleration. Traction authority may plateau.
+ for(const speed of [5,10,20,50])for(const wet of [0,1]){
+   let last=-Infinity;for(const demand of [0,.1,.2,.35,.5,.65,.8,1]){
+     const s=makeRoadCar(0,speed);s.throttle=demand;s.steer=.36;
+     advanceRoadCar(s,{drive:demand,right:-1},{wet},dt);
+     assert.ok(s.u+1e-10>=last,'turn throttle must be monotone');last=s.u;
+   }
+ }
+ assert.ok(code.includes("hkGTA.drivingCar?._su7Integration)lastFreeLookStamp=performance.now();"),'right-stick free-look grace active');
+});
+test('Real brake turn retains steering; actual advanceHKFrame + collider + garage: scrape and dropped frames do not count as a crash',()=>{
+ for(const wet of [0,1]){
+   const g=driveBench({speed:70/3.6,wet});g.key('KeyS');g.key('KeyA');g.go(.7,120);
+   assert.ok(g.s.u<18&&g.s.yaw>.11&&g.s.r>.21&&g.s.gear===1&&g.slip<10);
+ }
+ for(const hz of [10,30,60]){
+  // Contact plane perpendicular to travel at z=-8: exactly one damaging impulse,
+  // not one per simulation or render step, even if the driver keeps pushing.
+  const h=driveBench({speed:18,boxes:[{minX:-15,maxX:15,minZ:-15,maxZ:-8}]});h.key('KeyW');h.go(2,hz);
+  assert.equal(h.damage,1);assert.ok(h.car.durability<94&&h.car.durability>86);assert.ok(Math.abs(h.s.u)<.12);
+  assert.equal(h.scuffs.length,1);near(h.scuffs[0][0],0,.01);near(h.scuffs[0][1],-1,.01);assert.ok(h.scuffs[0][2]>18);
+  if(hz===10)console.log('one frontal hit at 10 Hz, durability',h.car.durability.toFixed(2));
+  // Contact with a parallel wall at ~1m/s lateral closing speed but >23m/s along it.
+  const skim=driveBench({speed:24,yaw:-.04,boxes:[{minX:1.28,maxX:5,minZ:-240,maxZ:30}]});skim.key('KeyW');skim.go(1,hz);
+  assert.equal(skim.damage,0);assert.equal(skim.scuffs.length,0);near(skim.car.durability,100);
+ }
+ const back=driveBench({speed:-8,boxes:[{minX:-15,maxX:15,minZ:5,maxZ:15}]});back.key('KeyS');back.go(1);
+ assert.equal(back.scuffs.length,1);assert.equal(back.damage,1);near(back.scuffs[0][0],0,.01);near(back.scuffs[0][1],1,.01);
+ const h=driveBench({speed:12});h.key('KeyW');h.key('KeyD');for(const elapsed of [.016,.016,.11,.4,.024,.016,.008,.08,.02,.1,.1])h.frame(elapsed);
+ assert.equal(h.damage,0);near(h.car.durability,100);assert.ok(h.budget<=1+1e-12&&h.slip<7);
 });
