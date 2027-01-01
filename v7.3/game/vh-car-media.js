@@ -39,6 +39,93 @@ function single(row,retry){
 export async function readCarMedia(row){
  for(let i=0;i<3;i++)try{return await single(row,i)}catch(e){if(i===2)throw e;}
 }
+// INT-07: origin-local, content-addressed IndexedDB. No work at module import,
+// no preload queue, and no vehicle assets written by the separate handoff downloader.
+const CAR_CACHE_DB='vh-verified-car-media-v1',CAR_CACHE_STORE='payloads';
+let cacheDBPromise=null,cacheWritesBlocked=false;
+const cachedPending=new Map();
+const cacheStats={hits:0,misses:0,downloads:0,downloadBytes:0,saved:0,savedBytes:0,corrupt:0,unavailable:0};
+function statCache(){globalThis.__vhCarCacheStats={...cacheStats};}
+function validRow(row){return row&&/^[0-9a-f]{64}$/.test(row.sha256)&&Number.isSafeInteger(row.size)&&row.size>=0;}
+function openCarCache(){
+ if(cacheDBPromise)return cacheDBPromise;
+ cacheDBPromise=new Promise(resolve=>{
+  let req,timer,done=false;
+  const finish=db=>{if(done){if(db)db.close();return;}done=true;clearTimeout(timer);resolve(db);};
+  try{
+   if(!globalThis.indexedDB){finish(null);return;}
+   req=globalThis.indexedDB.open(CAR_CACHE_DB,1);
+   req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(CAR_CACHE_STORE))db.createObjectStore(CAR_CACHE_STORE);};
+   req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();cacheDBPromise=null;};finish(db);};
+   req.onerror=req.onblocked=()=>finish(null);
+   timer=setTimeout(()=>finish(null),3000);
+  }catch(_){finish(null);}
+ });
+ return cacheDBPromise;
+}
+// Fail open: private browsing, storage eviction, blocked DB, quota and I/O
+// failures must never prevent a legitimate selection or block the boot.
+async function cacheOperation(mode,operation){
+ let db;
+ try{db=await openCarCache();}catch(_){return {ok:false};}
+ if(!db)return {ok:false};
+ return new Promise(resolve=>{
+  let tx,req,timer,result,done=false,error;
+  const finish=(ok)=>{if(done)return;done=true;clearTimeout(timer);resolve({ok,result,error});};
+  try{
+   tx=db.transaction(CAR_CACHE_STORE,mode);
+   tx.oncomplete=()=>finish(true);
+   tx.onerror=()=>{error=tx.error?.name||req?.error?.name;finish(false);};
+   tx.onabort=()=>{error=error||tx.error?.name||'AbortError';finish(false);};
+   req=operation(tx.objectStore(CAR_CACHE_STORE));
+   req.onsuccess=()=>{result=req.result;};
+   req.onerror=()=>{error=req.error?.name;};
+   timer=setTimeout(()=>{error='TimeoutError';try{tx.abort();}catch(_){}finish(false);},5000);
+  }catch(e){error=e?.name;finish(false);}
+ });
+}
+async function readCache(row){
+ const got=await cacheOperation('readonly',store=>store.get(row.sha256));
+ if(!got.ok){cacheStats.unavailable++;return null;}
+ if(got.result===undefined||got.result===null)return null;
+ try{
+  const data=got.result.data;
+  if(!(data instanceof ArrayBuffer)||got.result.size!==row.size)throw Error('Invalid cached asset');
+  return await checkBytes(row,new Uint8Array(data));
+ }catch(_){
+  cacheStats.corrupt++;
+  await cacheOperation('readwrite',store=>store.delete(row.sha256));
+  return null;
+ }
+}
+async function saveCache(row,bytes){
+ if(cacheWritesBlocked)return;
+ try{
+  const data=bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:bytes.slice().buffer;
+  const result=await cacheOperation('readwrite',store=>store.put({size:row.size,data},row.sha256));
+  if(result.ok){cacheStats.saved++;cacheStats.savedBytes+=row.size;}
+  else{cacheStats.unavailable++;cacheWritesBlocked=true;}
+ }catch(_){cacheStats.unavailable++;cacheWritesBlocked=true;}
+}
+// Only the actual hosted game calls this path. A changed asset gets a new SHA
+// and misses independently; unchanged bytes survive refreshes and later releases.
+export function readCachedCarMedia(row){
+ if(!validRow(row))return Promise.reject(Error('Invalid vehicle asset'));
+ const id=row.sha256;
+ if(cachedPending.has(id))return cachedPending.get(id);
+ const task=(async()=>{
+  const hit=await readCache(row);
+  if(hit){cacheStats.hits++;statCache();return hit;}
+  cacheStats.misses++;
+  const bytes=await readCarMedia(row); // original SHA and size checks, including gzip
+  cacheStats.downloads++;cacheStats.downloadBytes+=bytes.length;
+  await saveCache(row,bytes); // complete the write WHILE the requested model is loading
+  statCache();return bytes;
+ })().finally(()=>cachedPending.delete(id));
+ cachedPending.set(id,task);
+ return task;
+}
+
 const MODEL='source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_nurburgring.gltf';
 const EXPECTED_MESH_COUNTS={
  [MODEL]:119,
@@ -49,7 +136,7 @@ const EXPECTED_MESH_COUNTS={
  "source/vehicle-integration/assets/rolls-royce-phantom-extended/model.gltf":59
 };
 export function loadHostedSu7(GLTFLoader,THREE){return loadHostedCar(GLTFLoader,THREE,MODEL)}
-export function loadHostedCar(GLTFLoader,THREE,modelPath){return loadCar(GLTFLoader,THREE,modelPath,readCarMedia)}
+export function loadHostedCar(GLTFLoader,THREE,modelPath){return loadCar(GLTFLoader,THREE,modelPath,readCachedCarMedia)}
 export function loadLocalCar(GLTFLoader,THREE,modelPath){return loadCar(GLTFLoader,THREE,modelPath,async row=>{
  const r=await fetch(new URL(row.path,import.meta.url));
  if(!r.ok)throw Error('Local vehicle asset '+row.path+' HTTP '+r.status);

@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-06",
- "inputStage": "VEH-01-INT-05",
+ "stage": "VEH-01-INT-07",
+ "inputStage": "VEH-01-INT-06",
  "published": false,
  "files": [
   {
@@ -7137,9 +7137,9 @@
   },
   {
    "path": "vh-car-media.js",
-   "size": 69549,
-   "sha256": "6caf2024e49f3a6338a8873fada0d922b9c8e4f485521dd6ba535aa9d0bcbe47",
-   "crc32": 3160042042
+   "size": 73755,
+   "sha256": "33360c7979868734142b4307d804cec51b20bfd3ae679396329da3254fc4d4c7",
+   "crc32": 3122740271
   },
   {
    "path": "vh-media.js",

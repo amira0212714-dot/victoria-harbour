@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>車輛本地快取測試</title><h1>車輛本地快取實測</h1><p>按下後才載入三個真正車模素材；不需要 WebGL。</p><button id="go">執行按需讀取</button><button id="corrupt">測試損壞資料</button><pre id="out">尚未載入</pre><script type="module">
+import {readCachedCarMedia} from '../game/vh-car-media.js';
+const rows=[{"path": "source/vehicle-integration/assets/porsche-mission-x/model.gltf", "sha256": "836764e3452baf24088dc9440cdf7486a99df680e7a3ebacd87e772a0360d2fa", "size": 379399, "carEncoding": "gzip"}, {"path": "source/vehicle-integration/assets/porsche-mission-x/geometry-1-0.bin", "sha256": "a4278386bf1815b6c8cfbc97fea0459f87a39e5623a015bb1374665d62c7b804", "size": 7485600, "carEncoding": "gzip"}, {"path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/00.png.part000.bin", "sha256": "a2d74e973ad3938f55073e14c258d535722cf7a157a84d4960c756769a3bfb72", "size": 7500000}];
+const $=id=>document.getElementById(id);
+async function go(){
+  $('go').disabled=true;$('corrupt').disabled=true;
+  try{const start=performance.now();let bytes=0;
+  for(const r of rows){const a=await readCachedCarMedia(r);if(a.length!==r.size)throw Error('size mismatch');bytes+=a.length;}
+  $('out').textContent=JSON.stringify({result:'PASS',totalDecodedBytes:bytes,elapsedMs:Math.round(performance.now()-start),...globalThis.__vhCarCacheStats},null,2);
+  }catch(e){$('out').textContent='FAIL '+e.message;}
+  finally{$('go').disabled=false;$('corrupt').disabled=false;}
+}
+$('go').onclick=go;
+$('corrupt').onclick=async()=>{const db=await new Promise((resolve,reject)=>{const q=indexedDB.open('vh-verified-car-media-v1',1);q.onsuccess=()=>resolve(q.result);q.onerror=reject;});await new Promise((resolve,reject)=>{const tx=db.transaction('payloads','readwrite');tx.objectStore('payloads').put({size:rows[0].size,data:new Uint8Array(rows[0].size).buffer},rows[0].sha256);tx.oncomplete=resolve;tx.onerror=reject;});db.close();await go();};
+</script></html>
