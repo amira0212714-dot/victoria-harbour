@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>SU7 authentic model acceptance</title><pre id="r">Loading original asset…</pre><script src="../game/assets/engine.js"></script><script type="module">
+import {loadHostedSu7} from '../game/vh-car-media.js';
+import {prepareSu7Model,updateSu7Lamps} from '../game/light/su7-presentation.mjs';
+const p=document.getElementById('r'),T=HKLIB.THREE;
+try{
+ const gltf=await loadHostedSu7(HKLIB.GLTFLoader,T);
+ const root=prepareSu7Model(gltf,T,s=>HKLIB.SkeletonUtils.clone(s));
+ const b=new T.Box3().setFromObject(root,true);
+ const initial=b.min.y;
+ const assert=(v,m)=>{if(!v)throw Error(m)};
+ assert(Math.abs(initial-.004)<.012,'ground alignment');
+ assert(root.userData.chassisBodyNode===undefined,'road root used as chassis');
+ assert(root.userData.wheels.length===4&&root.userData.frontSteer.length===2,'wheel pivots');
+ const center=root.userData.wheels.map(w=>w.getWorldPosition(new T.Vector3()).toArray());
+ let paint=0,glass=0,carbon=0,interior=0,triangles=0,meshes=0;
+ root.traverse(o=>{if(!o.isMesh)return;meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;const m=o.material;if(m.name==='SU7 Lightning Yellow metallic clearcoat') {assert(m.clearcoat===1&&m.roughness===.23,'paint material');paint++}if(m.name==='SU7 tinted clear glazing'){assert(m.transparent&&m.opacity===.23&&!m.depthWrite,'window material');glass++}if(m.name==='Carbon_Fiber'&&m.map)carbon++;if(/Leather|Grip_plastic|Carbon_Steel|RGB_Screen/.test(m.name))interior++})
+ assert(paint===8&&glass===6&&carbon>0&&interior>0&&typeof root.userData.updateCluster==='function','material/geometry inventory: '+[paint,glass,carbon,interior]);
+ root.position.set(10,1.75,20);root.rotation.y=.3;root.updateMatrixWorld(true);
+ const before=root.position.clone();
+ for(let i=0;i<200;i++){for(const w of root.userData.wheels)w.rotation.x-=.04; for(const w of root.userData.frontSteer)w.rotation.y=.2;root.userData.steeringWheelNode.rotation.z=.2;root.userData.updateCluster(i%100,'D',.5);updateSu7Lamps({mesh:root,curSpd:12,lightsOn:true,turnSignal:-1},false,i/60);}
+ assert(root.position.equals(before),'road root changed under vehicle animation');
+ assert(center[0][2]<0&&center[1][2]<0&&center[2][2]>0&&center[3][2]>0,'axle order');
+ assert(root.userData.fpvEyeOffset.right<0,'camera matches original left steering');
+ p.textContent='PASS: '+JSON.stringify({groundContactMeters:initial,dimensions:b.getSize(new T.Vector3()).toArray(),wheelCenters:center,wheelRadii:root.userData.wheelRadii,meshes,triangles,paint,glass,carbon,interior,rootStable:true,leftDrive:true,liveCluster:true},null,2)
+}catch(e){p.textContent='FAIL '+(e.stack||e);console.error(e)}
+</script>

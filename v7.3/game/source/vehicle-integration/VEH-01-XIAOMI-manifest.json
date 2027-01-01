@@ -16,8 +16,8 @@
     {
       "path": "v7.3/game/source/vehicle-integration/README-VEH-01-XIAOMI.md",
       "status": "added",
-      "bytes": 6064,
-      "sha256": "c5620c92850646a9f408a2c593b6c667889f6be7b9484672ac999daeabcbff59"
+      "bytes": 7520,
+      "sha256": "7abc836615c715bd5dd205f36bda91287f276b4a1cf4b6d50c1b5c5d7883a0c3"
     },
     {
       "path": "v7.3/game/source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer0.bin",
@@ -344,12 +344,6 @@
       "sha256": "012da3b86569ce647f94d63e384171aa7330a53b2ead2db381c82a0a86703712"
     },
     {
-      "path": "v7.3/game/source/vehicle-integration/tools/__pycache__/parse-vehicle-model-inventory.cpython-312.pyc",
-      "status": "added",
-      "bytes": 21300,
-      "sha256": "4461e892075367f02c05e301111363de533e663575cf19543039952a52b225bd"
-    },
-    {
       "path": "v7.3/game/source/vehicle-integration/tools/parse-vehicle-model-inventory.py",
       "status": "added",
       "bytes": 9224,
@@ -424,7 +418,6 @@
     "v7.3/game/source/vehicle-integration/tests/VEH-01-test-output.txt",
     "v7.3/game/source/vehicle-integration/tests/run-veh-01-tests.sh",
     "v7.3/game/source/vehicle-integration/tests/su7-ultra-vehicle.test.mjs",
-    "v7.3/game/source/vehicle-integration/tools/__pycache__/parse-vehicle-model-inventory.cpython-312.pyc",
     "v7.3/game/source/vehicle-integration/tools/parse-vehicle-model-inventory.py",
     "v7.3/game/source/vehicle-integration/vehicle-model-inventory.csv",
     "v7.3/game/source/vehicle-integration/vehicle-model-inventory.json"
@@ -481,5 +474,6 @@
     "Keep VEH-C as sole displacement owner and reset on collision, teleport, forcedStop, reverseToggle",
     "Calibrate scene units, camera, collision, and performance on target devices"
   ],
-  "selfHashNote": "The manifest cannot contain its own SHA-256 without a self-referential hash cycle. Verify it and every other committed file with VEH-01-SHA256SUMS.txt."
+  "selfHashNote": "The manifest cannot contain its own SHA-256 without a self-referential hash cycle. Verify it and every other committed file with VEH-01-SHA256SUMS.txt.",
+  "currentIntegration": "INT-02"
 }

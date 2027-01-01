@@ -1,9 +1,10 @@
 {
  "version": "V7.4 兩岸街景與日夜光影",
- "stage": "visual-fix-01",
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
+ "stage": "VEH-01-INT-02",
+ "inputStage": "VEH-01-INT-01-MEDIA-FIX",
  "published": false,
  "files": [
   {
@@ -230,9 +231,9 @@
   },
   {
    "path": "index.html",
-   "size": 177747,
-   "sha256": "fc98bc737c3ff2aaec4f94023e450feb61d32ad3818e0d958765a36ce5820a08",
-   "crc32": 3260258871
+   "size": 177404,
+   "sha256": "43ab25baa85f9f6b07cdfdc4a53e0b17fba0ec9810b575b5807c0c7362da8ef0",
+   "crc32": 3067151741
   },
   {
    "path": "light/atmosphere.js",
@@ -278,15 +279,15 @@
   },
   {
    "path": "light/game.js",
-   "size": 12328756,
-   "sha256": "842b600393e7c35e7e52a69589a299a68ff778cfd873669c53629e83a8daef64",
-   "crc32": 4253498320
+   "size": 11786208,
+   "sha256": "e7fff24f4d7a1743fe5f8e926a04270cd272926905915ba2f9ee20a0d013e4a5",
+   "crc32": 317160757
   },
   {
    "path": "light/index.html",
-   "size": 177747,
-   "sha256": "fc98bc737c3ff2aaec4f94023e450feb61d32ad3818e0d958765a36ce5820a08",
-   "crc32": 3260258871
+   "size": 177404,
+   "sha256": "43ab25baa85f9f6b07cdfdc4a53e0b17fba0ec9810b575b5807c0c7362da8ef0",
+   "crc32": 3067151741
   },
   {
    "path": "light/interiors.js",
@@ -311,6 +312,12 @@
    "size": 3424,
    "sha256": "e0f677368588b0408f0ac85a2858d48198ec223ecdedee1b8970483c5139c21a",
    "crc32": 3524909990
+  },
+  {
+   "path": "light/su7-presentation.mjs",
+   "size": 10515,
+   "sha256": "d7d8c2035d265fd7f66ce512047481fd388d26e3d1ba819643ad559f46335401",
+   "crc32": 584916754
   },
   {
    "path": "light/visibility.js",
@@ -3055,6 +3062,384 @@
    "crc32": 73847000
   },
   {
+   "path": "source/veh-c/README.md",
+   "size": 7017,
+   "sha256": "5d02be66cf4bdd19123528c07f5ee43cc9ee1e1a87597a4fbcecf6010d642e75",
+   "crc32": 1081761460
+  },
+  {
+   "path": "source/veh-c/vehicle-physics.mjs",
+   "size": 23479,
+   "sha256": "682eb5ec82930e4fdd3bc5a6a4cbdb941b21ca38a7ff5110f7a58cc632ccfe86",
+   "crc32": 1578013084
+  },
+  {
+   "path": "source/veh-c/vehicle-physics.test.mjs",
+   "size": 16364,
+   "sha256": "1f6fa58e3ea9ab61c1e292df5749f3f07868b82f99f4e85c37ba36f2561b57d8",
+   "crc32": 579562743
+  },
+  {
+   "path": "source/vehicle-integration/README-VEH-01-XIAOMI.md",
+   "size": 7520,
+   "sha256": "7abc836615c715bd5dd205f36bda91287f276b4a1cf4b6d50c1b5c5d7883a0c3",
+   "crc32": 2244791320
+  },
+  {
+   "path": "source/vehicle-integration/VEH-01-SHA256SUMS.txt",
+   "size": 9128,
+   "sha256": "0d3dced37f962a16a9684b45b80f0bc15d5c2c38d037f15fcb059184525f09fd",
+   "crc32": 773220456
+  },
+  {
+   "path": "source/vehicle-integration/VEH-01-XIAOMI-manifest.json",
+   "size": 22723,
+   "sha256": "53afc4bedc2036ef477de6c205a3dece65a1b6aed6863de9f4386e67d5eff0fd",
+   "crc32": 3983396698
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer0.bin",
+   "size": 5632644,
+   "sha256": "55a9b72a33f9edb548298894b461b0a0166e7f0ca684d23104147f8724ec0ea6",
+   "crc32": 35966606
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer1.bin",
+   "size": 8090480,
+   "sha256": "7cc68065267987aa46022a1f1687dda919117cd55d7dd0c120345c0a19fd8627",
+   "crc32": 401127034
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer2.bin",
+   "size": 6636672,
+   "sha256": "22ad7c580ab1742e5a0d8fea8226397f7cbd5aadfe5348d5f1bf8090961be3e5",
+   "crc32": 2420275754
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer3.bin",
+   "size": 10370376,
+   "sha256": "d57d9f4ef259828e7670fb54c1da201aff7368d844e6e5baf0ebf1bfa073246d",
+   "crc32": 154796777
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer4.bin",
+   "size": 1678608,
+   "sha256": "f9959bf79daf60d35847a17d41760e4c152b076c10731150716a0c109150289e",
+   "crc32": 3070642590
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_nurburgring.gltf",
+   "size": 196257,
+   "sha256": "c603fb49d6e571256c059e2cb13e53352deef333e69e236ff2ed7a23284d6747",
+   "crc32": 3205471889
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-00.png",
+   "size": 176054,
+   "sha256": "73a92a3c8e28f81284aca57637755c7c9f99c279aacf9f3fd46f6ba41d238618",
+   "crc32": 2706401206
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-01.png",
+   "size": 67,
+   "sha256": "ad104ca802c078ad72a3e23f684dc323e9e06959182f918d7695b1ba23266c63",
+   "crc32": 805581266
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-02.jpeg",
+   "size": 560742,
+   "sha256": "9402dcef1f523822dfefd7b66b10f6cffb648562cad6b24f6f958afe6a46ae19",
+   "crc32": 2183927895
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-03.png",
+   "size": 1294531,
+   "sha256": "d44c376e926e9bf8056fdc3fd0f1cf86d6ee8c631474ed7afcfd2d2b7b37da6d",
+   "crc32": 810781462
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-04.jpeg",
+   "size": 918785,
+   "sha256": "67b908fdf563257631f6a615dc0fb6992684abbb34168647cb8e39f3ef087694",
+   "crc32": 2482979215
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-05.jpeg",
+   "size": 12572,
+   "sha256": "115d6041e86218fcea5fff6cc9bbf440343b81b7da282d821da0cac2e08c6f7a",
+   "crc32": 2176009303
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-06.png",
+   "size": 222,
+   "sha256": "e1f03a7a48e8d52c5ef3e928b4a1efaaebad3134a6d412c2322369b9b8886275",
+   "crc32": 2335119179
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-07.jpeg",
+   "size": 12576,
+   "sha256": "ccddab3c7cb8546c5527c869e6ce50c6a648ea88b7bc4d06070544511f21f66d",
+   "crc32": 3113881700
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-08.jpeg",
+   "size": 12575,
+   "sha256": "76701dc72f814a2652090c0d88664333d3b49b67e9fc1e56e52a6211464de166",
+   "crc32": 1833021660
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-09.png",
+   "size": 899068,
+   "sha256": "5646bd06e079983272340bf96cf0d5e111bbb62ece3bc2a2d7fbce7783fa2eac",
+   "crc32": 1065734590
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-10.jpeg",
+   "size": 1464221,
+   "sha256": "d9b02d93ed722e868d7432d4bf844848d6346a36a881f5dedf00083a0b3b2b82",
+   "crc32": 2923423382
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-11.png",
+   "size": 596,
+   "sha256": "823bb89a384fdc8efc1467c9042ce962554e5e6411ca7516566c22f95852b8a8",
+   "crc32": 3028462387
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-12.jpeg",
+   "size": 559495,
+   "sha256": "1fe3e61296367d7cccde8f8240072c47d83b7a669d2758a51dbf1a20399e6139",
+   "crc32": 2616766141
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-13.png",
+   "size": 1380899,
+   "sha256": "034176996da5e0a864e726e785afbc48bef2c06031829fdad456a7d022668dc0",
+   "crc32": 2918000304
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-14.jpeg",
+   "size": 643461,
+   "sha256": "6dbf9026a9863f6df7e75db4e4dd7ea17ca72b6eae679403e130a6433b907ee9",
+   "crc32": 1989738858
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-15.jpeg",
+   "size": 138967,
+   "sha256": "df4a9c7cbf0c2a04fe2dc9029965209e3df57e6fe19a3d558c73b58013720503",
+   "crc32": 2045005578
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-16.png",
+   "size": 470432,
+   "sha256": "059877c462328e3db1dee0359ebd1387d88ac2e24c309b85f97a252288054787",
+   "crc32": 1432997501
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-17.jpeg",
+   "size": 69112,
+   "sha256": "e78ace4f9ee5b75565c91e7458baf699844bdb3f4f8e3b63f8160ca828e0eb76",
+   "crc32": 1700473085
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-18.jpeg",
+   "size": 193128,
+   "sha256": "4c5c09ddf8e5a517c964c58945825efc9bbc78f8cc95583b252ab78efdd6d606",
+   "crc32": 2335148421
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-19.png",
+   "size": 875204,
+   "sha256": "7e43687db16f841bfd72942e78c881541f0f1aa424b6816b624025a2df39d48b",
+   "crc32": 2213447586
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-20.jpeg",
+   "size": 136475,
+   "sha256": "872ead1467c83917e2950a1f4a38883ea9118449eb04274e1e3ea5ffc4ff27a3",
+   "crc32": 1885530888
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-21.png",
+   "size": 596,
+   "sha256": "823bb89a384fdc8efc1467c9042ce962554e5e6411ca7516566c22f95852b8a8",
+   "crc32": 3028462387
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-22.jpeg",
+   "size": 376166,
+   "sha256": "ebc3be2a7673bfda1a7b5cca24f1998fb6d308805c7cf5c315e228c4bcd8dc97",
+   "crc32": 1535135506
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-23.png",
+   "size": 524671,
+   "sha256": "be6adc1bfa960588cf7c06e5a54077e61b30c78ab9a80c8820e6ec25d8293816",
+   "crc32": 3106820562
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-24.jpeg",
+   "size": 565527,
+   "sha256": "65522b2a9f24d5797f2f1c7d1810a0c30d727808da43ecc3b20d4b4dcd658f2a",
+   "crc32": 1092702544
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-25.png",
+   "size": 596,
+   "sha256": "823bb89a384fdc8efc1467c9042ce962554e5e6411ca7516566c22f95852b8a8",
+   "crc32": 3028462387
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-26.jpeg",
+   "size": 609312,
+   "sha256": "8cc52e8c4fceb5bcee592d052dbb1df471b102de26f653e68ad4c9a26a074610",
+   "crc32": 2332848368
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-27.png",
+   "size": 967903,
+   "sha256": "4abc3e8f10ca656a1c801310202c4744a8dcfdb74041ca5440870387d470ee42",
+   "crc32": 717735898
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-28.jpeg",
+   "size": 29132,
+   "sha256": "0dc16e9314fa7177acebd7d1e6713896741ee052aa04f3b17cb1cc5074b42674",
+   "crc32": 257894465
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-29.png",
+   "size": 596,
+   "sha256": "823bb89a384fdc8efc1467c9042ce962554e5e6411ca7516566c22f95852b8a8",
+   "crc32": 3028462387
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-30.jpeg",
+   "size": 581968,
+   "sha256": "46377547f21f2a7c887c99311797968729627a39e9f8a82311cee0f534e30d6a",
+   "crc32": 2371585610
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-31.png",
+   "size": 913201,
+   "sha256": "24886aab7091c34b8d1e39427013f3da5e6e52a7ac6ac390e77748f4ebb3f236",
+   "crc32": 1340769889
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-32.jpeg",
+   "size": 1030726,
+   "sha256": "3fccf50e31aa0e64f73363080aba57ff0ddbf3469ac735aa91845f1b1769abf8",
+   "crc32": 1350307690
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-33.png",
+   "size": 798757,
+   "sha256": "476f89454b5f1affc8875d646fe97e9582d2c88448f483e1ab2d4e000d23f509",
+   "crc32": 875607096
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-34.jpeg",
+   "size": 107896,
+   "sha256": "f73385b4ecc1da959dbb19773f496f8b416c51862ca2126704752f373c9d4a4d",
+   "crc32": 2873420404
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-35.png",
+   "size": 88423,
+   "sha256": "f5309421ee5edd4cba12727a0b7cd7bb6baa3e72674d37f647c92ffdce642d6f",
+   "crc32": 3718357408
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-36.jpeg",
+   "size": 12572,
+   "sha256": "848bb7507d2b868be84a25aaff2e1f616c8cafcd7e9874c32025bd301b5737fa",
+   "crc32": 864668196
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-37.png",
+   "size": 235142,
+   "sha256": "87046905455af268329da28e375786286ccae9d7495ce386f902e30e85d0fa43",
+   "crc32": 3655665012
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-38.jpeg",
+   "size": 339755,
+   "sha256": "7a28216a56b3fe4e8f39e4b61ce58f9d5000da30efdaca10faac653cd819f32a",
+   "crc32": 814074249
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-39.jpeg",
+   "size": 323774,
+   "sha256": "4ed926f4ee1e8543be37ab248e86055a4b841f57a28650f56f31a90c478d3ca4",
+   "crc32": 4198458971
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-40.png",
+   "size": 731830,
+   "sha256": "1227534be3160b34e6b397577fb337c8d60f07e2d2a23d4ac02955357ca3fc21",
+   "crc32": 1038503863
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-41.jpeg",
+   "size": 122662,
+   "sha256": "30bfbfb4acc8daf61011721f342ed397f9fbf547b58db95e0101ea3aef86c8dd",
+   "crc32": 1301123719
+  },
+  {
+   "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/textures-external/image-42.png",
+   "size": 596,
+   "sha256": "823bb89a384fdc8efc1467c9042ce962554e5e6411ca7516566c22f95852b8a8",
+   "crc32": 3028462387
+  },
+  {
+   "path": "source/vehicle-integration/config/VEH-01-XIAOMI-SU7-ULTRA.json",
+   "size": 7620,
+   "sha256": "413f9bb90221ca482dc6941604bbf7a712452e1f805fa1589a0e28b0a5cade15",
+   "crc32": 2461505849
+  },
+  {
+   "path": "source/vehicle-integration/src/su7-ultra-vehicle.mjs",
+   "size": 8212,
+   "sha256": "b4984514a3b2a62951fc3853183299b6611e3597462304d855b05da81320daa2",
+   "crc32": 3749986192
+  },
+  {
+   "path": "source/vehicle-integration/tests/VEH-01-test-output.txt",
+   "size": 927,
+   "sha256": "ca0ecb292b993dacd3bca6bccc4674607628d4350c18891b197a3dd74909bbc6",
+   "crc32": 602692552
+  },
+  {
+   "path": "source/vehicle-integration/tests/run-veh-01-tests.sh",
+   "size": 147,
+   "sha256": "ebe35f2176d87e5291b9a3bd2818e416f62e14385db788b096ff101bf9bd4c05",
+   "crc32": 2091828967
+  },
+  {
+   "path": "source/vehicle-integration/tests/su7-ultra-vehicle.test.mjs",
+   "size": 5883,
+   "sha256": "012da3b86569ce647f94d63e384171aa7330a53b2ead2db381c82a0a86703712",
+   "crc32": 3210440485
+  },
+  {
+   "path": "source/vehicle-integration/tools/parse-vehicle-model-inventory.py",
+   "size": 9224,
+   "sha256": "27d772a7e46b9422dd216e94a70180b282401efb2db26b6b5aa3489f4380ed81",
+   "crc32": 3707367712
+  },
+  {
+   "path": "source/vehicle-integration/vehicle-model-inventory.csv",
+   "size": 9175,
+   "sha256": "6db684e87941148c945ea865d095f0911bbe02b33a5b032a2c06cc0eaca70235",
+   "crc32": 2912713275
+  },
+  {
+   "path": "source/vehicle-integration/vehicle-model-inventory.json",
+   "size": 173491,
+   "sha256": "28499dde24fb3c5520ed8b90fcdea50e0ee14103938b710a2dff55099ba226c6",
+   "crc32": 2127415940
+  },
+  {
    "path": "v6/assets.csv",
    "size": 111220,
    "sha256": "71d72319d6357fe3e45a383edabe0fd3a263de11b7f7c827eeca8811e00c0e7d",
@@ -5443,12 +5828,16 @@
    "crc32": 2810480244
   },
   {
+   "path": "vh-car-media.js",
+   "size": 16428,
+   "sha256": "2d693664b40b0d10488159eb24d4668c9d273eb55e7e06d80bc688dca96d597f",
+   "crc32": 3190241663
+  },
+  {
    "path": "vh-media.js",
    "size": 17957,
    "sha256": "3b46090f855e1fa8448d15046567da6b6f63eb0c211a9934bfe6437b679d980e",
    "crc32": 2238347443
   }
- ],
- "inputStage": "13",
- "targetCommitUnverified": "917a1615b769cb06d7a5460427f932e14fbae659"
+ ]
 }

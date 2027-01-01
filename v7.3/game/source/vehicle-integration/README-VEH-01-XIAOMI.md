@@ -121,3 +121,8 @@ The supplied GLB is retained in the original Library handoff. For the GitHub pro
 The playable hero Xiaomi SU7 Ultra is now wired into `v7.3/game/light/game.js` behind the existing `kind === 'xiaomi_su7_ultra'` path. The externalized glTF model replaces the procedural hero mesh asynchronously; the procedural mesh remains the load-failure fallback. Normal road driving uses the existing VEH-C module with the game's collision substep, coordinate mapping, reverse-mode preservation, handbrake, wetness/ice and tire fallback. Tunnels and transition locks retain the legacy path until scene acceptance.
 
 Static verification for INT-01: `node --check v7.3/game/light/game.js`, VEH-C 14/14, and VEH-01 contract tests 10/10. Browser scene play, collision feel, first-person calibration, realme Neo8 and RTX 5060 Laptop measurements remain untested because the current cloud browser could not reach the local server and the headless Chromium binary was unavailable.
+
+
+## INT-02 — 現行正式車模（取代上述 INT-01 的舊備用策略）
+
+僅註冊真正 SU7 Ultra glTF；已移除舊車建模函式、材質池與車輛選單入口，不再建立其他無正式模型的車輛。原有交通路線、駕駛與存檔框架保留。網站的素材透過車輛專用公開媒體站校驗載入，離線版本使用本地 glTF。地面定位、透明車窗、清漆、原有左駕座艙與動態儀表實作見 light/su7-presentation.mjs；獨立驗收報告見 tests/VEH-01-INT-02-report.md。

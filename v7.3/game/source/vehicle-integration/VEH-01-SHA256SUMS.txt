@@ -1,5 +1,5 @@
-c5620c92850646a9f408a2c593b6c667889f6be7b9484672ac999daeabcbff59  v7.3/game/source/vehicle-integration/README-VEH-01-XIAOMI.md
-2268ca1d1e693b262512548e932fa8a8c6e36d662f9408a480755518a1b7f4ef  v7.3/game/source/vehicle-integration/VEH-01-XIAOMI-manifest.json
+7abc836615c715bd5dd205f36bda91287f276b4a1cf4b6d50c1b5c5d7883a0c3  v7.3/game/source/vehicle-integration/README-VEH-01-XIAOMI.md
+53afc4bedc2036ef477de6c205a3dece65a1b6aed6863de9f4386e67d5eff0fd  v7.3/game/source/vehicle-integration/VEH-01-XIAOMI-manifest.json
 55a9b72a33f9edb548298894b461b0a0166e7f0ca684d23104147f8724ec0ea6  v7.3/game/source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer0.bin
 7cc68065267987aa46022a1f1687dda919117cd55d7dd0c120345c0a19fd8627  v7.3/game/source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer1.bin
 22ad7c580ab1742e5a0d8fea8226397f7cbd5aadfe5348d5f1bf8090961be3e5  v7.3/game/source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer2.bin
@@ -54,7 +54,6 @@ b4984514a3b2a62951fc3853183299b6611e3597462304d855b05da81320daa2  v7.3/game/sour
 ca0ecb292b993dacd3bca6bccc4674607628d4350c18891b197a3dd74909bbc6  v7.3/game/source/vehicle-integration/tests/VEH-01-test-output.txt
 ebe35f2176d87e5291b9a3bd2818e416f62e14385db788b096ff101bf9bd4c05  v7.3/game/source/vehicle-integration/tests/run-veh-01-tests.sh
 012da3b86569ce647f94d63e384171aa7330a53b2ead2db381c82a0a86703712  v7.3/game/source/vehicle-integration/tests/su7-ultra-vehicle.test.mjs
-4461e892075367f02c05e301111363de533e663575cf19543039952a52b225bd  v7.3/game/source/vehicle-integration/tools/__pycache__/parse-vehicle-model-inventory.cpython-312.pyc
 27d772a7e46b9422dd216e94a70180b282401efb2db26b6b5aa3489f4380ed81  v7.3/game/source/vehicle-integration/tools/parse-vehicle-model-inventory.py
 6db684e87941148c945ea865d095f0911bbe02b33a5b032a2c06cc0eaca70235  v7.3/game/source/vehicle-integration/vehicle-model-inventory.csv
 28499dde24fb3c5520ed8b90fcdea50e0ee14103938b710a2dff55099ba226c6  v7.3/game/source/vehicle-integration/vehicle-model-inventory.json
