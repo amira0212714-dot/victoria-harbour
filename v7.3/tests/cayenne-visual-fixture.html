@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>Cayenne · model QA</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#26313b;color:white;font:14px system-ui}canvas{display:block;width:100vw;height:calc(100vh - 38px)}footer{display:flex;align-items:center;gap:8px;height:38px;padding:4px 13px}b{margin-right:auto}button{cursor:pointer}</style>
+<canvas id="v"></canvas><footer><b id="status">載入原車和 36 張貼圖…</b><button data-view="front">車頭</button><button data-view="rear">車尾</button><button data-view="cabin">駕駛座</button><button data-view="door">四門</button><button data-view="wheel">輪胎</button></footer>
+<script src="../game/assets/engine.js"></script><script type="module">
+import {prepareCayenneModel} from '../game/light/cayenne-presentation.mjs';
+import {updateSu7Lamps} from '../game/light/su7-presentation.mjs';
+const canvas=document.getElementById('v'),T=HKLIB.THREE;
+try {
+ const gl=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true});if(!gl)throw Error('WebGL2 unavailable');
+ const renderer=new T.WebGLRenderer({canvas,context:gl}),scene=new T.Scene(),cam=new T.PerspectiveCamera(37,1,.035,100);
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.setPixelRatio(1);renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;cam.aspect=canvas.width/canvas.height;cam.updateProjectionMatrix();
+ const studio=new T.Scene();studio.background=new T.Color(0x9cabb5);
+ for(const [x,y,z,w,h,d,c,p] of [[-7,3,-7,1,13,12,0xebf5ff,2.7],[7,5,3,1,7,18,0xfbedd7,2.3],[1,3,8,16,2,.2,0x2e3d49,.9],[-1,1,-9,16,2,.2,0x354351,.7],[0,7,.3,6,.2,20,0xffffff,2],[-4,6,4,4,5,.2,0xb2cad6,2]]){
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(p)}));m.position.set(x,y,z);studio.add(m)
+ }
+ const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromScene(studio);scene.environment=env.texture;scene.background=new T.Color(0xa5b4c0);
+ const floor=new T.Mesh(new T.PlaneGeometry(180,180),new T.MeshStandardMaterial({color:0x6b757c,roughness:.76,metalness:.05}));floor.receiveShadow=true;floor.rotation.x=-Math.PI/2;floor.position.y=-.002;scene.add(floor);
+ const hemi=new T.HemisphereLight(0xdbeaff,0xc5a585,1.20),sun=new T.DirectionalLight(0xfff0d8,2.7);sun.position.set(-4,6,-7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+ Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.3,far:20});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.008;scene.add(hemi,sun);
+ const GLTF=await new HKLIB.GLTFLoader().loadAsync('../game/source/vehicle-integration/assets/porsche-cayenne-turbo-gt/model.gltf');
+ let city=null;
+ if(new URLSearchParams(location.search).has('cityprobes')){
+  const [{cityBindings},{skyRead74},code]=await Promise.all([import('./su7-mode-optics-audit.mjs'),import('../game/light/atmosphere.js'),fetch('../game/light/game.js').then(x=>x.text())]);
+  city=cityBindings(code,skyRead74);for(const [k,values] of Object.entries({hkLaneD:[130,145,156,255],hkLaneN:[25,39,62,255],vault74:[98,147,194,255]})){
+   const tex=new T.DataTexture(new Uint8Array(values),1,1,T.RGBAFormat);tex.needsUpdate=true;city.probes.street[k].value=tex;
+  }
+ }
+ const model=prepareCayenneModel(GLTF,T,HKLIB.SkeletonUtils.clone,city);scene.add(model);const u=model.userData,c={mesh:model,lightsOn:true,turnSignal:0,curSpd:0};
+ const views={front:[[-5.16,2.18,-6.55],[.0,.75,-.02]],rear:[[4.85,1.95,5.55],[0,.78,.20]],cabin:[[u.fpvEyeOffset.right,u.fpvEyeOffset.up,-u.fpvEyeOffset.fwd],[-.39,1.,-1.55]],door:[[-3.8,2,-4.95],[-.25,.88,-.04]],wheel:[[-1.83,.55,-1.98],[-.9,.41,-1.45]]};
+ function view(key){const selected=views[key];if(!selected)throw Error('unknown');const door=key==='door';u.sedanDoorFR.rotation.y=door?-1.02:0;u.sedanDoorFL.rotation.y=door?1.02:0;u.sedanDoorRL.rotation.y=door?-.92:0;u.sedanDoorRR.rotation.y=door?.92:0;
+  cam.fov=key==='cabin'?83:37;cam.updateProjectionMatrix();cam.position.set(...selected[0]);cam.lookAt(...selected[1]);cam.updateMatrixWorld(true);updateSu7Lamps(c,key==='rear',0);
+  renderer.render(scene,cam);const failed=renderer.info.programs.filter(p=>p.diagnostics?.runnable===false);if(failed.length)throw Error('program link failure');
+  window.audit={view:key,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,programs:renderer.info.programs.length,errors:failed.length};document.getElementById('status').textContent='CAYENNE TURBO GT · 原車燈光／動作測試（非城市實機 FPS）';return window.audit;
+ }
+ window.showView=view;document.querySelectorAll('button').forEach(b=>b.onclick=()=>view(b.dataset.view));view('front');window.ready=true;
+}catch(e){window.fail=String(e?.stack||e);document.getElementById('status').textContent=window.fail}
+</script></html>

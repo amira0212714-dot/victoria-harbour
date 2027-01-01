@@ -40,3 +40,6 @@ tests/recover74.py 單獨執行遊戲的探針與混合程式。用瀏覽器 Web
 
 ## VEH-01 INT-04 SU7 行駛修正
 依 INT-03 玩家實機回報修正抓地、追車鏡頭與行駛時車漆及玻璃；正式 SU7 仍為唯一有效公路車輛。20 項車輛程式級回歸及實際模型進出車／局部車損材質檢查通過。街景完整 WebGL2 實機仍待驗收。詳細證據見 GitHub `v7.3/tests/VEH-01-INT-04-report.md`。
+
+## VEH-01 INT-05 新增兩台正規公路車
+保留玩家驗收的 INT-04 SU7；新增原始上傳 2021 Mercedes-AMG GT Black Series（後驅七速）及 2022 Porsche Cayenne Turbo GT（四驅八速）。三款正規車由載具選單選用；新車按需載入、個別保存。兩台新車由 Ddiaz Design 創作，玩家已確認僅作免費非商業遊戲，原模型及衍生車模採 CC BY-NC-SA 4.0；模型目錄內保留 CREDITS.md。測試與車型資料見 `source/veh-c/FLEET-ROAD.md` 與 GitHub 測試報告。

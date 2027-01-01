@@ -13,8 +13,8 @@ const branch=slice('        const car = hkGTA.drivingCar;','        animateHKVeh
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function world(opts={}){
   let stats={gradeCalls:0,heightCalls:0,collisions:0,bollards:0,impact:[],left:[],toasts:[]};
-  const s=makeRoadCar(opts.yaw||0,opts.speed||0);
-  const car={kind:'xiaomi_su7_ultra',mesh:{position:{x:0,y:0,z:0},rotation:{}},yaw:s.yaw,curSpd:s.u,halfW:1.08,halfL:2.67,durability:100,_su7Integration:{state:s,synced:false}};
+  const s=makeRoadCar(opts.yaw||0,opts.speed||0,opts.kind);
+  const car={kind:opts.kind||'xiaomi_su7_ultra',mesh:{position:{x:0,y:0,z:0},rotation:{}},yaw:s.yaw,curSpd:s.u,halfW:1.08,halfL:2.67,durability:100,_su7Integration:{state:s,synced:false}};
   const hkGTA={drivingCar:car},hkTube={car:opts.tunnel?car:null}, playerState={};
   const api={clamp,makeRoadCar,resetRoadCar,advanceRoadCar,roadContact,hkGTA,hkTube,playerState,
     hkRainLayer:{wetUniform:{value:opts.wet||0}},globalUniforms:{uIceFactor:{value:opts.ice||0},uRainIntensity:{value:0}},
@@ -256,4 +256,26 @@ test('Real brake turn retains steering; actual advanceHKFrame + collider + garag
  assert.equal(back.scuffs.length,1);assert.equal(back.damage,1);near(back.scuffs[0][0],0,.01);near(back.scuffs[0][1],1,.01);
  const h=driveBench({speed:12});h.key('KeyW');h.key('KeyD');for(const elapsed of [.016,.016,.11,.4,.024,.016,.008,.08,.02,.1,.1])h.frame(elapsed);
  assert.equal(h.damage,0);near(h.car.durability,100);assert.ok(h.budget<=1+1e-12&&h.slip<7);
+});
+
+test('Shipped multi-car mode branch: 7-DCT RWD / 8-AT AWD; 4-wheel budget, matched input devices, load transfer, corners and stop',()=>{
+ const profiles=['mercedes_amg_gt_black_series','porsche_cayenne_turbo_gt'];const numbers=[];
+ for(const kind of profiles){
+  const g=world({kind}),s=g.s;g.api.keysDown.KeyW=true;g.api.keysDown.ShiftLeft=true;
+  let t=0;while(s.u<100/3.6&&t<8){g.run(dt);t+=dt;assert.ok(s.budgetRatio<=1+1e-12);}
+  assert.ok(t>2.95&&t<3.65);assert.ok(s.forwardGear>=2&&s.rpm>3700);assert.equal(s.profile.gears.length,kind===profiles[0]?7:8);
+  const launch=t,startZ=g.car.mesh.position.z;delete g.api.keysDown.KeyW;g.api.keysDown.KeyS=true;
+  while(s.u>.035&&t<16){g.run(dt);t+=dt;}
+  assert.ok(s.u>=0&&s.u<.035);const stop=startZ-g.car.mesh.position.z;assert.ok(stop>24&&stop<38);
+  for(const wet of [0,1]){
+   const a=world({kind,wet,speed:10}),b=world({kind,wet,speed:10});a.api.keysDown.KeyD=a.api.keysDown.KeyW=true;
+   b.api.touchMoveVec.x=1;b.api.gamepadState.moveZ=1;
+   a.go(1,30);b.go(1,120);near(a.s.yaw,b.s.yaw,2e-9);near(a.s.u,b.s.u,2e-9);
+   assert.ok(a.s.yaw<-.45&&Math.abs(a.s.v-a.s.profile.lr*a.s.r)<1&&a.s.budgetRatio<=1+1e-12);
+   const old=a.s.profile;resetRoadCar(a.s,Math.PI/2,0);assert.equal(a.s.profile,old);assert.equal(a.s.forwardGear,1);
+  }
+  const start=world({kind});start.api.gamepadState.moveZ=1;start.api.gamepadState.sprintHeld=true;start.go(1);numbers.push(start.s.u);
+  console.log(kind,'peak 0–100 km/h', launch.toFixed(3),'s, 100–0',stop.toFixed(2),'m');
+ }
+ assert.ok(Math.abs(numbers[0]-numbers[1])>.2,'not a mass-scaled SU7 with the same launch');
 });

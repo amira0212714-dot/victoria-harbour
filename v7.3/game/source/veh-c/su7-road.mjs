@@ -7,16 +7,54 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const approach=(a,b,d)=>a+lim(b-a,-d,d);
 export const SU7_ROAD=Object.freeze({mass:2360,L:3,lf:1.49,lr:1.51,track:1.68,height:.49,inertia:4580,
   power:1138000,wheelEfficiency:.93,top:350/3.6,reverseTop:8.33,mu:1.27,cdA:.67,cLiftA:.66,rr:.012});
-export function makeRoadCar(yaw=0,u=0){
-  return {yaw,u,v:0,r:0,steer:0,throttle:0,brake:0,ax:0,ay:0,roll:0,pitch:0,acc:0,gear:u<-.1?-1:1,
+// For stock input values the INT-04 SU7 path retains its exact original arithmetic.
+// Gear teeth, axle ratio, power/torque and wheelbase are specified by the manufacturers;
+// CG, steering lock, tire friction, aerodynamic load and shift timing are game calibrations.
+const manualRatios=(...v)=>Object.freeze(v);
+export const AMG_ROAD=Object.freeze({mass:1640,L:2.635,lf:1.397,lr:1.238,track:1.657,height:.46,inertia:2360,
+  power:537000,torque:800,frontDrive:0,wheelEfficiency:.91,top:325/3.6,reverseTop:11,mu:1.36,cdA:.78,cLiftA:.96,rr:.013,
+  rack:.571,pitchCompliance:.021,rollCompliance:.029,coast:.31,roadPower:.76,
+  gears:manualRatios(3.08,2.19,1.63,1.29,1.03,.84,.69),final:3.88,reverseRatio:2.79,wheelRadius:.3545,
+  idle:900,torqueLo:2000,torqueHi:6000,peakRpm:6800,redline:7000,shiftTime:.075});
+export const CAYENNE_ROAD=Object.freeze({mass:2220,L:2.895,lf:1.36,lr:1.535,track:1.6875,height:.62,inertia:3950,
+  power:471000,torque:850,frontDrive:.40,wheelEfficiency:.85,top:300/3.6,reverseTop:10,mu:1.23,cdA:1.022,cLiftA:.27,rr:.014,
+  rack:.588,pitchCompliance:.035,rollCompliance:.046,coast:.28,roadPower:.78,
+  gears:manualRatios(4.71,3.14,2.11,1.67,1.29,1,.84,.67),final:2.95,reverseRatio:3.32,wheelRadius:.3739,
+  idle:750,torqueLo:2300,torqueHi:4500,peakRpm:6000,redline:6800,shiftTime:.115});
+export const ROAD_PHYSICS=Object.freeze({xiaomi_su7_ultra:SU7_ROAD,mercedes_amg_gt_black_series:AMG_ROAD,porsche_cayenne_turbo_gt:CAYENNE_ROAD});
+export function makeRoadCar(yaw=0,u=0,profile=SU7_ROAD){
+  if(typeof profile==='string')profile=ROAD_PHYSICS[profile];
+  if(!profile)throw Error('Unknown road vehicle profile');
+  return {profile,forwardGear:1,rpm:profile.idle||0,shiftLeft:0,yaw,u,v:0,r:0,steer:0,throttle:0,brake:0,ax:0,ay:0,roll:0,pitch:0,acc:0,gear:u<-.1?-1:1,
     heldDirection:0,dwell:0,loads:new Float64Array(4),angles:new Float64Array(4),
     wheelSpeeds:new Float64Array(4),budgetRatio:0,impact:0,steps:0};
 }
 export function resetRoadCar(s,yaw=0,u=0){
-  Object.assign(s,makeRoadCar(val(yaw),val(u)));
+  Object.assign(s,makeRoadCar(val(yaw),val(u),s.profile));
+}
+// Locked driveline speed + slipping launch clutch/converter. Select one physical ratio at a
+// time, cut torque during shifts, and cap tractive power at the engine rating. No added boost.
+function gearedForce(s,c,abs,track){
+  const rpmAt=(ratio)=>abs*ratio*c.final/c.wheelRadius*(60/(2*Math.PI));
+  let i=s.forwardGear-1;
+  if(s.gear>0 && s.shiftLeft<=0){
+    const up=(track?.988:.92)*c.redline,down=(track?.54:.45)*c.redline;
+    if(i<c.gears.length-1 && rpmAt(c.gears[i])>up){i++;s.shiftLeft=c.shiftTime;}
+    else if(i>0 && rpmAt(c.gears[i])<down && rpmAt(c.gears[i-1])<up*.95){i--;s.shiftLeft=c.shiftTime;}
+  }
+  if(s.gear<0)i=0;s.forwardGear=i+1;
+  const ratio=s.gear<0?c.reverseRatio:c.gears[i],locked=rpmAt(ratio);
+  const rpm=Math.max(c.idle+(Math.min(1,s.throttle*1.6))*(c.torqueLo-c.idle),locked);
+  s.rpm=Math.min(rpm,c.redline);
+  const torque=c.torque*Math.min(1,.55+.45*rpm/c.torqueLo);
+  const rated=c.power/Math.max(1,rpm*(Math.PI/30));
+  const limiter=lim((c.redline*1.045-rpm)/(.045*c.redline),0,1);
+  const fade=rpm>c.peakRpm?1-.13*lim((rpm-c.peakRpm)/(c.redline-c.peakRpm),0,1):1;
+  const shift=s.shiftLeft>0?.26:1;s.shiftLeft=Math.max(0,s.shiftLeft-H);
+  return Math.min(torque,rated)*fade*ratio*c.final*c.wheelEfficiency/c.wheelRadius*shift*limiter;
 }
 function tick(s,input,e,contact){
-  const c=SU7_ROAD, m=c.mass,t=c.track,u=s.u,v=s.v,r=s.r;
+  const c=s.profile||SU7_ROAD, m=c.mass,t=c.track,u=s.u,v=s.v,r=s.r;
   const pedal=lim(val(input.drive),-1,1),dir=Math.abs(pedal)>.06?Math.sign(pedal):0;
   const pb=input.park?1:0;
   // Opposite pedal brakes BEFORE shifting; wait at standstill to avoid a reversal during a normal stop.
@@ -38,7 +76,7 @@ function tick(s,input,e,contact){
   // A/D and the analogue stick command road-wheel angle. Use the full low-speed rack until
   // the requested curvature would exceed this surface's lateral budget. A faster rack and
   // reversal slew give city manoeuvres immediate bite without applying yaw directly.
-  const abs=Math.abs(u),axis=-lim(val(input.right),-1,1),rack=.606;
+  const abs=Math.abs(u),axis=-lim(val(input.right),-1,1),rack=c.rack??.606;
   const available=mu*G,latTarget=(input.track?.98:.91)*available;
   const speedSq=u*u, envelope=Math.atan(c.L*latTarget/Math.max(1,speedSq))+.007*Math.min(1,32/Math.max(abs,1));
   const target=axis*Math.min(rack,pb?Math.max(envelope,.085+.52/(1+(abs/12)**1.8)):envelope);
@@ -57,7 +95,7 @@ function tick(s,input,e,contact){
   const fShift=lim(shift*.53,-.46*front,.46*front),rShift=lim(shift*.47,-.46*rear,.46*rear);
   s.loads[0]=front/2-fShift;s.loads[1]=front/2+fShift;
   s.loads[2]=rear/2-rShift;s.loads[3]=rear/2+rShift;
-  const wear=lim(val(e.health,1),.12,1),driveMode=input.track?1:.68;
+  const wear=lim(val(e.health,1),.12,1),driveMode=input.track?1:(c.roadPower??.68);
   const vmax=s.gear<0?c.reverseTop:c.top;
   // In road mode a held binary accelerator means 'continue through the bend', not
   // 'unwind the rack by accelerating into a wider and wider arc'. When the steering
@@ -68,7 +106,7 @@ function tick(s,input,e,contact){
   const roadCeiling=input.track?1:1-(.86-.10*lim((abs-16)/25,0,1))*corner*corner*(3-2*corner);
   const motorCommand=Math.min(s.throttle,roadCeiling); // monotone in pedal at any fixed steering/speed.
   const demand=s.gear*motorCommand*wear*(1-.55*flat)*lim((vmax-abs)/(s.gear<0?1:2.5),0,1)*
-    Math.min((s.gear<0?8500:35500*driveMode),c.power*c.wheelEfficiency*driveMode/Math.max(abs,1));
+    (c.gears?gearedForce(s,c,abs,input.track)*driveMode:Math.min((s.gear<0?8500:35500*driveMode),c.power*c.wheelEfficiency*driveMode/Math.max(abs,1)));
   const gravity=-m*G*grade*slope,drag=-.5*1.225*c.cdA*u*abs;
   const sideGravity=-m*G*bank*slope;
   let sumX=gravity+drag,sumY=sideGravity,moment=0;
@@ -83,11 +121,11 @@ function tick(s,input,e,contact){
     const cx=u-r*Y,cy=v+r*X,wx=co*cx+si*cy,wy=-si*cx+co*cy;
     s.wheelSpeeds[i]=wx;
     // Load-aware AWD allocation. Rear e-brake doesn't lock the front tyres.
-    const baseSplit=f?.31:.69;
-    const drive=demand*(.55*baseSplit*(load/(f?front:rear))+.45*load/weightTotal);
+    const baseSplit=c.frontDrive===undefined?(f?.31:.69):(f?c.frontDrive:1-c.frontDrive);
+    const drive=c.frontDrive===0?demand*baseSplit*(load/(f?front:rear)):demand*(.55*baseSplit*(load/(f?front:rear))+.45*load/weightTotal);
     const service=s.brake*1.40*m*G*(.80*load/weightTotal+.20*(f?.65:.35)*.5);
     const park=f?0:pb*limit*.96;
-    const regen=(1-s.throttle)*(1-s.brake)*Math.min(abs*.39,1)*m*1.05*load/weightTotal;
+    const regen=(1-s.throttle)*(1-s.brake)*Math.min(abs*.39,1)*m*(c.coast??1.05)*load/weightTotal;
     const rolling=c.rr*(1+3*flat)*load;
     // Dissipative tyre forces reach zero at rest; do not inject reverse velocity when braking.
     const alpha=Math.atan2(wy,Math.max(Math.abs(wx),1.7));
@@ -128,8 +166,8 @@ function tick(s,input,e,contact){
   const dx=(-Math.sin(mid)*du-Math.cos(mid)*dv)*H,dz=(-Math.cos(mid)*du+Math.sin(mid)*dv)*H;
   s.yaw=wrap(s.yaw+(r+s.r)*H*.5);
   s.ax+=(sumX/m-gravity/m-s.ax)*.11;s.ay+=((sumY-sideGravity)/m-s.ay)*.11;
-  s.pitch+=(lim(s.ax/G*.029,-.047,.047)-s.pitch)*.085;
-  s.roll+=(lim(-s.ay/G*.041,-.068,.068)-s.roll)*.085;
+  s.pitch+=(lim(s.ax/G*(c.pitchCompliance??.029),-.047,.047)-s.pitch)*.085;
+  s.roll+=(lim(-s.ay/G*(c.rollCompliance??.041),-.068,.068)-s.roll)*.085;
   s.budgetRatio=maxRatio;s.steps++;
   if(contact)contact(dx,dz,s);
 }

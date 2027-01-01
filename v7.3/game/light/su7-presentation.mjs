@@ -62,7 +62,7 @@ function tyreCoordinates(o,T){
 // Keep the glass and clear lacquer tied to the world's sky/light fields, not to
 // a static showroom image or the visibility of objects in the chase camera.
 // No cubemap captures, new network files, transmission passes or extra draws.
-function vehicleOptics(T,root,city){
+export function vehicleOptics(T,root,city,config={}){
  const local=!!(city&&city.probes&&city.day), bound=new Set(), panels=[];
  const declarations=(local?city.probes.glsl+'\nuniform float su7Day;\n':'')+`
    vec3 su7Environment(vec3 eye,vec3 n,float rough){
@@ -126,7 +126,7 @@ function vehicleOptics(T,root,city){
  root.traverse(o=>{
   if(!o.isMesh)return;
   const mat=o.material;
-  if(mat.name==='SU7 tinted clear glazing'){bind(mat,true);return;}
+  if(mat.name==='SU7 tinted clear glazing'||mat.userData.hkVehicleGlass){bind(mat,true);return;}
   if(!mat.userData.isCarBodyPaint)return;
   bind(mat,false);
   // Instance-owned scuff scalar buffer; reuse ALL source vertices/indices/maps.
@@ -149,7 +149,7 @@ function vehicleOptics(T,root,city){
   if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(energy)||energy<6)return;
   // Direction of the contacted exterior (local X right, local Z toward rear).
   // Intersect that ray with the body envelope, not a guessed pair of stripes.
-  const edge=1/Math.max(Math.abs(x)/.94,Math.abs(z)/2.48,.001);
+  const edge=1/Math.max(Math.abs(x)/(config.halfW??.94),Math.abs(z)/(config.halfL??2.48),.001);
   const hitX=x*edge,hitZ=z*edge;
   const width=Math.min(.72,.30+energy*.009),height=.40+width*.4,amp=Math.min(.93,.20+energy*.020);
   const v=new T.Vector3();touched=true;
@@ -157,7 +157,7 @@ function vehicleOptics(T,root,city){
    let changed=false;
    for(let i=0;i<pos.count;i++){
     v.fromBufferAttribute(pos,i).applyMatrix4(neutral);
-    const dx=(v.x-hitX)/width,dy=(v.y-.55)/height,dz=(v.z-hitZ)/width;
+    const dx=(v.x-hitX)/width,dy=(v.y-(config.scuffY??.55))/height,dz=(v.z-hitZ)/width;
     const f=Math.max(0,1.-dx*dx-dy*dy-dz*dz),q=Math.round(255*amp*f*f);
     if(q>attr.array[i]){attr.array[i]=q;changed=true;}
    }

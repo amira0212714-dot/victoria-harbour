@@ -1,4 +1,5 @@
-import {loadHostedSu7} from '../vh-car-media.js';
+import {loadHostedSu7,loadHostedCar} from '../vh-car-media.js';
+import {ROAD_FLEET,ROAD_BY_KIND,createRoadFleet} from './road-fleet.mjs';
 import {prepareSu7Model,updateSu7Lamps} from './su7-presentation.mjs';
 import {legacyCanopy74} from '../v6/night.js';
 import {afterHours74} from './interiors.js';
@@ -79,9 +80,10 @@ function hkPaintSign(c, title, sub, vertical, flat) {
     const {THREE,EffectComposer,RenderPass,UnrealBloomPass,ShaderPass,TexturePass,OutputPass,GLTFLoader,SkeletonUtils}=HKLIB;
 
 
-    // VEH-01: the only supported road vehicle model. Never instantiate procedural fallback.
+    // VEH-01: retain the accepted SU7, without an obsolete procedural fallback.
     const SU7_MODEL_URL = new URL('../source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_nurburgring.gltf', import.meta.url).href;
     let su7ModelPromise = null;
+    let cancelPendingFleetMenu=null;
 
     function createSu7Mesh() {
       if (!su7ModelPromise) {
@@ -90,6 +92,17 @@ function hkPaintSign(c, title, sub, vertical, flat) {
           .catch(err=>{su7ModelPromise=null;throw err;});
       }
       return su7ModelPromise.then(gltf=>prepareSu7Model(gltf,THREE,scene=>SkeletonUtils?.clone?SkeletonUtils.clone(scene):scene.clone(true),{probes:hkProbes,day:globalUniforms.uDaylight}));
+    }
+    async function createFleetModel(def){
+      if(def.kind==='xiaomi_su7_ultra')return createSu7Mesh();
+      const modulePromise=def.kind==='mercedes_amg_gt_black_series'
+        ? import('./amg-presentation.mjs').then(module=>module.prepareAmgModel)
+        : import('./cayenne-presentation.mjs').then(module=>module.prepareCayenneModel);
+      const src=location.hostname==='victoria-harbour-light.firmtruffle32.chatgpt.site'
+        ? loadHostedCar(GLTFLoader,THREE,def.asset)
+        : new GLTFLoader().loadAsync(new URL('../'+def.asset,import.meta.url).href);
+      const [build,gltf]=await Promise.all([modulePromise,src]);
+      return build(gltf,THREE,model=>SkeletonUtils?.clone?SkeletonUtils.clone(model):model.clone(true),{probes:hkProbes,day:globalUniforms.uDaylight});
     }
     function resetSu7Integration(car, speed = 0) {
       if(!car?._su7Integration)return;
@@ -21140,14 +21153,16 @@ if(z<=hkSlopeEnd&&z>=hkSlopeStart)for(const [ox,oz,u,v,w,l,h] of hkSlopes){const
     }
     function hkGrade(c){
       const p=c.mesh.position;if(!c._su7Integration && p.z>hkSlopeEnd+8)return 0;
-      const x=Math.sin(c.yaw)*1.3,z=Math.cos(c.yaw)*1.3;
+      const span=c._su7Integration?.state?.profile?.gears?c._su7Integration.state.profile.L:2.6;
+      const x=Math.sin(c.yaw)*span*.5,z=Math.cos(c.yaw)*span*.5;
       const surface=c._su7Integration?hkSu7SurfaceY:hkRoadY;
-      return clamp((surface(p.x-x,p.z-z)-surface(p.x+x,p.z+z))/2.6,-.24,.24);
+      return clamp((surface(p.x-x,p.z-z)-surface(p.x+x,p.z+z))/span,-.24,.24);
     }
     function hkCrossfall(c){
-      const p=c.mesh.position,co=Math.cos(c.yaw)*.84,si=Math.sin(c.yaw)*.84;
+      const track=c._su7Integration?.state?.profile?.track||1.68;
+      const p=c.mesh.position,co=Math.cos(c.yaw)*track*.5,si=Math.sin(c.yaw)*track*.5;
       const surface=c._su7Integration?hkSu7SurfaceY:hkRoadY;
-      return clamp((surface(p.x-co,p.z+si)-surface(p.x+co,p.z-si))/1.68,-.20,.20);
+      return clamp((surface(p.x-co,p.z+si)-surface(p.x+co,p.z-si))/track,-.20,.20);
     }
     function hkWheelFootprint(c){
       const m=c.mesh,u=m.userData;
@@ -22250,6 +22265,7 @@ if(k3barriers.some(o=>Math.hypot(o.x-px,o.z-pz)<.7))hitBox={minX:px-.4,maxX:px+.
         }
         if (e.code === 'KeyO' && (dc.mesh?.userData?.doorLPivot || dc.mesh?.userData?.canopyPivot || dc.mesh?.userData?.sedanDoorFR || dc.mesh?.userData?.busDoorLeaves)) {
           dc.doorsOpen = !dc.doorsOpen;
+          if(dc._su7Integration?.state?.profile?.gears){showToast(dc.title+' · 車門已'+(dc.doorsOpen?'開啟':'關閉'));return;}
           const isBus = !!dc.mesh?.userData?.busDoorLeaves;
           const isJet = !!dc.mesh?.userData?.canopyPivot;
           const isSedan = !!dc.mesh?.userData?.sedanDoorFR;
@@ -22280,6 +22296,7 @@ if(k3barriers.some(o=>Math.hypot(o.x-px,o.z-pz)<.7))hitBox={minX:px-.4,maxX:px+.
         const nearSuper = findNearestHKVehicle(8.2);
         if (nearSuper && (nearSuper.mesh?.userData?.doorLPivot || nearSuper.mesh?.userData?.canopyPivot || nearSuper.mesh?.userData?.sedanDoorFR || nearSuper.mesh?.userData?.busDoorLeaves)) {
           nearSuper.doorsOpen = !nearSuper.doorsOpen;
+          if(nearSuper._su7Integration?.state?.profile?.gears){showToast(nearSuper.title+' · 車門已'+(nearSuper.doorsOpen?'開啟':'關閉'));return;}
           const isBus = !!nearSuper.mesh?.userData?.busDoorLeaves;
           const isJet = !!nearSuper.mesh?.userData?.canopyPivot;
           const isSedan = !!nearSuper.mesh?.userData?.sedanDoorFR;
@@ -22988,7 +23005,9 @@ if(k3barriers.some(o=>Math.hypot(o.x-px,o.z-pz)<.7))hitBox={minX:px-.4,maxX:px+.
             promptHTML = `🪜 靠近「${nearLadder.title}」· 按 <span class="key-cap">Space</span> 攀爬上下梯子`;
             touchLabel = '🪜爬梯';
           } else if (nearCar) {
-            promptHTML = nearCar.kind === 'xiaomi_su7_ultra'
+            promptHTML = nearCar._su7Integration && nearCar.kind!=='xiaomi_su7_ultra'
+              ? `按 <span class="key-cap">F</span> 駕駛「${nearCar.title}」`
+              : nearCar.kind === 'xiaomi_su7_ultra'
               ? `⚡ 按 <span class="key-cap">F</span> 駕駛「${nearCar.title}」(1548PS 三電機) · 按 <span class="key-cap">O</span> 開關四扇無框車門`
               : (nearCar.kind === 'lambo_v12_vgt'
                 ? `🛸 按 <span class="key-cap">F</span> 進入中置戰鬥機座艙「${nearCar.title}」 · 按 <span class="key-cap">O</span> 掀開/關閉一體座艙罩`
@@ -23837,7 +23856,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
         car._throttleInput = clamp(Math.abs(driveThrottleAxis), 0, 1);
         car._boostActive = boostHeld;
 
-        if (isSU7U && car._su7Integration) {
+        if (car._su7Integration) {
           stepSu7Integration(car,dt,driveThrottleAxis,driveSteerAxis,handbrakeHeld,boostHeld);
         } else {
         const curGearIdx = clamp(1 + Math.floor((Math.abs(car.curSpd) * 3.6) / 34), 1, 7);
@@ -23923,7 +23942,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
         }
         }
         car.mesh.rotation.y = car.yaw;
-        animateHKVehicleParts(car, dt, isSU7U&&car._su7Integration?!!car._su7BrakeActive:braking, timeSec);
+        animateHKVehicleParts(car, dt, car._su7Integration?!!car._su7BrakeActive:braking, timeSec);
 
         playerState.pos.copy(car.mesh.position);
         playerState.yaw = car.yaw;
@@ -23932,7 +23951,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
 
         // 開車時攝影機平滑自動回正（若玩家剛轉動滑鼠環視車內儀表或後視鏡，預留 1.6 秒自由觀察時間不強拉鏡頭！）
         const freeLookActive = isDraggingLook || ((performance.now() - lastFreeLookStamp) < 1650);
-        if (isSU7U && car._su7Integration) {
+        if (car._su7Integration) {
           tpsCamera.yaw=roadViewYaw(tpsCamera.yaw,yawBeforeDriveStep,car.yaw,car.curSpd,dt,tpsCamera.firstPerson,freeLookActive);
         } else if (Math.abs(car.curSpd) > 1.8 && !freeLookActive) {
           let cDiff = car.yaw - tpsCamera.yaw;
@@ -23944,7 +23963,8 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
         const kmh = Math.round(Math.abs(car.curSpd) * 3.6);
         const gearChar = kmh < 1 ? 'P' : (car.curSpd >= 0 ? (isSU7U ? (boostHeld ? 'BOOST' : 'D') : (isHyper ? String(clamp(1 + Math.floor(kmh / 34), 1, 7)) : 'D')) : 'R');
         document.getElementById('spdNum').textContent = String(kmh);
-        document.getElementById('spdGear').textContent = isSU7U&&car._su7Integration ? (car._su7Integration.state.gear<0?'R':boostHeld?'BOOST':'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : (isSU7U ? gearChar : (isHyper ? `D${gearChar}` : 'D')));
+        const gearedRoad=car._su7Integration?.state?.profile?.gears?car._su7Integration.state:null;
+        document.getElementById('spdGear').textContent = gearedRoad ? (gearedRoad.gear<0?'R':(boostHeld?'S':'D')+gearedRoad.forwardGear) : isSU7U&&car._su7Integration ? (car._su7Integration.state.gear<0?'R':boostHeld?'BOOST':'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : (isSU7U ? gearChar : (isHyper ? `D${gearChar}` : 'D')));
 
         // 更新車外 HUD 燈光、方向燈與主動尾翼狀態列
         const blinkOn = (Math.floor(timeSec * 3.2) % 2) === 0;
@@ -23970,7 +23990,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
           const hasDoors = hasBusDoors || hasJetCanopy || hasSedanDoors || !!(car.mesh.userData && car.mesh.userData.doorLPivot);
           drEl.style.display = hasDoors ? 'inline' : 'none';
           if (hasDoors) {
-            drEl.textContent = hasBusDoors ? '🚌氣動門[O]·客艙[C]' : (hasJetCanopy ? '🛸艙罩[O]' : (hasSedanDoors ? '🚪四門[O]' : '🦋車門[O]'));
+            drEl.textContent = hasBusDoors ? '🚌氣動門[O]·客艙[C]' : (hasJetCanopy ? '🛸艙罩[O]' : (hasSedanDoors ? (car.kind==='mercedes_amg_gt_black_series'?'🚪雙門[O]':'🚪四門[O]') : '🦋車門[O]'));
             drEl.style.color = (car.doorsOpen || car.driverDoorAutoOpen) ? (hasBusDoors ? '#fb7185' : (hasJetCanopy ? '#a3e635' : (hasSedanDoors ? '#2dd4bf' : '#f43f5e'))) : '#64748b';
           }
         }
@@ -26199,7 +26219,7 @@ const targetYaw=sail4(f,spdNow,1);
       const capOffset=car._su7Integration ? Math.max(.1,(car.halfL||2.67)-(car.halfW||1.08)) : 1.52;
       const offsets = car.kind === 'bus' ? [-4.4, -2.2, 0.0, 2.2, 4.4] : [-capOffset, 0.0, capOffset];
       const rad = car.halfW || 1.05;
-      const vehHeight = (car.kind === 'bus' || car.kind === 'tram') ? 4.35 : ((car.kind === 'van' || car.kind === 'minibus') ? 2.25 : 1.58);
+      const vehHeight = car._su7Integration?.state?.profile?.gears?(car.mesh.userData.bodyHeight||(car.kind==='porsche_cayenne_turbo_gt'?1.636:1.28)):(car.kind === 'bus' || car.kind === 'tram') ? 4.35 : ((car.kind === 'van' || car.kind === 'minibus') ? 2.25 : 1.58);
       const carBotY = pos.y + 0.12;
       const carTopY = pos.y + vehHeight;
 
@@ -26233,15 +26253,16 @@ const targetYaw=sail4(f,spdNow,1);
         }
       }
 
-      const myMass = car._su7Integration?2.36:(car.kind === 'bus' || car.kind === 'tram') ? 12.5 : ((car.kind === 'minibus' || car.kind === 'van') ? 2.6 : 1.6);
+      const myMass = car._su7Integration?(car._su7Integration.state?.profile?.mass||2360)/1000:(car.kind === 'bus' || car.kind === 'tram') ? 12.5 : ((car.kind === 'minibus' || car.kind === 'van') ? 2.6 : 1.6);
       for (let ci = 0; ci < hkGTA.cars.length; ci++) {
         const other = hkGTA.cars[ci];
         if (other === car || !other.mesh?.visible) continue;
         if (Math.abs(other.mesh.position.x - pos.x) > 15.0 || Math.abs(other.mesh.position.z - pos.z) > 15.0) continue;
         const oSin = Math.sin(other.yaw), oCos = Math.cos(other.yaw);
-        const oOffs = other.kind === 'bus' ? [-4.4, -2.2, 0.0, 2.2, 4.4] : [-1.52, 0.0, 1.52];
+        const otherOffset=other._su7Integration?Math.max(.1,(other.halfL||2.5)-(other.halfW||1.05)):1.52;
+        const oOffs = other.kind === 'bus' ? [-4.4, -2.2, 0.0, 2.2, 4.4] : [-otherOffset,0,otherOffset];
         const minSep = rad + (other.halfW || 1.05);
-        const otherMass = (other.kind === 'bus' || other.kind === 'tram') ? 12.5 : 1.8;
+        const otherMass = other._su7Integration?(other._su7Integration.state?.profile?.mass||2360)/1000:(other.kind === 'bus' || other.kind === 'tram') ? 12.5 : 1.8;
         const myShare = other.kind === 'tram' ? 1.0 : (otherMass / (myMass + otherMass));
         const othShare = 1.0 - myShare;
 
@@ -26434,7 +26455,8 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
     }
     function hkSafeCar(c,x,z,yaw,restoring=false){
       const bus=c.kind==='bus',r=c.halfW||1.05,h=bus?4.35:2.25;
-      const offsets=bus?[-4.4,-2.2,0,2.2,4.4]:[-1.52,0,1.52];
+      const cap=c._su7Integration?.state?.profile?.gears?Math.max(.1,c.halfL-r):1.52;
+      const offsets=bus?[-4.4,-2.2,0,2.2,4.4]:[-cap,0,cap];
       function clear(x,z,angle){
         for(const l of offsets){
           const px=x+l*Math.sin(angle),pz=z+l*Math.cos(angle);
@@ -26443,7 +26465,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
             if(o===c||!o.mesh||(o.mesh.position.z< -175)!==(z< -175))continue;
             const dx=px-o.mesh.position.x,dz=pz-o.mesh.position.z;
             if(Math.abs(dx)>9||Math.abs(dz)>9)continue;
-            const u=Math.sin(o.yaw),v=Math.cos(o.yaw),len=o.kind==='bus'?4.4:1.52;
+            const u=Math.sin(o.yaw),v=Math.cos(o.yaw),len=o.kind==='bus'?4.4:o._su7Integration?Math.max(.1,o.halfL-o.halfW):1.52;
             const k=clamp(dx*u+dz*v,-len,len);
             if((dx-u*k)**2+(dz-v*k)**2<(r+(o.halfW||1.05)+.1)**2)return false;
           }
@@ -26484,11 +26506,48 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
           driving:c===vehicle,lights:c.lightsOn,flat:!!c._tiresBlown,durability:c.durability,
           mission:c===vehicle && c.kind==='taxi' ? hkGTA.taxiMission:null});
       });
+      roadFleet.keepUnloaded(cars);
       return {v:71,pos:hkLastSafe,cars,sprint:playerState.sprintBuffTimer,
         weather:hkGTA.weather,
         hp:hkGTA.hp,armor:hkGTA.armor,
         elapsed:hkGTA.simElapsedSec,dividends:hkGTA.dividendCooldowns,photoCooldown:hkGTA.photoCooldown,
         fares:hkGTA.fares||0,ammo:hkGTA.arcadeEnergy};
+    }
+    function applySavedVehiclePose(c,record,permitBoard=true){
+      let a=record;
+      const number=(v,lo,hi,def)=>Number.isFinite(v)?clamp(v,lo,hi):def;
+        a={...a,...hkSafeCar(c,a.x,a.z,a.yaw,true)};
+        c.axis='parked';c.curSpd=0;c.yaw=a.yaw;c._saveOwned=c._alreadyJackedByPlayer=true;
+        c.mesh.position.set(a.x,hkRoadY(a.x,a.z),a.z);c.mesh.rotation.y=c.yaw;c.mesh.visible=true;
+        hkSetY(c);
+        if(permitBoard&&a.driving&&!hkGTA.drivingCar){
+          playerState.pos.copy(c.mesh.position);playerState.mode='outdoor';c._skipCarjackOnce=true;
+          hkGTA._resumeRide=true;
+          try {toggleEnterExitHKVehicle(c);} finally {hkGTA._resumeRide=false;}
+          if(c.kind==='taxi'){
+            const m=a.mission;
+            const spots=a.z<hkMap.config.collisionSplit?TAXI_SPOTS_ISL:TAXI_SPOTS_KOW;
+            const p=spots.find(v=>v.x===m?.px&&v.z===m?.pz),q=spots.find(v=>v.x===m?.dx&&v.z===m?.dz);
+            if(p&&q&&p!==q){
+              const drop=m.stage==='dropoff',goal=drop?q:p;
+              hkGTA.taxiMission={stage:drop?'dropoff':'pickup',px:p.x,pz:p.z,dx:q.x,dz:q.z,
+                pName:p.name,dName:q.name,
+                fare:Math.round(65+Math.hypot(q.x-p.x,q.z-p.z)*.42)};
+              taxiMarkerMesh.visible=true;taxiMarkerMesh.position.set(goal.x,hkRoadY(goal.x,goal.z)+0.18,goal.z);
+              taxiMarkerMesh.material.color.setHex(drop?0xfb7185:0xfde047);
+              const b=document.getElementById('taxiMissionBanner');
+              if(b){b.textContent='🚕 續程 · '+(drop?'送客':'接客')+'：'+goal.name;b.classList.add('active');}
+            }else startNewTaxiMission(a.z<hkMap.config.collisionSplit);
+          }
+        }
+        if(Number.isInteger(a.paintHex)&&typeof a.plate==='string'){
+          if(c.mesh.userData._isTrafficLOD&&c.buildFullHeroMesh){
+            const old=c.mesh;c.mesh=c.buildFullHeroMesh();c.buildFullHeroMesh=null;
+            c.mesh.position.copy(old.position);c.mesh.rotation.y=c.yaw;hkTrafficGroup.remove(old);hkTrafficGroup.add(c.mesh);
+          }
+          window.__hkGarage34.applyVehicleCustomRespray(c,a.paintHex,a.plate,true);
+        }
+        hkSetY(c);c.durability=number(a.durability,0,100,100);c._tiresBlown=!!a.flat;c.lightsOn=a.lights!==false;
     }
     function hkResumeProgress(){
       if(hkReady)return;
@@ -26517,42 +26576,27 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
         if(a?.kind==='police') a={...a,kind:'van'}; // 原有存檔的車位、車牌和改色
         if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.z)||!Number.isFinite(a.yaw)||Math.abs(a.x)>(a.z< -175?1900:1850)||
           !(a.z>=-32&&a.x>=-1450&&a.z<=hkKow.restoreFar || a.z<=-311&&a.x>=-1800&&a.z>=hkIsl.restoreFar))continue;
+        if(ROAD_BY_KIND.has(a.kind)){
+          if(roadFleet.saved.has(a.kind))continue;
+          const ready=roadFleet.cars.get(a.kind);
+          if(ready){if(!used.has(ready)){used.add(ready);applySavedVehiclePose(ready,a);}continue;}
+          roadFleet.saved.set(a.kind,{...a});
+          // Only a saved active vehicle on an explicit resume warrants a background download.
+          // Unloaded parked models remain serializable until the player selects them again.
+          if(a.driving && !hkGTA.drivingCar){
+            const request=roadFleet.begin();
+            roadFleet.ensure(a.kind).then(car=>{
+              if(!car||!roadFleet.current(request)||hkGTA.drivingCar||playerState.mode!=='outdoor')return;
+              const rec=roadFleet.saved.get(a.kind);
+              if(rec?.driving){applySavedVehiclePose(car,rec,true);roadFleet.saved.delete(a.kind);}
+            });
+          }
+          continue;
+        }
         let c=hkGTA.cars[a.index];
-        if(!c||c.kind!==a.kind||used.has(c)) c=hkGTA.cars.find(v=>v.kind===a.kind&&!used.has(v));
+        if(!c||c.kind!==a.kind||used.has(c))c=hkGTA.cars.find(v=>v.kind===a.kind&&!used.has(v));
         if(!c?.mesh||c.kind==='tram')continue;
-        used.add(c);
-        a={...a,...hkSafeCar(c,a.x,a.z,a.yaw,true)};
-        c.axis='parked';c.curSpd=0;c.yaw=a.yaw;c._saveOwned=c._alreadyJackedByPlayer=true;
-        c.mesh.position.set(a.x,hkRoadY(a.x,a.z),a.z);c.mesh.rotation.y=c.yaw;c.mesh.visible=true;
-        hkSetY(c);
-        if(a.driving&&!hkGTA.drivingCar){
-          playerState.pos.copy(c.mesh.position);playerState.mode='outdoor';c._skipCarjackOnce=true;
-          hkGTA._resumeRide=true;
-          try {toggleEnterExitHKVehicle(c);} finally {hkGTA._resumeRide=false;}
-          if(c.kind==='taxi'){
-            const m=a.mission;
-            const spots=a.z<hkMap.config.collisionSplit?TAXI_SPOTS_ISL:TAXI_SPOTS_KOW;
-            const p=spots.find(v=>v.x===m?.px&&v.z===m?.pz),q=spots.find(v=>v.x===m?.dx&&v.z===m?.dz);
-            if(p&&q&&p!==q){
-              const drop=m.stage==='dropoff',goal=drop?q:p;
-              hkGTA.taxiMission={stage:drop?'dropoff':'pickup',px:p.x,pz:p.z,dx:q.x,dz:q.z,
-                pName:p.name,dName:q.name,
-                fare:Math.round(65+Math.hypot(q.x-p.x,q.z-p.z)*.42)};
-              taxiMarkerMesh.visible=true;taxiMarkerMesh.position.set(goal.x,hkRoadY(goal.x,goal.z)+0.18,goal.z);
-              taxiMarkerMesh.material.color.setHex(drop?0xfb7185:0xfde047);
-              const b=document.getElementById('taxiMissionBanner');
-              if(b){b.textContent='🚕 續程 · '+(drop?'送客':'接客')+'：'+goal.name;b.classList.add('active');}
-            }else startNewTaxiMission(a.z<hkMap.config.collisionSplit);
-          }
-        }
-        if(Number.isInteger(a.paintHex)&&typeof a.plate==='string'){
-          if(c.mesh.userData._isTrafficLOD&&c.buildFullHeroMesh){
-            const old=c.mesh;c.mesh=c.buildFullHeroMesh();c.buildFullHeroMesh=null;
-            c.mesh.position.copy(old.position);c.mesh.rotation.y=c.yaw;hkTrafficGroup.remove(old);hkTrafficGroup.add(c.mesh);
-          }
-          window.__hkGarage34.applyVehicleCustomRespray(c,a.paintHex,a.plate,true);
-        }
-        hkSetY(c);c.durability=number(a.durability,0,100,100);c._tiresBlown=!!a.flat;c.lightsOn=a.lights!==false;
+        used.add(c);applySavedVehiclePose(c,a);
       }
 
     }
@@ -26711,7 +26755,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       }
       // The SU7 has separately layered paint film / carbon. A real hit updated
       // its own local scuff channel in registerImpact; never deform only its paint.
-      if(!tier||u.modelId==='xiaomi_su7_ultra')return;
+      if(!tier||c._su7Integration||u.modelId==='xiaomi_su7_ultra')return;
       root.updateWorldMatrix(true,true);
       const inv=root.matrixWorld.clone().invert(),p=new THREE.Vector3(),v=new THREE.Vector3();
       const width=c.halfW||1,halfL=c.halfL||2.45;
@@ -27013,7 +27057,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
         u.revMat.color.setRGB(revOn ? 2.2 : 0.10, revOn ? 2.25 : 0.10, revOn ? 2.4 : 0.12);
       }
       const tClock = nowSec || (performance.now() * 0.001);
-      updateSu7Lamps(car,isBraking,tClock);
+      if(u.updateRoadLamps)u.updateRoadLamps(car,isBraking,tClock);else updateSu7Lamps(car,isBraking,tClock);
       const blink = (Math.floor(tClock * 3.2) % 2) === 0;
       const leftBlink  = !!(blink && (car.hazardLights || car.turnSignal === -1));
       const rightBlink = !!(blink && (car.hazardLights || car.turnSignal === 1));
@@ -27024,9 +27068,9 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       if (u.updateCluster && car === hkGTA.drivingCar) {
         const kmh = Math.round(Math.abs(car.curSpd) * 3.6);
         const gearNum = clamp(1 + Math.floor(kmh / 34), 1, 7);
-        const gearStr = roadState ? (roadState.gear<0?'R':'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : String(gearNum));
+        const gearStr = roadState ? (roadState.gear<0?'R':roadState.profile?.gears?'D'+roadState.forwardGear:'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : String(gearNum));
         const gearSpan = 34.0;
-        const rpmNorm = roadState ? clamp(kmh/350,0,1) : kmh < 1 ? 0.11 : clamp(0.24 + ((kmh % gearSpan) / gearSpan) * 0.72, 0.16, 0.98);
+        const rpmNorm = roadState ? (roadState.profile?.gears?clamp(roadState.rpm/roadState.profile.redline,0,1):clamp(kmh/350,0,1)) : kmh < 1 ? 0.11 : clamp(0.24 + ((kmh % gearSpan) / gearSpan) * 0.72, 0.16, 0.98);
         const boostOn = !!car._boostActive;
         const sigKey = `${kmh}|${gearStr}|${leftBlink?1:0}|${rightBlink?1:0}|${lightsOn?1:0}|${(u.wingDeploy||0)>0.15?1:0}|${boostOn?1:0}`;
         if (u._lastClusterSig !== sigKey) {
@@ -27778,10 +27822,11 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
         }
         best.buildFullHeroMesh = null;
       }
-      if (best.kind!=="tram" && !best._skipCarjackOnce && window.__tryStartGTACarjackSequence && window.__tryStartGTACarjackSequence(best)) {
+      if (best.kind!=="tram" && !best._su7Integration && !best._skipCarjackOnce && window.__tryStartGTACarjackSequence && window.__tryStartGTACarjackSequence(best)) {
         return;
       }
       best._skipCarjackOnce = false;
+      if(!hkGTA._resumeRide){roadFleet.begin();roadFleet.cancelSavedDriver();}
       hkGTA.drivingCar = best;best._saveOwned=true;
       if(best._su7Integration)window.__notifyCameraTeleportCut?.();
       if (best.kind === 'tram') {
@@ -27831,6 +27876,9 @@ targetX:nx+rand(-3.8,3.8),targetZ:nz+rand(-3.8,3.8),
           best.mesh.userData.sedanBlendFR = 0.94;
         }
         showToast(`⚡ 已登上正式 SU7 Ultra Nürburgring · [V] 切換原模型左駕座艙 · [Shift] BOOST 彈射`);
+      } else if (best._su7Integration) {
+        best.doorsOpen=false;best.driverDoorAutoOpen=true;best._autoCloseDriverDoorTimer=.72;
+        showToast('已駕駛「'+best.title+'」 · [V] 駕駛視角 · [F] 下車 · [L] 頭燈');
       } else if (best.kind === 'lambo_v12_vgt') {
         best.doorsOpen = false;
         best.driverDoorAutoOpen = true;
@@ -28648,11 +28696,7 @@ const p={x:wx,z:wz};bank4(wz).protect(p,3);wx=p.x;wz=p.z;
       for (let i = 0; i < hkGTA.cars.length; i++) {
         const c = hkGTA.cars[i];
         const cp = c.mesh.position;
-        fmCtx.fillStyle = c.kind === 'mansory_maybach_s680' ? '#f5cb5c'
-          : (c.kind === 'xiaomi_su7_ultra' ? '#2dd4bf'
-          : (c.kind === 'lambo_v12_vgt' ? '#a3e635'
-          : (c.kind === 'mclaren_720s' ? '#f43f5e'
-          : (c.kind === 'tram' ? '#fb7185' : '#38bdf8'))));
+        fmCtx.fillStyle=ROAD_BY_KIND.get(c.kind)?.color||(c.kind==='tram'?'#fb7185':'#38bdf8');
 
         const sz = (c.kind === 'bus' || c.kind === 'tram') ? 7.2 : 4.8;
         fmCtx.fillRect(cp.x - sz * 0.5, cp.z - sz * 0.5, sz, sz);
@@ -29028,6 +29072,7 @@ if(window.__hkMap){
       const nextEsc = (forceState !== undefined) ? !!forceState : !curEscOpen;
       escEl?.classList.toggle('open', nextEsc);
       menu32.toggle(nextEsc,curEscOpen);
+      if(curEscOpen&&!nextEsc)cancelPendingFleetMenu?.();
       if (!nextEsc && forceState === false) {
         if (fullMapState.open) { fullMapState.open = false; fullMapModalEl?.classList.remove('open'); }
       }
@@ -29856,7 +29901,7 @@ if(window.__hkMap){
           const pVisR = graphicsConfig.drawDist || 320.0;
           c.mesh.visible = (pdx * pdx + pdz * pdz) <= pVisR * pVisR;
         }
-        if (c.axis === 'parked' && c !== hkGTA.drivingCar && c.mesh?.visible && (c.mesh.userData?.isUltraRealistic || c.mesh.userData?.su7DriverLeft)) {
+        if (c.axis === 'parked' && c !== hkGTA.drivingCar && c.mesh?.visible && (c._su7Integration || c.mesh.userData?.isUltraRealistic || c.mesh.userData?.su7DriverLeft)) {
           const uPk = c.mesh.userData;
           const pkDistSq = (c.mesh.position.x - playerState.pos.x) ** 2 + (c.mesh.position.z - playerState.pos.z) ** 2;
           if ((uPk.modelId === 'mansory_maybach_s680' || uPk.busDoorLeaves) && pkDistSq < 55.0 * 55.0) {
@@ -31734,48 +31779,57 @@ if(!blocked&&c.k3&&!hkAxisGo(Math.abs(fwdX)>Math.abs(fwdZ)?'x':'z',sigCycle)){
       return built;
     }
 
-    // AUTHENTIC VEHICLE REGISTRY — active source contains no old procedural vehicles.
-    // Only one real car exists; unsupported fleet kinds will be restored after new assets are supplied.
-    let su7SpawnTask=null;
-    function ensureSu7Hero() {
-      if(window.__heroXiaomiSU7Ultra?._su7ModelReady)return Promise.resolve(window.__heroXiaomiSU7Ultra);
-      if(su7SpawnTask)return su7SpawnTask;
-      const btn=document.getElementById('quickDriveSU7Btn');
-      if(btn){btn.disabled=true;btn.textContent='SU7 Ultra · 正式車模載入中';}
-      su7SpawnTask=createSu7Mesh().then(mesh=>{
-        const car={
-          kind:'xiaomi_su7_ultra',title:'Xiaomi SU7 Ultra · Nürburgring',plate:'SU7 Ultra',
-          x:-13.6,z:64.6,yaw:.30,axis:'parked',dir:0,laneDir:0,spd:0,curSpd:0,steerAngle:0,
-          stuckTimer:0,mesh,lightsOn:true,turnSignal:0,hazardLights:false,doorsOpen:false,
-          driverDoorAutoOpen:false,halfW:mesh.userData.halfW,halfL:mesh.userData.halfL,
-          _su7Integration:{state:makeRoadCar(.30),synced:false},
-          _su7ModelReady:true
-        };
-        mesh.position.set(car.x,hkRoadY(car.x,car.z),car.z);mesh.rotation.y=car.yaw;
-        hkTrafficGroup.add(mesh);hkGTA.cars.unshift(car);hkSetY(car);
-        window.__heroXiaomiSU7Ultra=car;
-        if(btn){btn.textContent='SU7 Ultra · 正式車模';btn.disabled=false;}
-        console.info('VEH-01 verified original SU7 registered');
-        return car;
-      }).catch(err=>{
-        su7ModelPromise=null;
-        console.error('VEH-01 new vehicle unavailable; no obsolete fallback',err);
-        if(btn){btn.textContent='SU7 Ultra · 載入失敗，按此重試';btn.disabled=false;}
-        return null;
-      }).finally(()=>{su7SpawnTask=null});
-      return su7SpawnTask;
-    }
+    // One live car per stable id. Only the accepted SU7 is on the startup barrier.
+    const fleetTimers=new Map();
+    const roadFleet=createRoadFleet(async def=>{
+      const mesh=await createFleetModel(def);
+      if(mesh.userData.modelId!==def.kind)throw Error('Unexpected authored model '+def.kind);
+      const car={
+        kind:def.kind,title:def.title,plate:def.plate,x:def.x,z:def.z,yaw:def.yaw,
+        axis:'parked',dir:0,laneDir:0,spd:0,curSpd:0,steerAngle:0,
+        stuckTimer:0,mesh,lightsOn:true,turnSignal:0,hazardLights:false,doorsOpen:false,
+        driverDoorAutoOpen:false,halfW:mesh.userData.halfW,halfL:mesh.userData.halfL,
+        _su7Integration:{state:makeRoadCar(def.yaw,0,def.kind),synced:false},_su7ModelReady:true
+      };
+      const su7=def.kind==='xiaomi_su7_ultra';
+      const spot=su7?def:hkSafeCar(car,def.x,def.z,def.yaw,true);
+      car.x=spot.x;car.z=spot.z;car.yaw=spot.yaw;
+      mesh.position.set(car.x,hkRoadY(car.x,car.z),car.z);mesh.rotation.y=car.yaw;
+      hkSetY(car);
+      const saved=roadFleet.saved.get(def.kind);
+      if(saved){applySavedVehiclePose(car,saved,false);if(!saved.driving)roadFleet.saved.delete(def.kind);}
+      hkTrafficGroup.add(mesh);
+      if(su7){hkGTA.cars.unshift(car);window.__heroXiaomiSU7Ultra=car;}else hkGTA.cars.push(car);
+      return car;
+    },(def,status,error)=>{
+      const btn=document.getElementById(def.button);if(!btn)return;
+      clearInterval(fleetTimers.get(def.kind));fleetTimers.delete(def.kind);
+      btn.disabled=status==='loading';btn.setAttribute('aria-busy',String(btn.disabled));
+      const txt=btn.querySelector('small');
+      const paint=()=>{
+        const p=window.__vhCarMediaProgress;
+        const n=p?.path===def.asset&&p.total>0?' '+Math.round(100*p.complete/p.total)+'%':'';
+        txt.textContent=status==='loading'?'載入模型與材質…'+n:status==='failed'?'載入失敗 · 點此重試':'已載入 · 駕駛';
+      };
+      paint();if(status==='loading')fleetTimers.set(def.kind,setInterval(paint,450));
+      if(error)console.warn('Vehicle failed to load; kept current car, no fallback',def.kind,error);
+    });
+    cancelPendingFleetMenu=()=>roadFleet.begin();
+    const ensureSu7Hero=()=>roadFleet.ensure('xiaomi_su7_ultra');
     const su7FleetReady=ensureSu7Hero();
-    document.getElementById('quickDriveSU7Btn')?.addEventListener('click',async()=>{
-      const target=await ensureSu7Hero();
-      if(!target){showToast('正式車模未載入，請再按一次重試');return;}
+    for(const def of ROAD_FLEET)document.getElementById(def.button)?.addEventListener('click',async()=>{
+      const panel=document.getElementById('v32-garage'),wasOpen=panel&&!panel.hidden,wasPaused=hkGTA.paused,ticket=roadFleet.begin();
+      const target=await roadFleet.ensure(def.kind);
+      if(!roadFleet.current(ticket)||(wasPaused&&!hkGTA.paused)||(wasOpen&&panel.hidden))return;
+      if(!target){showToast('這輛車未能載入，原車仍在。可在「載具」重試。');return;}
+      if(window.__hkPaintBusy?.()||__activeTransitionLock){showToast('請等目前的動作結束再換車');return;}
+      roadFleet.cancelSavedDriver();roadFleet.saved.delete(def.kind);
       if(hkGTA.paused)toggleGTAPauseMenu(false);
       if(playerState.mode==='driving_car'&&hkGTA.drivingCar===target){toggleFirstPersonView();return;}
       resetAllTransientPlayerActions(false);
-      playerState.pos.set(target.mesh.position.x,target.mesh.position.y,target.mesh.position.z);
-      target._skipCarjackOnce=true;toggleEnterExitHKVehicle(target);
+      playerState.pos.copy(target.mesh.position);
+      target.mesh.visible=true;target._skipCarjackOnce=true;toggleEnterExitHKVehicle(target);
     });
-
 
     // ============================================================================
     // [v52-0 VICTORIA HARBOUR GTA — FULLY ENTERABLE CITY EXPANSION (Part 1 / 首批五大無縫建築與真實物理升降電梯系統)]
@@ -37318,7 +37372,8 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
             if(!root || car.kind==='tram')return null;
             const color=hex===undefined?pickFinish(car):CUSTOM_RESPRAY_PALETTE.find(p=>p.hex===hex);
             if(!color)return null;
-            const newPlate=plate===undefined ? freshPlate(car) : plate;
+            const importedNew=!!car._su7Integration?.state?.profile?.gears;
+            let newPlate=plate===undefined ? (importedNew?car.plate:freshPlate(car)) : plate;
             if (typeof newPlate!=='string'||!/^[A-Z0-9 ]{1,12}$/i.test(newPlate))return null;
             const panels=[],plates=[],sides=new Set();
             root.traverse(o=>{
@@ -37330,7 +37385,9 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
                 if(col && g.userData.hkBodySpans.every(([a,b])=>a>=0&&a<b&&b<=col.count))panels.push(o);
               } else if(o.userData.hkPbrPanel||m?.userData?.isCarBodyPaint||m?.userData?.hkFleetBody)panels.push(o);
             });
-            if(!panels.length||!sides.has('front')||!sides.has('rear'))return null;
+            const bakedPlates=importedNew&&(!sides.has('front')||!sides.has('rear'));
+            if(!panels.length || (!bakedPlates&&(!sides.has('front')||!sides.has('rear'))))return null;
+            if(bakedPlates){plates.length=0;newPlate=car.plate;}
             const finish=hkPaintFinishes.get(color.hex), ink=finish.color;
             // Prepare both number plates before committing to any visual state.
             const pending=[];
@@ -37369,7 +37426,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
                 o.material=SHARED_VEH_CLEARCOAT_VC_MAT;
               } else {
                 if(/^mansory_(champagne|polar)/.test(o.material.userData?.paintPresetId||''))o.userData.hkUpperPanel=true;
-                if(root.userData.modelId==='xiaomi_su7_ultra' && o.material.userData.isCarBodyPaint)
+                if(car._su7Integration && o.material.userData.isCarBodyPaint)
                   o.material.color.copy(ink); // retain its probe shader, scuff channel and exact decal depth ordering
                 else o.material=finish;
               }
@@ -37380,9 +37437,9 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
                 if(Math.abs(bay.x-root.position.x)<3&&Math.abs(bay.z-root.position.z)<4.6)bay.exitRequired=true;
               }
             }
-            if(!cosmeticOnly) {car._tiresBlown=false;car.durability=100;car.hazardLights=false;root.userData.clearSu7Scuffs?.();}
+            if(!cosmeticOnly) {car._tiresBlown=false;car.durability=100;car.hazardLights=false;(root.userData.clearRoadScuffs||root.userData.clearSu7Scuffs)?.();}
             if(cosmeticOnly)hkVehicleWear(car);
-            return {paintName:color.name,paintHex:color.hex,newPlate,bodyMeshes:panels.length,plateMeshes:plates.length};
+            return {paintName:color.name,paintHex:color.hex,newPlate,bakedPlates,bodyMeshes:panels.length,plateMeshes:plates.length};
           }
 
           // Fixed pool: each puff has its own opacity, a shared geometry, and
@@ -37430,7 +37487,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
             updateCashUI(-fee);
 
             playThemeChord([523.25,659.25,783.99,1046.5]);
-            showCantonSub('噴漆房改裝師傅',`搞掂！${result.paintName} · 車牌 ${result.newPlate} · 修復車身及輪胎 · HK$ ${fee}`,2);
+            showCantonSub('噴漆房改裝師傅',`搞掂！${result.paintName} · ${result.bakedPlates?'保留原廠牌面':'車牌 '+result.newPlate} · 修復車身及輪胎 · HK$ ${fee}`,2);
           }
           function advancePaintJob(shop,dt) {
             const job=hkPaintJob;
@@ -37485,7 +37542,7 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
           function registerImpact(c,speed,side=null){
             if(!c || c!==hkGTA.drivingCar || c.kind==='tram' || !Number.isFinite(speed) || speed<6 || wear34.impactCD>0)return;
             wear34.impactCD=.55;
-            if(side)c.mesh.userData.scuffSu7Contact?.(side[0],side[1],speed);
+            if(side)(c.mesh.userData.scuffRoadContact||c.mesh.userData.scuffSu7Contact)?.(side[0],side[1],speed);
             c.durability=bounded71(bounded71(c.durability)-clamp((speed-4)*.58,2,24));
             if(c.durability<30)c.hazardLights=true;
           }

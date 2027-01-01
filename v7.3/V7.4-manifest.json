@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-04",
- "inputStage": "VEH-01-INT-03",
+ "stage": "VEH-01-INT-05",
+ "inputStage": "VEH-01-INT-04",
  "published": false,
  "files": [
   {
@@ -231,9 +231,15 @@
   },
   {
    "path": "index.html",
-   "size": 177404,
-   "sha256": "43ab25baa85f9f6b07cdfdc4a53e0b17fba0ec9810b575b5807c0c7362da8ef0",
-   "crc32": 3067151741
+   "size": 178347,
+   "sha256": "9de22ac7245dd4e591f0b9f0971ba1335c69d2aa0abe0217a8baa2789aec44da",
+   "crc32": 95348321
+  },
+  {
+   "path": "light/amg-presentation.mjs",
+   "size": 10406,
+   "sha256": "237854bc5231c3e9e8bbcb1ea3082a0a7d6132a3fece59992105525e14d28e2e",
+   "crc32": 464437968
   },
   {
    "path": "light/atmosphere.js",
@@ -246,6 +252,12 @@
    "size": 22072,
    "sha256": "48f229ca47144406e4dc5f5a4bdba905fb799b6eada0b47173a7bbcc46fa448d",
    "crc32": 3944485639
+  },
+  {
+   "path": "light/cayenne-presentation.mjs",
+   "size": 11201,
+   "sha256": "0a9d90985fef9a853e8706ada4ab732cf28f640cca85377d15d97200782644f3",
+   "crc32": 2470587320
   },
   {
    "path": "light/central.glsl",
@@ -279,15 +291,15 @@
   },
   {
    "path": "light/game.js",
-   "size": 11790235,
-   "sha256": "fcccde242e75a669957c2984278c6044245debc9274d4857f07522731618e16a",
-   "crc32": 1714233263
+   "size": 11795388,
+   "sha256": "307e1e31155d4bf4f0a5f869cf8d3ec9d52c05347bd47425d3913bbf4f256fca",
+   "crc32": 468372771
   },
   {
    "path": "light/index.html",
-   "size": 177404,
-   "sha256": "43ab25baa85f9f6b07cdfdc4a53e0b17fba0ec9810b575b5807c0c7362da8ef0",
-   "crc32": 3067151741
+   "size": 178347,
+   "sha256": "9de22ac7245dd4e591f0b9f0971ba1335c69d2aa0abe0217a8baa2789aec44da",
+   "crc32": 95348321
   },
   {
    "path": "light/interiors.js",
@@ -308,6 +320,12 @@
    "crc32": 1599189732
   },
   {
+   "path": "light/road-fleet.mjs",
+   "size": 2161,
+   "sha256": "61c5011d3c5a1f71275bb357bd48761a7a0c043d142d88971fa804d54a5fc004",
+   "crc32": 2157533881
+  },
+  {
    "path": "light/shelter74.js",
    "size": 3424,
    "sha256": "e0f677368588b0408f0ac85a2858d48198ec223ecdedee1b8970483c5139c21a",
@@ -315,9 +333,9 @@
   },
   {
    "path": "light/su7-presentation.mjs",
-   "size": 24283,
-   "sha256": "9c8c79deed5eb244cb314de43aeee7a7a8fe462cd30d1dcb55e255b3b49e8d56",
-   "crc32": 911675983
+   "size": 24378,
+   "sha256": "5b5ce2f9c11acd0fa47ca83006dbcad586b0fd9ea391c354e09b363baecc9c10",
+   "crc32": 3217790478
   },
   {
    "path": "light/visibility.js",
@@ -3057,9 +3075,15 @@
   },
   {
    "path": "source/progress.md",
-   "size": 5668,
-   "sha256": "a44d0344417b7ab27d6d0730196ad23a080dc31baf68c031288e217a7b1e7f58",
-   "crc32": 2728545446
+   "size": 6193,
+   "sha256": "576b012e6dcda942ba1b1bdc7869abe4eaee97c661b8398bc07b81d28d94e984",
+   "crc32": 3085483521
+  },
+  {
+   "path": "source/veh-c/FLEET-ROAD.md",
+   "size": 4213,
+   "sha256": "6fe3dc32d97c92944688d9c2f9c5a1fdc11f83fa43c9ef564e782875d7c07b7e",
+   "crc32": 136522941
   },
   {
    "path": "source/veh-c/README.md",
@@ -3074,16 +3098,22 @@
    "crc32": 88190850
   },
   {
+   "path": "source/veh-c/fleet-menu.test.mjs",
+   "size": 8207,
+   "sha256": "06ed2214bf385ebc65ce1a94eeb1798ca5a468c419bae177881dc88e647d702c",
+   "crc32": 532269713
+  },
+  {
    "path": "source/veh-c/su7-road.mjs",
-   "size": 11319,
-   "sha256": "e4e37d5060656938d18238aa4ec577ac18f5bd4484a55f5315a8ee181e2817c7",
-   "crc32": 2537868583
+   "size": 14512,
+   "sha256": "adcb4600f4d3aac12cbca18240c1a846818233d81f5040437d49810f58155ac1",
+   "crc32": 334725702
   },
   {
    "path": "source/veh-c/su7-road.test.mjs",
-   "size": 22421,
-   "sha256": "7c8f8e93c454f853a3b2b239548175b27804f6a32c3dfce546e0a8867897c1a8",
-   "crc32": 213765113
+   "size": 24060,
+   "sha256": "758d03f5abd2a326d700b1696609732739a4031a7f5040e92a41a5999960dfd7",
+   "crc32": 2970750023
   },
   {
    "path": "source/veh-c/vehicle-physics.mjs",
@@ -3114,6 +3144,474 @@
    "size": 22723,
    "sha256": "53afc4bedc2036ef477de6c205a3dece65a1b6aed6863de9f4386e67d5eff0fd",
    "crc32": 3983396698
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/CREDITS.md",
+   "size": 1481,
+   "sha256": "a4298d71f8d6ca85c371a1f3bd655cbbb66b5bf6b2a834d8fc9a2004f817959c",
+   "crc32": 2204419570
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/buffers/view-0.bin",
+   "size": 2765112,
+   "sha256": "0468773409588e26ea8c19dd93e584525d3fc582c9f77c6b1a3657e999ca4fc4",
+   "crc32": 3310181336
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/buffers/view-1.bin",
+   "size": 3432616,
+   "sha256": "ba0680a6a808f6c3ca2379da81e386240fddba093b4c0779b127e9c6ee7e39ac",
+   "crc32": 3291293970
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/buffers/view-2.bin",
+   "size": 4432752,
+   "sha256": "9786c4a36e11bb64e48bc1b91c9884f34d288d4ac04bb37752f0e65ad2d82329",
+   "crc32": 3771289207
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/buffers/view-3.bin",
+   "size": 1856016,
+   "sha256": "fb569fda73681b05b6eba02bbe58aa1c6616872b5ccba5ab3c98a432fff4642a",
+   "crc32": 315487405
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/buffers/view-4.bin",
+   "size": 448,
+   "sha256": "b921a2dec1f788e32144e4d12cf8892a1acd3c0976cc66d6d727d8dab06e043a",
+   "crc32": 3584178648
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/model.gltf",
+   "size": 77017,
+   "sha256": "41636e16aaf16507583d83c183ac55722a4b1eefbfb2ec42d0e3f439d754f093",
+   "crc32": 3928780076
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-00.png",
+   "size": 7540,
+   "sha256": "a4a6535105b5891486335dd8d319279de6b7ab3e7fb614f08fd5215def60c04d",
+   "crc32": 2348085056
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-01.png",
+   "size": 45307,
+   "sha256": "37be5c556447575250f3ebc4bb8828b55d826692ee594125d086e2754af6e78a",
+   "crc32": 935201317
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-02.png",
+   "size": 292965,
+   "sha256": "80b4e930fa2aa2821edc0a0c8201da6a52442d995ccae6373cf181c77d3df648",
+   "crc32": 621547177
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-03.png",
+   "size": 86092,
+   "sha256": "c133f4f2047872f8f8249c9faa69cc9f882a5b3c614585e00976712e9ccdbfa2",
+   "crc32": 583167796
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-04.png",
+   "size": 110380,
+   "sha256": "8bad461340a8ccb68fe10f18ff6014913ed5e0bee29b424b77364cd2c11e7fed",
+   "crc32": 3041746563
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-05.png",
+   "size": 100950,
+   "sha256": "9e078692635415a9ec90ab163d1465d0815fdfab6da5ec405aafc36e647e544d",
+   "crc32": 3690071781
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-06.png",
+   "size": 63232,
+   "sha256": "86e994aa0d4acaa94284b7b75e0810bef1e23e07018a5c6b422305d8d8eaadb9",
+   "crc32": 2774532669
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-07.png",
+   "size": 785,
+   "sha256": "3d083e650a615aec32aeac0d90f0fc099774bb09c0ea891860f44cbc035b6763",
+   "crc32": 3876385497
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-08.png",
+   "size": 13031,
+   "sha256": "035c0dbed4d5b1a4fc5e503d010b7655497268c1d33ba48a0516c15c5f12fdeb",
+   "crc32": 2424051609
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-09.png",
+   "size": 3758,
+   "sha256": "4795810b08f972347d1fa85af9708cc60c0da8bd7ab92ea286aeb91553dd16d4",
+   "crc32": 3985279524
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-10.png",
+   "size": 81535,
+   "sha256": "298f4c06b320d928675b4108dbee76bde0118bae6dc0f409ed3bffdc11cd08c2",
+   "crc32": 1881851623
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-11.png",
+   "size": 149650,
+   "sha256": "95667fa5e5a59a255fb3f4db796a01227e4f68631691c1c12b104d80bb65da96",
+   "crc32": 805166210
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-12.png",
+   "size": 3123,
+   "sha256": "e02dc9aa7aa79de4b0178d9b15c43795fd04debe46074b37d9e85137feace9cb",
+   "crc32": 257060515
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-13.png",
+   "size": 2647,
+   "sha256": "8d5e49111416974b5764a98b1b86a1ea1a18dacf51a36dbde90b3f334b6b1a25",
+   "crc32": 3042148942
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-14.png",
+   "size": 305,
+   "sha256": "aba3297cdfd8b820873a7cd83044b87e5c2b0f46180771430faf380c6fc1f498",
+   "crc32": 913169039
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-15.png",
+   "size": 898,
+   "sha256": "28b599652a236b9145c385ac968998d43d6044c08a9a8f58d6efb1871401dfa7",
+   "crc32": 66112027
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-16.png",
+   "size": 664,
+   "sha256": "5ba1b257db522dc4813df5874feba4c8ade524eb592254cef225f79dcfac3915",
+   "crc32": 3160050305
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-17.png",
+   "size": 2702,
+   "sha256": "da3c246683a715b2e40ea821fbf736dc27cafa743d3596fc0f95b33da0660cd0",
+   "crc32": 1839788250
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-18.png",
+   "size": 67144,
+   "sha256": "f3c90896f445999a1a58b0445aa1969e124459f33718747205b52faaeaeba26a",
+   "crc32": 2171670571
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-19.png",
+   "size": 236360,
+   "sha256": "073711b38d3d42c6ef4119d822220ceb0e6b10caa976be58cfb025f4e0e43c94",
+   "crc32": 75952612
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-20.png",
+   "size": 237,
+   "sha256": "cf572c3e87fc9ef89f5ac6f69f7c8d83298eea42e35e4bb6a125f051e0a7a46b",
+   "crc32": 1703746123
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-21.png",
+   "size": 60207,
+   "sha256": "ecc740f43010d630c74aa07e8c03546115530bf2fa37c8b35053834a8e59a646",
+   "crc32": 1912426008
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-22.png",
+   "size": 146404,
+   "sha256": "ee7bff1d0d217461d45f0a9029ee882a5ff4a0a6e532185d1db32f94fe8e8289",
+   "crc32": 865740475
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-23.png",
+   "size": 156950,
+   "sha256": "b3d6657b8bcfdd0971ec4890192b7aaf1fb2731699901a05c5045a66840dccb2",
+   "crc32": 4212988134
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-24.png",
+   "size": 147448,
+   "sha256": "e48a6b361ee6f1950461656d76d56b3c29cf07ee4d5e92f79b025fae11e45645",
+   "crc32": 2848852546
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-25.png",
+   "size": 21056,
+   "sha256": "45b77315d097fb5525fb099557f18c8f3fa2dd2b0bd1076972547a6c516e2267",
+   "crc32": 304743272
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-26.png",
+   "size": 152305,
+   "sha256": "a43838fc40e3e09dffd54279899f614b79f96249b17afd7776a94bc753772654",
+   "crc32": 4160202707
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-27.png",
+   "size": 29781,
+   "sha256": "28a4848ccb54f2962c89dbe1124c222082178ae6ceb3b4458cec285c3a4782b4",
+   "crc32": 4102773222
+  },
+  {
+   "path": "source/vehicle-integration/assets/mercedes-amg-gt-black-series/textures/image-28.png",
+   "size": 6293,
+   "sha256": "38f15ff34f1898022f36e27eab188ebd51d94c03cb50d6b578ca3ddf6edb7367",
+   "crc32": 2144710777
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/CREDITS.md",
+   "size": 1335,
+   "sha256": "bda188637beba33cc09db7863469376eed0f6e0d3fb4b70d59498cf3853101c1",
+   "crc32": 1216777384
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/geometry-00.bin",
+   "size": 5638636,
+   "sha256": "09e98fb007396f54ccd782c3b629a24a0c90a614be776a919d0464a79a568481",
+   "crc32": 125480777
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/geometry-01.bin",
+   "size": 4954896,
+   "sha256": "5193c11c6cd776f4d8345035144fd4c6c2039b067c6e6435f081a02fffc1551d",
+   "crc32": 1963751739
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/geometry-02.bin",
+   "size": 3812480,
+   "sha256": "f1e94dac7a56d65520cba408326a94dddbdfffb877e93e3404e497bb70af5678",
+   "crc32": 2859376066
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/integrity.json",
+   "size": 3956,
+   "sha256": "7aa3ae482b1bfd4779517b33836e2ec3ed69f500d02bf96873d802b5bf01beab",
+   "crc32": 2764868684
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/model.gltf",
+   "size": 2497855,
+   "sha256": "741ea8a28ded2caf4c7029bfafed0ac3dcc56cb7e039744b6c7e5e3dc91c3fb5",
+   "crc32": 3202886655
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/00.png",
+   "size": 785,
+   "sha256": "3d083e650a615aec32aeac0d90f0fc099774bb09c0ea891860f44cbc035b6763",
+   "crc32": 3876385497
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/01.png",
+   "size": 13211,
+   "sha256": "2ae9af740af98fc3874302d62557aec2da96059c9e3ff89e7e3dfd3feafd4e83",
+   "crc32": 3335785335
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/02.png",
+   "size": 2818,
+   "sha256": "5b5db40d3543fe70ddf16b8f8485ba6216f6c1db3be58e194b5c027163d6a2e1",
+   "crc32": 3377666784
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/03.png",
+   "size": 42476,
+   "sha256": "1888e89fa95fc91e4a27f9dff9d68f6def5a5c2414185227a537cdbd3d9bb87c",
+   "crc32": 1773936599
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/04.png",
+   "size": 176374,
+   "sha256": "e8de765ce0c819fdd24a0c2692cd5ad6cc8536efcaac485ba06c0f46ed8bcd51",
+   "crc32": 3244774378
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/05.png",
+   "size": 531,
+   "sha256": "7b8f86f373e29584afd7f6809de84fc5da643dbe871be7ebb77281c9d82e63c9",
+   "crc32": 2378934061
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/06.png",
+   "size": 3628,
+   "sha256": "db27b6578249fa89c95619ce5ab35750bffad02c097b92036a94d408a88c0ff5",
+   "crc32": 1074488467
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/07.png",
+   "size": 546,
+   "sha256": "08b685e67d18790a0651903cb5f536d3fd44903fd070c41d55aa07ce6daf2f6b",
+   "crc32": 2717623480
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/08.png",
+   "size": 2760,
+   "sha256": "cec6d97e63d6ba8bc13dc7c4a2b676a0c515c5786a1ebddce4cc0008f745f334",
+   "crc32": 3164779627
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/09.png",
+   "size": 10407,
+   "sha256": "09d9056598c0b5044b426f7fb1cd72017c4d4830340c2b5f7db7229b5c27daa8",
+   "crc32": 3759358083
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/10.png",
+   "size": 176408,
+   "sha256": "5ee3ff545bc0e9d92485aa6796d53e8e1ebc5026e100826d65f8f2e63cfe2f78",
+   "crc32": 3713756860
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/11.png",
+   "size": 454,
+   "sha256": "1a346ed9d159ef8ffee3ef92a85ccf3abf118aa059f1354a16489a09201fa837",
+   "crc32": 2765619676
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/12.png",
+   "size": 4506,
+   "sha256": "c7e7afdf5877c2fd8bb24d7e6877d832668bc965c70b4a6aac4efb0b7df70f82",
+   "crc32": 1365666565
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/13.png",
+   "size": 1001,
+   "sha256": "f0b8590033c78cd41b735fff22eb893486a3700b639e334adbb1ad8abd835cf2",
+   "crc32": 3298021101
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/14.png",
+   "size": 3354,
+   "sha256": "c11856fca874b1373de8bebee21b8f5a547b398103f76801df606569a1efc645",
+   "crc32": 1177552041
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/15.png",
+   "size": 256,
+   "sha256": "1b89440267bbdb4fdd55242aa64df1a5b606bf3291aa07eb43c996e7c6e30d84",
+   "crc32": 1953347401
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/16.png",
+   "size": 382,
+   "sha256": "7f2689d4e03a8f6af118422d3bb7f635d81d7d424f68241aacd54a4ec1758683",
+   "crc32": 3721519052
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/17.png",
+   "size": 1677,
+   "sha256": "96a4d40a96d931347b8531c2bc7e207ee712c3ce11fd55230776b827905fcc5c",
+   "crc32": 3177469212
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/18.png",
+   "size": 5636,
+   "sha256": "443b8a6853cecad67056408f48b864d67d446042fa8af82c5711d1b6281c7a58",
+   "crc32": 1283655695
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/19.png",
+   "size": 729,
+   "sha256": "c8168b7e2a29b599ab43709163e6ebaa5983f03299abcdcb60941935347830f1",
+   "crc32": 877010165
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/20.png",
+   "size": 37960,
+   "sha256": "2cd06b05f15259410529ec917d33704181ec0213e578f3f4d2a27b8841e17898",
+   "crc32": 849027213
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/21.png",
+   "size": 8587,
+   "sha256": "eaf21fba8ff16fe9d5c060f7503889d4ce620d529385e20663672ebbc24b2e31",
+   "crc32": 3604704439
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/22.png",
+   "size": 46310,
+   "sha256": "6117c363baec7489be4370e26969c796cbe839bf39c9f2c8da5c535be8aa426a",
+   "crc32": 2837527847
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/23.png",
+   "size": 893,
+   "sha256": "9fa1aa537a8ec9cd1c300eddccbb2eb485791c833a84b74fede2dff557a257d4",
+   "crc32": 1308299670
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/24.png",
+   "size": 3980,
+   "sha256": "a30350bcff0cbb735adef6a770b48d1ae0aabc1b32b1a66a3189db03ef05e4db",
+   "crc32": 3168758566
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/25.png",
+   "size": 152416,
+   "sha256": "95f8140f99102ec716315828469157424a4511ff81330a1a2a1f4048c700a036",
+   "crc32": 2433832466
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/26.png",
+   "size": 23061,
+   "sha256": "6f1597691542b7a8990d69caeb4f6d0d95637c60bcf2ff15379291c317c3160b",
+   "crc32": 524222157
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/27.png",
+   "size": 11091,
+   "sha256": "7a8aa95b4c84013502d778a93fe0e1e985ec22c5a435d56ab7c3f5a8a81507cf",
+   "crc32": 1232000531
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/28.png",
+   "size": 62483,
+   "sha256": "740aeceafab03b790f87b54996dd31cd3a0ad81053432022179156b88ae77d21",
+   "crc32": 4256113672
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/29.png",
+   "size": 71872,
+   "sha256": "afec55e1e967412a712dc1cb6c4a2c25fe55e6ccc606a1090e23925a786b3c35",
+   "crc32": 2557760770
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/30.png",
+   "size": 53055,
+   "sha256": "033bbf137a75594de40a4ee083cee8ec654c173b21bb1b4bc6d701cddd3365d1",
+   "crc32": 1112389161
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/31.png",
+   "size": 99763,
+   "sha256": "d6a2c02becb0b1b98f005f7f225e173e509a1086e99fab821bf63a073b16373c",
+   "crc32": 3263801686
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/32.png",
+   "size": 178218,
+   "sha256": "c55087a48a4877c5a7ab966596c839393ce02a5002d0b6f6a563062d1049cd59",
+   "crc32": 1326410516
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/33.png",
+   "size": 51246,
+   "sha256": "803ff2deb8ae3e7a6f6a7fa221db0c153944453e6baa144771da131f09a2b492",
+   "crc32": 1546774113
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/34.png",
+   "size": 47755,
+   "sha256": "d80017965af5599aaf3287c0aa0b8e98efba58bd4a7a11f9821c07f38b67f6f8",
+   "crc32": 2527755950
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/textures/35.png",
+   "size": 84,
+   "sha256": "95eb71a0c03c5966798a479680638c6334b2d1d9c176205773e7465ac95f9061",
+   "crc32": 3751507427
   },
   {
    "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer0.bin",
@@ -5847,9 +6345,9 @@
   },
   {
    "path": "vh-car-media.js",
-   "size": 16428,
-   "sha256": "2d693664b40b0d10488159eb24d4668c9d273eb55e7e06d80bc688dca96d597f",
-   "crc32": 3190241663
+   "size": 36876,
+   "sha256": "382850518afb425745962b3e8406a4aa230ebfb36385efb454778fcf01da63b4",
+   "crc32": 676415528
   },
   {
    "path": "vh-media.js",
