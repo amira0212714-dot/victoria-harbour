@@ -11,6 +11,7 @@ import {views as districtViews} from '../v6/district/views.js';
 import {installStreets} from '../v6/streets.js';
 import {installCentral} from '../v6/centralTower.js';
 import {inspection,install as installQuarter,skylight as loadSky6} from '../v6/quarter.js';
+import {createVehicleConfig,createVehicleState,resetVehicleState,stepVehicle} from '../source/veh-c/vehicle-physics.mjs';
 
 function hkSignLayers(w, h, title, sub, vertical) {
   const make = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -74,6 +75,97 @@ function hkPaintSign(c, title, sub, vertical, flat) {
 }
 
     const {THREE,EffectComposer,RenderPass,UnrealBloomPass,ShaderPass,TexturePass,OutputPass,GLTFLoader,SkeletonUtils}=HKLIB;
+
+
+    // VEH-01: Xiaomi SU7 Ultra integration.  The original procedural SU7 remains
+    // the reversible fallback until this asset finishes loading.
+    const SU7_MODEL_URL = new URL('../source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_nurburgring.gltf', import.meta.url).href;
+    const SU7_CONFIG = createVehicleConfig({
+      preset: 'supercar', name: 'xiaomi_su7_ultra', mass: 2100, lf: 1.45, lr: 1.35,
+      maxDriveForce: 18000, maxPower: 415000, maxBrakeForce: 22000,
+      maxSpeed: 48.6, maxReverseSpeed: 13, driveFrontBias: 0.50,
+      tireGrip: 1.20, cdA: 0.72, rollingResistance: 0.014,
+    });
+    let su7ModelPromise = null;
+    const su7GameYaw = yaw => yaw + Math.PI * 0.5;
+    const su7WorldYaw = yaw => yaw - Math.PI * 0.5;
+    function su7Node(root, name) { let found = null; root.traverse(o => { if (!found && o.name === name) found = o; }); return found; }
+    function su7Nodes(root, names) { return names.map(n => su7Node(root, n)).filter(Boolean); }
+    function makeSu7UserData(root) {
+      const wheels = su7Nodes(root, ['wheel_lf.child_41','wheel_lf.child.002_43','wheel_lf.child.001_42','wheel_lf.child.003_44']);
+      const frontSteer = wheels.slice(0, 2);
+      const lights = {
+        headlightLowMeshes: su7Nodes(root, ['headlight_l_14','headlight_r_15']),
+        brakeLightMeshes: su7Nodes(root, ['brakelight_7','taillight_l_39','taillight_r_40']),
+        revLightMeshes: su7Nodes(root, ['reversinglight_l_36','reversinglight_r_37']),
+        turnLeftMeshes: su7Nodes(root, ['indicator_lf_21','indicator_lr_22']),
+        turnRightMeshes: su7Nodes(root, ['indicator_rf_23','indicator_rr_24'])
+      };
+      Object.assign(root.userData, {
+        modelId: 'xiaomi_su7_ultra', wheels, wheelRadii: wheels.map(() => 0.3614256531), frontSteer,
+        steeringWheelNode: su7Node(root, 'steeringwheel_38'), chassisBodyNode: root,
+        sedanDoorFL: su7Node(root, 'door_lf_27'), sedanDoorFR: su7Node(root, 'door_rf_28'),
+        sedanDoorRL: su7Node(root, 'door_lr_29'), sedanDoorRR: su7Node(root, 'door_rr_30'),
+        ...lights
+      });
+      return root.userData;
+    }
+    function startSu7Integration(car) {
+      if (!car || car.kind !== 'xiaomi_su7_ultra' || car._su7ModelPromise) return;
+      if (!su7ModelPromise) su7ModelPromise = new GLTFLoader().loadAsync(SU7_MODEL_URL);
+      car._su7ModelPromise = su7ModelPromise.then(gltf => {
+        const root = (SkeletonUtils?.clone ? SkeletonUtils.clone(gltf.scene) : gltf.scene.clone(true));
+        root.position.copy(car.mesh.position); root.rotation.y = car.yaw; root.scale.setScalar(1);
+        root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        const old = car.mesh;
+        if (old?.parent) old.parent.remove(old);
+        hkTrafficGroup.add(root);
+        car.mesh = root;
+        makeSu7UserData(root);
+        car._su7Integration = { state: createVehicleState({ yaw: su7GameYaw(car.yaw) }), config: {...SU7_CONFIG}, reverse: false };
+        car._su7ModelReady = true;
+        return root;
+      }).catch(err => { console.warn('VEH-01 Xiaomi model load failed; keep procedural fallback', err); car._su7ModelPromise = null; return null; });
+    }
+    function resetSu7Integration(car, reason = 'explicit') {
+      const a = car?._su7Integration; if (!a) return;
+      resetVehicleState(a.state, { yaw: su7GameYaw(car.yaw) });
+      a.state.x = 0; a.state.y = 0; a.reverse = false; car._su7ResetReason = reason;
+    }
+    function stepSu7Integration(car, dt, driveAxis, steerAxis, handbrakeHeld, boostHeld, timeSec) {
+      const a = car?._su7Integration; if (!a) return false;
+      const st = a.state, cfg = a.config;
+      if (car._su7ResetReason) { resetSu7Integration(car, car._su7ResetReason); car._su7ResetReason = null; }
+      if (driveAxis > 0.08) a.reverse = false;
+      else if (driveAxis < -0.08 && (a.reverse || Math.abs(st.curSpd) < 0.65)) a.reverse = true;
+      const throttle = a.reverse ? Math.max(0, -driveAxis) : Math.max(0, driveAxis);
+      const brake = a.reverse ? Math.max(0, driveAxis) : Math.max(0, -driveAxis);
+      cfg.maxPower = boostHeld ? 500000 : 415000;
+      cfg.maxSpeed = boostHeld ? 54.0 : 48.6;
+      st.x = 0; st.y = 0;
+      stepVehicle(st, { throttle, brake, steer: -steerAxis, handbrake: handbrakeHeld ? 1 : 0, reverse: a.reverse }, cfg, dt, {
+        wetness: hkGTA.inClosedRoom ? 0 : clamp(Math.max(hkRainLayer.wetUniform.value, globalUniforms.uRainIntensity.value * 0.95), 0, 1),
+        surfaceGrip: clamp(1 - globalUniforms.uIceFactor.value * 0.52, 0.38, 1),
+        flatTires: { fl: !!car._tiresBlown, fr: !!car._tiresBlown, rl: !!car._tiresBlown, rr: !!car._tiresBlown }
+      });
+      const dx = st.x, dz = -st.y;
+      st.x = 0; st.y = 0;
+      const totalDist = Math.hypot(dx, dz), n = Math.max(1, Math.min(8, Math.ceil(totalDist / 0.72))), subDt = dt / n;
+      let hit = false;
+      for (let i = 0; i < n; i++) {
+        const px0 = car.mesh.position.x, pz0 = car.mesh.position.z;
+        car.mesh.position.x += dx / n; car.mesh.position.z += dz / n;
+        if (resolveVehicleOBBCollisions(car) && Math.hypot(car.mesh.position.x - (px0 + dx / n), car.mesh.position.z - (pz0 + dz / n)) > 0.025) hit = true;
+        if (window.__sweepCarBollardsSubstep) window.__sweepCarBollardsSubstep(car);
+      }
+      if (hit) { resetSu7Integration(car, 'collision'); st.curSpd = 0; st.latSpd = 0; st.yawRate = 0; }
+      else car.yaw = su7WorldYaw(st.yaw);
+      car.curSpd = st.curSpd; car.latSpd = st.latSpd; car.yawRate = st.yawRate; car.steerAngle = st.steerAngle;
+      car._throttleInput = throttle; car._boostActive = boostHeld;
+      hkSetY(car);
+      if (window.__sweepCarBollardsSubstep) window.__sweepCarBollardsSubstep(car);
+      return true;
+    }
     
 
     window.__cinemaReady = true;
@@ -23763,6 +23855,9 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
           hkTramTick(car,dt);
           if(hkGTA.drivingCar!==car)return;
         } else {
+          if (isSU7U && car._su7Integration && hkTube.car !== car && !__activeTransitionLock) {
+            stepSu7Integration(car, dt, driveThrottleAxis, driveSteerAxis, handbrakeHeld, boostHeld, timeSec);
+          } else {
           const maxSteer = isV12GT ? 0.48 : ((is720s || isSU7U) ? 0.46 : 0.42);
           const targetSteerAngle = clamp(-driveSteerAxis * maxSteer, -maxSteer, maxSteer);
           car.steerAngle += (targetSteerAngle - (car.steerAngle || 0)) * Math.min(1, dt * 11.5);
@@ -23815,6 +23910,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
           const portal=hkPortal(car.mesh.position);
           if(portal&&!car._hkPortalNear)showToast(matchMedia('(pointer: coarse)').matches?'紅隧入口 · 點「進紅隧」HK$25，直行免費':'紅隧入口 · 按 Q 入隧道 HK$25 ｜直行不收費');
           car._hkPortalNear=portal;
+          }
           }
         }
         car.mesh.rotation.y = car.yaw;
@@ -40884,6 +40980,7 @@ if(!blocked&&c.k3&&!hkAxisGo(Math.abs(fwdX)>Math.abs(fwdZ)?'x':'z',sigCycle)){
         };
         hkGTA.cars.unshift(su7HeroObj);
         window.__heroXiaomiSU7Ultra = su7HeroObj;
+        startSu7Integration(su7HeroObj);
 
         // 1) 並排展示車 #2：Lamborghini Lambo V12 Vision Gran Turismo (Verde Gea 緞面軍綠金屬漆)
         const v12HeroMesh = buildUltraLamboV12VisionGT('V12 VGT', 'verde_gea');

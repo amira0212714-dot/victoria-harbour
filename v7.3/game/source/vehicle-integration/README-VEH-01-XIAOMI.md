@@ -115,3 +115,9 @@ VEH-01-XIAOMI-manifest.json 列出 added、modified、deleted 和每個交接檔
 ## GitHub binary representation
 
 The supplied GLB is retained in the original Library handoff. For the GitHub project, the same GLB was losslessly externalized into a glTF JSON file, five binary buffers, and its 43 embedded images so each repository object stays within the GitHub connector transfer limit. The config and integration module point to the `.gltf` entry. This is a format split, not a remodel or quality reduction.
+
+## VEH-01 actual game integration (INT-01)
+
+The playable hero Xiaomi SU7 Ultra is now wired into `v7.3/game/light/game.js` behind the existing `kind === 'xiaomi_su7_ultra'` path. The externalized glTF model replaces the procedural hero mesh asynchronously; the procedural mesh remains the load-failure fallback. Normal road driving uses the existing VEH-C module with the game's collision substep, coordinate mapping, reverse-mode preservation, handbrake, wetness/ice and tire fallback. Tunnels and transition locks retain the legacy path until scene acceptance.
+
+Static verification for INT-01: `node --check v7.3/game/light/game.js`, VEH-C 14/14, and VEH-01 contract tests 10/10. Browser scene play, collision feel, first-person calibration, realme Neo8 and RTX 5060 Laptop measurements remain untested because the current cloud browser could not reach the local server and the headless Chromium binary was unavailable.
