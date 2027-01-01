@@ -1,6 +1,6 @@
 import {loadHostedSu7,loadHostedCar,loadLocalCar} from '../vh-car-media.js';
 import {ROAD_FLEET,ROAD_BY_KIND,createRoadFleet} from './road-fleet.mjs';
-import {mapGroundBounds,constrainMapView,createMapVisibility} from './map-view.mjs';
+import {mapGroundBounds,constrainMapView,createMapVisibility,mapDeckPolygons,createMapSeaGeometry,mapDepthRange} from './map-view.mjs';
 import {prepareSu7Model,updateSu7Lamps} from './su7-presentation.mjs';
 import {legacyCanopy74} from '../v6/night.js';
 import {afterHours74} from './interiors.js';
@@ -39866,25 +39866,27 @@ const st={on:false,t:0,dir:1,last:0,x:0,z:0,d:1500,top:false,pitch:56,yaw:0,spin
 const q0=new THREE.Quaternion(),qa=new THREE.Quaternion(),v=new THREE.Vector3();
 let saved=null,born=0;
 const ease=k=>k*k*k*(k*(k*6-15)+10);
-function pose(x,y,z,d,p,yaw){const c=Math.cos(p)*d;cam.position.set(x+Math.sin(yaw)*c,y+Math.sin(p)*d,z+Math.cos(yaw)*c);cam.lookAt(x,y,z);}
+function pose(x,y,z,d,p,yaw){const c=Math.cos(p)*d;cam.position.set(x+Math.sin(yaw)*c,y+Math.sin(p)*d,z+Math.cos(yaw)*c);cam.lookAt(x,y,z);
+ const clip=mapDepthRange(cam.position.y,d);cam.near=clip.near;cam.far=clip.far;cam.updateProjectionMatrix();}
 let water=null,warm=0,frames=0;
 const nc=document.createElement('canvas');nc.width=nc.height=256;
 {const g=nc.getContext('2d');g.fillStyle='#e6e6e6';g.fillRect(0,0,256,256);
  for(let i=0;i<700;i++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.35)':'rgba(120,120,120,.18)';g.fillRect(Math.random()*240,Math.random()*256,6+Math.random()*14,1.5);}}
 const tex=new THREE.CanvasTexture(nc);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(14,5);tex.colorSpace=THREE.SRGBColorSpace;
-const flat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false});
-/* 地圖內改用平面水色：原水面倒影只適用於遊戲鏡頭 */
-const [mapWaterX,mapWaterZ,mapWaterW,mapWaterD]=hkMap.waterRect;
-const seaPlan3=new THREE.PlaneGeometry(mapWaterW,mapWaterD).rotateX(-Math.PI/2).translate(mapWaterX+mapWaterW/2,0,mapWaterZ+mapWaterD/2);
+// Map sea never competes with the deliberately depth-biased terrain slabs.
+// Its own early, opaque depth pass still occludes genuinely submerged geometry.
+const flat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false,depthWrite:true,depthTest:true,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-1});
+const seaPlan3=createMapSeaGeometry(THREE,hkMap.waterRect,mapDeckPolygons([k3.d.poly,i4.d.poly],hkMap.banks,hkSites5.byId[47],i4.boom));
 function swapWater(){
  if(!water)scene.traverse(o=>{if(o===waterMesh)water={o};});
  if(!water)return;
- water.m=water.o.material;water.v=water.o.visible;
-water.geo=water.o.geometry;water.o.geometry=seaPlan3;
+ if(water.m)return;
+ water.m=water.o.material;water.v=water.o.visible;water.order=water.o.renderOrder;
+ water.geo=water.o.geometry;water.o.geometry=seaPlan3;water.o.renderOrder=-100;
  flat.color.set(0x0c2234).lerp(new THREE.Color(0x2f6680),globalUniforms.uDaylight.value);
  water.o.material=flat;water.o.visible=true;
 }
-const restoreWater=()=>{if(water&&water.m){water.o.geometry=water.geo;water.o.material=water.m;water.o.visible=water.v;water.m=null;}};
+const restoreWater=()=>{if(water&&water.m){water.o.geometry=water.geo;water.o.material=water.m;water.o.visible=water.v;water.o.renderOrder=water.order;water.m=null;}};
 /* 進遊戲後預先編譯地圖視角，避免第一次開圖卡頓 */
 function prewarm(){
  styleMinimap();

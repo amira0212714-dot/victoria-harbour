@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-08",
- "inputStage": "VEH-01-INT-07",
+ "stage": "VEH-01-INT-09",
+ "inputStage": "VEH-01-INT-08",
  "published": false,
  "files": [
   {
@@ -291,9 +291,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11810950,
-   "sha256": "24cbe8e463a6d8a94a8e4a66049a72b1ff0d7a7e0e1b1585f17741c9194cbf66",
-   "crc32": 1818321472
+   "size": 11811330,
+   "sha256": "b6c5f5ec14584c0d73f3610aef1e2c2b2a287fe771bd3dacd0224edb7741ccd0",
+   "crc32": 2310927375
   },
   {
    "path": "light/gt3-presentation.mjs",
@@ -315,9 +315,9 @@
   },
   {
    "path": "light/map-view.mjs",
-   "size": 2893,
-   "sha256": "9f0fdd7f6b0ba0f1647630c069868f22f637e6752267398a18dd47009c4e53f3",
-   "crc32": 3897984210
+   "size": 6984,
+   "sha256": "bb67c7778b52d7e45ef12fd9814aa9d9b30dd8a2dedebc112ab7634ba63aae9a",
+   "crc32": 2270940215
   },
   {
    "path": "light/missionx-presentation.mjs",
