@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-07",
- "inputStage": "VEH-01-INT-06",
+ "stage": "VEH-01-INT-08",
+ "inputStage": "VEH-01-INT-07",
  "published": false,
  "files": [
   {
@@ -291,9 +291,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11803713,
-   "sha256": "4bf03a3d9439bc93fbacacfe172244229ed7bb17f193795b0fa6cc9b9718c8ca",
-   "crc32": 589708511
+   "size": 11810950,
+   "sha256": "24cbe8e463a6d8a94a8e4a66049a72b1ff0d7a7e0e1b1585f17741c9194cbf66",
+   "crc32": 1818321472
   },
   {
    "path": "light/gt3-presentation.mjs",
@@ -312,6 +312,12 @@
    "size": 8381,
    "sha256": "9bb49a8384a6546cf20912d3e1f67279c124fc764e3c585c99a19b0e37b6cc8d",
    "crc32": 2130434472
+  },
+  {
+   "path": "light/map-view.mjs",
+   "size": 2893,
+   "sha256": "9f0fdd7f6b0ba0f1647630c069868f22f637e6752267398a18dd47009c4e53f3",
+   "crc32": 3897984210
   },
   {
    "path": "light/missionx-presentation.mjs",
@@ -4773,9 +4779,9 @@
   },
   {
    "path": "v6/centralTower.js",
-   "size": 8642,
-   "sha256": "562fb0374566d83735e052a32ce1ba2744456f97a3445d07c732ab5219560375",
-   "crc32": 1041720185
+   "size": 8743,
+   "sha256": "cbf06313baae6e00395eea58aed918402e3486ccacb2182ff9c5021dba9477fe",
+   "crc32": 3932883846
   },
   {
    "path": "v6/crown.bin",
@@ -5697,9 +5703,9 @@
   },
   {
    "path": "v6/districts.js",
-   "size": 23846,
-   "sha256": "5b5e9e4bf338142bf580e33ac5dc96aa5f7b84e9cbef4a0005a99f3bf2650663",
-   "crc32": 2474538524
+   "size": 24025,
+   "sha256": "3cbd29bdf4fcbe360586b5e09f9f370c2ef3b0a6f735b786a6866ed664de1a13",
+   "crc32": 2014384532
   },
   {
    "path": "v6/geo/basin.glb",
@@ -5823,9 +5829,9 @@
   },
   {
    "path": "v6/quarter.js",
-   "size": 20584,
-   "sha256": "661860e91f12309afa50a83f0364b14d7e8d16cd46ffc6951e882e26d656c2fb",
-   "crc32": 330191175
+   "size": 20694,
+   "sha256": "981dcd40e1ad788d29c35733d0c3d4b60aaecc8505ebb1e39827ace1cf9f0f36",
+   "crc32": 3284803323
   },
   {
    "path": "v6/rooms.ktx2",
@@ -5931,9 +5937,9 @@
   },
   {
    "path": "v6/streets.js",
-   "size": 12429,
-   "sha256": "f586914e8495cf5cbfa33e36f8522ae166e4d963e27e1fa7da1f6f605099e24d",
-   "crc32": 2673765929
+   "size": 12833,
+   "sha256": "336e8f4041298e1bbda24bd1af1583a097833cc89cdee87ff1c075c090bd6183",
+   "crc32": 353564262
   },
   {
    "path": "v6/tex/Artwork-base.ktx2",

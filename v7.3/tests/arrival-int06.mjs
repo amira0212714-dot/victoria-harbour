@@ -118,6 +118,24 @@ bank.update(new T.Vector3(43,2.4,68),true);bank.update(new T.Vector3(0,2.4,35),t
 assert.ok(valid.every(b=>!b.body&&!b.lower&&!b.shop&&!b.entrance));
 console.log('Old building nodes permanently retired',valid.length,'and never recreated when moving cameras. KTX2 test handles',kCount,'files',readLog.size);
 
+// Exercise map-only resident LODs against actual 36 districts and the authored
+// substitutes. No source request, no resource disposal, and no player LOD status
+// changes while moving an independent map camera between both shores.
+const mapRoots=[district.root,scene.getObjectByName('TST-C3 / Former KCR Clock Tower'),scene.getObjectByName('HK-C3 / Central'),...scene.children.filter(o=>o.name.startsWith('V6 /')&&o!==district.root)].filter(Boolean);
+const beforeMap=new Map();for(const root of mapRoots)root.traverse(o=>beforeMap.set(o,{visible:o.visible,cast:o.castShadow,parent:o.parent}));
+const cells=district.plan.filter(c=>c.active),levels=cells.map(c=>c.levels.slice()),status=cells.map(c=>({...c.status})),fetchCalls=[];
+const guarded=globalThis.fetch;globalThis.fetch=(url,opts)=>{fetchCalls.push(String(url));return guarded(url,opts);};
+for(const eye of [new T.Vector3(-33,1550,54),new T.Vector3(-562,340,-720),new T.Vector3(1650,2400,-939)]){
+ for(const model of [district,quarter,tower,streets])model.mapView(eye);
+ assert.ok(cells.every(c=>c.levels.some(l=>l?.model.visible)));
+ cells.forEach((c,i)=>{assert.deepEqual(c.levels,levels[i]);assert.equal(c.status.target,status[i].target);assert.equal(c.status.ready,status[i].ready);});
+ assert.equal(legacy.parent,null);assert.equal(oldBench.parent,null);assert.ok(oldRows.every(r=>r.parts.every(o=>!o.parent)));
+}
+for(const model of [district,quarter,tower,streets])model.mapView(null);
+globalThis.fetch=guarded;assert.equal(fetchCalls.length,0);
+for(const [o,state]of beforeMap){assert.equal(o.parent,state.parent);assert.equal(o.visible,state.visible,o.name);assert.equal(o.castShadow,state.cast,o.name);}
+console.log('Actual resident map LOD transitions preserve',cells.length,'cells,',beforeMap.size,'nodes, and all player/superseded scene state; 0 new asset requests.');
+
 // Run the actual warmup orchestration with a recording renderer and Three
 // cameras. These are program assertions, not real WebGL measurements.
 const warmCode=src.slice(src.indexOf('async function preload(report){'),src.indexOf('const capLights=(()=>'));

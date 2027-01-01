@@ -1,5 +1,6 @@
 import {loadHostedSu7,loadHostedCar,loadLocalCar} from '../vh-car-media.js';
 import {ROAD_FLEET,ROAD_BY_KIND,createRoadFleet} from './road-fleet.mjs';
+import {mapGroundBounds,constrainMapView,createMapVisibility} from './map-view.mjs';
 import {prepareSu7Model,updateSu7Lamps} from './su7-presentation.mjs';
 import {legacyCanopy74} from '../v6/night.js';
 import {afterHours74} from './interiors.js';
@@ -1343,7 +1344,7 @@ window.__hkMap5=window.__hkMap4;
     hkMidSun.shadow.mapSize.set(1536,1536);
     hkMidSun.shadow.bias=-.00019;hkMidSun.shadow.normalBias=.021;
     hkMidSun.visible=!p1Lite&&renderer.capabilities.maxTextures>=18;
-    const hkAxisX=new THREE.Vector3(),hkAxisY=new THREE.Vector3(),hkCenter=new THREE.Vector3();
+    const hkAxisX=new THREE.Vector3(),hkAxisY=new THREE.Vector3(),hkCenter=new THREE.Vector3(),hkFrameShadowDir08=new THREE.Vector3();
     function hkAlignShadow(light,dir,half) {
       const shadow=light.shadow,c=shadow.camera;
       if(c.right!==half) {
@@ -1360,6 +1361,16 @@ window.__hkMap5=window.__hkMap4;
       }
       light.target.position.copy(hkCenter); light.target.updateMatrixWorld();
       light.position.copy(hkCenter).addScaledVector(dir,280);
+    }
+    // A physics frame can contain several substeps. Lighting is animated before
+    // the vehicle update in each substep; snap all depth cameras to the *final*
+    // displayed vehicle pose, without another scene/shadow render.
+    function alignDrivingShadow08(){
+      if(p1Frame||!renderer.shadowMap.enabled||playerState.mode!=='driving_car'||!hkGTA.drivingCar?.mesh)return;
+      hkFrameShadowDir08.subVectors(dirSunMoonLight.position,dirSunMoonLight.target.position).normalize();
+      hkAlignShadow(dirSunMoonLight,hkFrameShadowDir08,adaptive74.range);
+      if(hkMidSun.visible)hkAlignShadow(hkMidSun,hkFrameShadowDir08,55);
+      if(hkNearSun.visible)hkAlignShadow(hkNearSun,hkFrameShadowDir08,graphicsConfig.preset==='ultra'?22:29);
     }
     scene.add(dirSunMoonLight);
     scene.add(dirSunMoonLight.target,hkNearSun,hkNearSun.target,hkMidSun,hkMidSun.target);
@@ -18117,11 +18128,15 @@ z:rand(-726,-695),
       const pair=[first,first.clone()];
       let index=0,valid=false;
       const transform=new THREE.Matrix4(),scale=new THREE.Vector4(),carCentre04=new THREE.Vector3();
+      const carWorld08=new THREE.Vector3(),rayWorld08=new THREE.Vector3(),rayView08=new THREE.Vector3();
+      const lastCarWorld08=new THREE.Vector3(),lastRayWorld08=new THREE.Vector3();
+      let lastCarRoot08=null,lastRadius08=0,lastReach08=0;
       const uniforms=outputPass.uniforms;
       Object.assign(uniforms,{
         lut74:{value:grade74(THREE)},gradeDay74:globalUniforms.uDaylight,gradeDusk74:globalUniforms.uSunsetGlow,
         hkPrev37:{value:null},hkDepth37:{value:sceneDepthTexture},hkPreviousClip:{value:transform},
-        hkVertical34:{value:new THREE.Vector4()},hkProjection:{value:scale},hkHasPrevious:{value:0},hkCarView04:{value:new THREE.Vector4()},hkInvLens04:{value:new THREE.Vector2()}
+        hkVertical34:{value:new THREE.Vector4()},hkProjection:{value:scale},hkHasPrevious:{value:0},hkCarView04:{value:new THREE.Vector4()},hkInvLens04:{value:new THREE.Vector2()},
+        hkCarRay08:{value:new THREE.Vector4()},hkOldCarView08:{value:new THREE.Vector4()},hkOldCarRay08:{value:new THREE.Vector4()}
       });
       const shader=outputPass.material;
       const source=shader.fragmentShader;
@@ -18134,7 +18149,17 @@ z:rand(-726,-695),
         uniform highp sampler2D hkDepth37;
         uniform mat4 hkPreviousClip;
         uniform vec4 hkProjection,hkVertical34,hkCarView04;
+        uniform vec4 hkCarRay08,hkOldCarView08,hkOldCarRay08;
         uniform vec2 hkInvLens04;
+        // Moving shadows affect static receiver depth: depth-match alone
+        // cannot reject their old colours. Only suppress temporal history
+        // in the current and last frame's conservative light-ray footprint.
+        bool shadowFootprint08(vec3 point,vec4 centre,vec4 ray){
+          if(centre.w<=0.||ray.w<=0.)return false;
+          vec3 d=point-centre.xyz;
+          float t=dot(d,ray.xyz),r=centre.w+.75;
+          return t>=-r&&t<=ray.w&&dot(d,d)-t*t<r*r;
+        }
         uniform float hkHasPrevious;
         float encodeDist37(float d){return .07142857*log2(1.+d);}
         void main()`)+`
@@ -18147,9 +18172,13 @@ z:rand(-726,-695),
           vec3 variation=fwidth(current);
           float spread=max(variation.x,max(variation.y,variation.z));
           bool nearCar04=false;
-          if(hkCarView04.w>.0&&abs(-depth-hkCarView04.z)<hkCarView04.w){
-            vec3 p04=vec3((vUv*2.-1.)*depth*hkInvLens04,-depth)-hkCarView04.xyz;
-            nearCar04=dot(p04,p04)<hkCarView04.w*hkCarView04.w;
+          if(hkHasPrevious>.5&&z<.9999999&&depth>2.&&(hkCarView04.w>0.||hkOldCarView08.w>0.)){
+            vec3 point=vec3((vUv*2.-1.)*depth*hkInvLens04,-depth);
+            vec3 p04=point-hkCarView04.xyz,p08=point-hkOldCarView08.xyz;
+            nearCar04=(hkCarView04.w>0.&&dot(p04,p04)<hkCarView04.w*hkCarView04.w)
+              ||(hkOldCarView08.w>0.&&dot(p08,p08)<hkOldCarView08.w*hkOldCarView08.w)
+              ||shadowFootprint08(point,hkCarView04,hkCarRay08)
+              ||shadowFootprint08(point,hkOldCarView08,hkOldCarRay08);
           }
           if(!nearCar04&&hkHasPrevious>.5&&z<.9999999&&depth>2.){
             vec4 prev=hkPreviousClip*vec4(vUv*2.-1.,z,1.);
@@ -18180,7 +18209,7 @@ z:rand(-726,-695),
             }
           }
         }`;
-      const reset=()=>{valid=false};
+      const reset=()=>{valid=false;lastCarRoot08=null;};
       renderer.domElement.addEventListener('webglcontextrestored',reset);
       return {reset,begin(){
         const state=nextGenPostState;
@@ -18196,10 +18225,27 @@ z:rand(-726,-695),
         const p=camera.projectionMatrix.elements;
         scale.set(p[10],p[14],first.width,first.height);
         const driven=hkGTA.drivingCar;
+        uniforms.hkCarRay08.value.w=uniforms.hkOldCarView08.value.w=uniforms.hkOldCarRay08.value.w=0;
         if(driven?._su7Integration && playerState.mode==='driving_car'){
-          carCentre04.set(0,.72,0).applyMatrix4(driven.mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
-          uniforms.hkCarView04.value.set(carCentre04.x,carCentre04.y,carCentre04.z,Math.hypot(driven.halfL,driven.halfW,.80)+.18);
-        }else uniforms.hkCarView04.value.w=0;
+          carWorld08.set(0,.72,0).applyMatrix4(driven.mesh.matrixWorld);
+          carCentre04.copy(carWorld08).applyMatrix4(camera.matrixWorldInverse);
+          const radius=Math.hypot(driven.halfL,driven.halfW,.80)+.18;
+          uniforms.hkCarView04.value.set(carCentre04.x,carCentre04.y,carCentre04.z,radius);
+          rayWorld08.subVectors(dirSunMoonLight.target.position,dirSunMoonLight.position).normalize();
+          rayView08.copy(rayWorld08).transformDirection(camera.matrixWorldInverse);
+          // Light camera sits 280 m toward the key light, far=720 m.
+          // 450 m safely includes any rendered ground shadow at grazing sun.
+          const reach=renderer.shadowMap.enabled&&dirSunMoonLight.castShadow?450:0;
+          uniforms.hkCarRay08.value.set(rayView08.x,rayView08.y,rayView08.z,reach);
+          if(lastCarRoot08===driven.mesh&&valid){
+            carCentre04.copy(lastCarWorld08).applyMatrix4(camera.matrixWorldInverse);
+            rayView08.copy(lastRayWorld08).transformDirection(camera.matrixWorldInverse);
+            uniforms.hkOldCarView08.value.set(carCentre04.x,carCentre04.y,carCentre04.z,lastRadius08);
+            uniforms.hkOldCarRay08.value.set(rayView08.x,rayView08.y,rayView08.z,lastReach08);
+          }
+          lastCarRoot08=driven.mesh;lastCarWorld08.copy(carWorld08);lastRayWorld08.copy(rayWorld08);
+          lastRadius08=radius;lastReach08=reach;
+        }else{uniforms.hkCarView04.value.w=0;lastCarRoot08=null;}
         uniforms.hkInvLens04.value.set(1/p[0],1/p[5]);
         const world=camera.matrixWorld.elements;
         uniforms.hkVertical34.value.set(world[1]/p[0],world[5]/p[5],-world[9],world[13]);
@@ -25525,19 +25571,21 @@ g.save();g.strokeStyle='#a4b1b2';g.lineWidth=5;g.beginPath();g.moveTo(1009,-817)
       ensureStaticMinimapBaked();
       const S = 320, half = S * 0.5;
       const scale = 1.12; // 320px Retina 雷達：每公尺 1.12px，街道與建築邊角銳利清晰！
+      const mapX=clamp(playerState.pos.x,MM_MIN_X+half/scale,MM_MAX_X-half/scale);
+      const mapZ=clamp(playerState.pos.z,MM_MIN_Z+half/scale,MM_MAX_Z-half/scale);
       mmCtx.clearRect(0, 0, S, S);
 
       mmCtx.save();
       mmCtx.translate(half, half);
       mmCtx.scale(scale,-scale);
-      mmCtx.translate(-playerState.pos.x, -playerState.pos.z);
+      mmCtx.translate(-mapX, -mapZ);
 
       {
         const cropHalf = 195.0;
-        const wx0 = clamp(playerState.pos.x - cropHalf, MM_MIN_X, MM_MAX_X - 10);
-        const wz0 = clamp(playerState.pos.z - cropHalf, MM_MIN_Z, MM_MAX_Z - 10);
-        const wx1 = clamp(playerState.pos.x + cropHalf, wx0 + 10, MM_MAX_X);
-        const wz1 = clamp(playerState.pos.z + cropHalf, wz0 + 10, MM_MAX_Z);
+        const wx0 = clamp(mapX - cropHalf, MM_MIN_X, MM_MAX_X - 10);
+        const wz0 = clamp(mapZ - cropHalf, MM_MIN_Z, MM_MAX_Z - 10);
+        const wx1 = clamp(mapX + cropHalf, wx0 + 10, MM_MAX_X);
+        const wz1 = clamp(mapZ + cropHalf, wz0 + 10, MM_MAX_Z);
         const sx = (wx0 - MM_MIN_X) * MM_SCALE, sy = (wz0 - MM_MIN_Z) * MM_SCALE;
         const sw = (wx1 - wx0) * MM_SCALE, sh = (wz1 - wz0) * MM_SCALE;
         mmCtx.drawImage(mmStaticCanvas, sx, sy, sw, sh, wx0, wz0, wx1 - wx0, wz1 - wz0);
@@ -25595,14 +25643,14 @@ g.save();g.strokeStyle='#a4b1b2';g.lineWidth=5;g.beginPath();g.moveTo(1009,-817)
         mmCtx.save();
         mmCtx.translate(half, half);
         mmCtx.scale(1,-1);
-        mmCtx.translate(-playerState.pos.x * scale, -playerState.pos.z * scale);
+        mmCtx.translate(-mapX * scale, -mapZ * scale);
         mmCtx.fillStyle = tm.stage === 'pickup' ? '#fde047' : '#fb7185';
         mmCtx.beginPath(); mmCtx.arc(tx * scale, tz * scale, 4.5, 0, Math.PI * 2); mmCtx.fill();
         mmCtx.restore();
       }
-      // 中心玩家箭頭游標 (320px Retina 銳利比例)
+      // 地圖邊界不露空白；玩家箭頭仍以真實世界座標投影。
       mmCtx.save();
-      mmCtx.translate(half, half);
+      mmCtx.translate(half+(playerState.pos.x-mapX)*scale,half-(playerState.pos.z-mapZ)*scale);
       mmCtx.scale(1,-1);
       mmCtx.save();mmCtx.rotate(-tpsCamera.yaw);mmCtx.fillStyle='rgba(255,225,164,.2)';
       mmCtx.beginPath();mmCtx.moveTo(0,0);mmCtx.arc(0,0,54,-Math.PI/2-.54,-Math.PI/2+.54);mmCtx.closePath();mmCtx.fill();mmCtx.restore();
@@ -25869,12 +25917,52 @@ const targetYaw=sail4(f,spdNow,1);
       const anchor=new THREE.Vector3(),sun=new THREE.Vector3(),heading=new THREE.Vector3();
       let inlandSkips=0;
       const control=document.getElementById('hkCadenceBtn');
-      const counts={refresh:0,reuse:0,combined:0,mirror:0};
+      const counts={refresh:0,reuse:0,combined:0,mirror:0,vehicleRefresh:0};
+      // Reusing a directional depth image is illegal if a driven caster has
+      // moved or articulated since that *image* was rendered. Compare actual
+      // local transforms, not velocity, a frame serial, or the light's 1 m
+      // anchor threshold. Parked/paused vehicles can still reuse a valid map.
+      let lastVehicleRoot08=null;
+      const lastVehiclePose08=[];
+      function sameVehicleShadow08(capture=false){
+        const root=playerState.mode==='driving_car'?hkGTA.drivingCar?.mesh??null:null;
+        if(!capture&&root!==lastVehicleRoot08)return false;
+        if(capture)lastVehicleRoot08=root;
+        let n=0,same=true;
+        function value(v){
+          if(capture)lastVehiclePose08[n]=v;
+          else if(lastVehiclePose08[n]!==v)same=false;
+          n++;
+        }
+        function visit(o){
+          if(!capture&&!same)return;
+          value(o);value(o.visible);if(!o.visible)return;
+          value(o.castShadow);value(o.layers.mask);value(o.matrixAutoUpdate);
+          if(o.matrixAutoUpdate){
+            const p=o.position,q=o.quaternion,s=o.scale;
+            value(p.x);value(p.y);value(p.z);
+            value(q.x);value(q.y);value(q.z);value(q.w);
+            value(s.x);value(s.y);value(s.z);
+          }else for(const v of o.matrix.elements)value(v);
+          if(o.castShadow&&o.geometry){
+            const g=o.geometry,m=o.material;
+            value(g);value(g.attributes.position);value(g.attributes.position?.version);value(g.index);value(g.index?.version);
+            value(g.drawRange.start);value(g.drawRange.count);value(m);value(o.customDepthMaterial);
+            for(const mat of Array.isArray(m)?m:[m]){
+              value(mat?.visible);value(mat?.side);value(mat?.shadowSide);value(mat?.alphaTest);
+            }
+          }
+          for(const c of o.children)visit(c);
+        }
+        if(root){value(root.parent);visit(root);}
+        if(capture){lastVehiclePose08.length=n;return true;}
+        return same&&n===lastVehiclePose08.length;
+      }
       function show(){
         control.textContent=enabled?'陰影更新　轉向優化':'陰影更新　逐幀';
         control.setAttribute('aria-pressed',String(enabled));
       }
-      function reset(){valid=false;age=0;skip=false;}
+      function reset(){valid=false;age=0;skip=false;lastVehicleRoot08=null;lastVehiclePose08.length=0;}
       function toggle(){
         enabled=!enabled;reset();show();
         showToast(enabled?'已開啟轉向優化，陰影最多沿用一幀':'已恢復逐幀陰影');
@@ -25909,6 +25997,7 @@ const targetYaw=sail4(f,spdNow,1);
           nextGenPostState.teleportResetFrames>0||!nextGenPostState.prevViewProjValid||
           __simClockSec-lastTime>.09||anchor.distanceToSquared(hkNearSun.target.position)>1||
           sun.distanceToSquared(skyDome.material.uniforms.uSunDir.value)>0.00000025)return;
+        if(!sameVehicleShadow08()){counts.vehicleRefresh++;return;}
         skip=true;
       }
       function main(fn,mirror){
@@ -25925,7 +26014,7 @@ const targetYaw=sail4(f,spdNow,1);
           if(mirror)counts.combined++;
           lastMode=playerState.mode;lastWeather=hkGTA.weather;
           anchor.copy(hkNearSun.target.position);sun.copy(skyDome.material.uniforms.uSunDir.value);
-          heading.copy(hkMirror.dir);
+          heading.copy(hkMirror.dir);sameVehicleShadow08(true);
         }catch(error){reset();throw error;}
         finally{waterMesh.visible=showWater;map.autoUpdate=old;skip=false;}
       }
@@ -39726,6 +39815,18 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
     /* === 立體地圖：鏡頭升空轉場 === */
 const hkSkyMap=(()=>{
 const DUR=2.4,cam=new THREE.PerspectiveCamera(42,1,1,14000);
+const mapBounds=mapGroundBounds(hkMap.config.bounds,hkMap.waterRect);
+const mapSceneVisibility=createMapVisibility(scene);
+const mapAspect=()=>Math.max(1,innerWidth)/Math.max(1,innerHeight);
+const boundMap=()=>constrainMapView(st,mapBounds,mapAspect(),cam.fov);
+const mapPreparedEye=new THREE.Vector3(Infinity,Infinity,Infinity);
+function mapResidentViews(eye){
+ if(eye&&mapPreparedEye.distanceToSquared(eye)<.25)return;
+ if(eye)mapPreparedEye.copy(eye);else mapPreparedEye.set(Infinity,Infinity,Infinity);
+ // These methods use already-resident authored models only; never run gameplay
+ // streaming update/free/queue logic or trigger new requests from the map.
+ districts6?.mapView?.(eye);quarter6?.mapView?.(eye);tower6?.mapView?.(eye);streets6?.mapView?.(eye);
+}
 // Storefronts use a separate camera-dependent instance stream. During the map
 // transition the gameplay camera stays still, even when the map is panned.
 const mapVP7=new THREE.Matrix4(),lastVP7=new THREE.Matrix4(),mapFrustum7=new THREE.Frustum();
@@ -39741,7 +39842,7 @@ const css=document.createElement('style');
 css.textContent=`#hkskymap .s{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;display:none;gap:8px;align-items:center;background:#000c;border-radius:30px;padding:6px 14px;white-space:nowrap}#hkskymap .s button{font-size:16px;letter-spacing:2px}
 .minimap-ring>*:not(canvas){display:none!important}.minimap-ring::after{content:"N";position:absolute;left:50%;top:3px;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;background:#111c;color:#fff;font:800 11px/16px sans-serif;text-align:center;pointer-events:none}
 .minimap-ring{border:2px solid rgba(255,255,255,.35)!important;box-shadow:0 2px 12px #000a!important;background:#333638!important}
-#hkskymap::backdrop{background:transparent}#hkskymap .z{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:flex;gap:8px}#hkskymap .z button{width:48px;height:48px;border-radius:50%;background:#0009;letter-spacing:0;padding:0}
+#hkskymap::backdrop{background:transparent}#hkskymap .z{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:flex;gap:8px}#hkskymap .z button{width:48px;height:48px;border-radius:50%;background:#0009;letter-spacing:0;padding:0}#hkskymap .z button:disabled{opacity:.38;cursor:default}
 body.hkmap>*:not(#hkskymap):not(#viewport),body.hkmap #viewport>*:not(canvas){opacity:0!important;pointer-events:none!important;transition:none!important}
 #hkskymap{position:fixed;inset:0;z-index:200;display:none;margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:transparent;touch-action:none;color:#fff;overflow:hidden}
 #hkskymap .v{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(2,5,10,.88) 100%)}
@@ -39773,7 +39874,8 @@ const nc=document.createElement('canvas');nc.width=nc.height=256;
 const tex=new THREE.CanvasTexture(nc);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(14,5);tex.colorSpace=THREE.SRGBColorSpace;
 const flat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,fog:false});
 /* 地圖內改用平面水色：原水面倒影只適用於遊戲鏡頭 */
-const seaPlan3=new THREE.PlaneGeometry(4200,3752).rotateX(-Math.PI/2).translate(0,0,-324);
+const [mapWaterX,mapWaterZ,mapWaterW,mapWaterD]=hkMap.waterRect;
+const seaPlan3=new THREE.PlaneGeometry(mapWaterW,mapWaterD).rotateX(-Math.PI/2).translate(mapWaterX+mapWaterW/2,0,mapWaterZ+mapWaterD/2);
 function swapWater(){
  if(!water)scene.traverse(o=>{if(o===waterMesh)water={o};});
  if(!water)return;
@@ -39804,6 +39906,7 @@ function pick(px,py){
  if(hit)sel={x:hit.x,z:hit.z,n:hit.b.textContent.replace('◆ ','')};
  else{v.set(px/innerWidth*2-1,1-py/innerHeight*2,.5).unproject(cam).sub(cam.position);const k=-cam.position.y/v.y;if(!(k>0))return;
   sel={x:cam.position.x+v.x*k,z:cam.position.z+v.z*k,n:'地圖標記點'};}
+ if(sel.x<mapBounds.minX||sel.x>mapBounds.maxX||sel.z<mapBounds.minZ||sel.z>mapBounds.maxZ){hideSheet();return;}
  pin.x=sel.x;pin.z=sel.z;pin.off=false;sheet.querySelector('span').textContent=sel.n;sheet.style.display='flex';
 }
 let styled=false;
@@ -40014,12 +40117,14 @@ function open(){
  /* 起點直接由遊戲鏡頭換算，避免第一格跳動 */
  const o=camera.position.clone().sub(P),d0=Math.max(2,o.length());
  st.from={x:P.x,y:P.y,z:P.z,d:d0,p:Math.asin(o.y/d0),yaw:Math.atan2(o.x,o.z)};
- st.yaw=st.from.yaw;document.body.classList.add('hkmap');
+ st.yaw=st.from.yaw;boundMap();document.body.classList.add('hkmap');
+ mapSceneVisibility.enter();mapPreparedEye.set(Infinity,Infinity,Infinity);
  saved={pr:renderer.getPixelRatio(),fog:scene.fog&&scene.fog.density,exp:renderer.toneMappingExposure};
  if(scene.fog)scene.fog.density=.000045;
  renderer.toneMappingExposure=saved.exp*1.35;
  cam.layers.mask=camera.layers.mask;
- saved.shadow=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;
+ saved.shadow=renderer.shadowMap.autoUpdate;saved.shadowNeeded=renderer.shadowMap.needsUpdate;
+ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;
  const n=new Date();q('time').textContent='週'+'日一二三四五六'[n.getDay()]+' '+n.toTimeString().slice(0,5);
  swapWater();
  const fromPause=document.getElementById('escMenuModal').classList.contains('open');
@@ -40028,7 +40133,7 @@ function open(){
  syncModalPauseState();
 }
 function finish(){
- st.on=false;restoreWater();el.close();el.style.display='none';resetPointers7();document.body.classList.remove('hkmap');renderer.shadowMap.autoUpdate=saved.shadow;
+ st.on=false;restoreWater();mapResidentViews(null);mapSceneVisibility.leave();el.close();el.style.display='none';resetPointers7();document.body.classList.remove('hkmap');renderer.shadowMap.autoUpdate=saved.shadow;renderer.shadowMap.needsUpdate=saved.shadowNeeded;
  renderer.setPixelRatio(saved.pr);renderer.toneMappingExposure=saved.exp;
  if(scene.fog)scene.fog.density=saved.fog;
  if(mapShells7){camera.updateMatrixWorld();syncStorefronts7(camera,false);}
@@ -40041,7 +40146,10 @@ function frame(now){
  if(st.t<=0)return finish();
  const P=playerState.pos,t=st.t,f=st.from,k=ease(t/DUR),R=Math.PI/180;
  st.pitch+=((st.top?88:st.pitch>80?56:st.pitch)-st.pitch)*Math.min(1,dt*6);
- cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+ const limits=boundMap();
+ cam.aspect=mapAspect();cam.updateProjectionMatrix();
+ const zin=q('[data-a=in]'),zout=q('[data-a=out]');
+ if(zin)zin.disabled=st.d<=limits.min+.01;if(zout)zout.disabled=st.d>=limits.max-.01;
  const mix=(a,b,w=k)=>a+(b-a)*w,turn=Math.atan2(Math.sin(st.yaw-f.yaw),Math.cos(st.yaw-f.yaw));
  /* 高度以指數插值，俯角較早抬起，全程沒有停頓點 */
  const up=ease(Math.min(1,t/(DUR*.65)));
@@ -40049,6 +40157,7 @@ function frame(now){
   mix(f.p,st.pitch*R,up)+Math.sin(Math.PI*k)*Math.max(0,1.35-mix(f.p,st.pitch*R,up))*.6,f.yaw+turn*k);
  qa.copy(cam.quaternion);cam.quaternion.copy(q0).slerp(qa,ease(Math.min(1,t/(DUR*.3))));
  cam.updateMatrixWorld();
+ mapResidentViews(cam.position);
  syncStorefronts7(cam,true);
  renderer.setRenderTarget(null);renderer.render(scene,cam);
  const fade=Math.max(0,Math.min(1,(t-1.5)/.8));
@@ -40067,12 +40176,11 @@ function frame(now){
   m.b.style.transform=`translate(${r[0]}px,${r[1]}px)`;
  }
 }
-const zoom=f=>st.d=Math.max(300,Math.min(5200,st.d*f));
+const zoom=f=>{if(!Number.isFinite(f)||f<=0)return;st.d*=f;boundMap();};
 const pts=new Map();
-const orbit=(dx,dy)=>{st.yaw-=dx*.006;st.top=false;st.pitch=Math.max(25,Math.min(80,st.pitch+dy*.25));};
-const pan=(dx,dy)=>{const k=st.d*.77/innerHeight,c=Math.cos(st.yaw),n=Math.sin(st.yaw),fy=dy/Math.sin(st.pitch*Math.PI/180);
-  const [left,right,bottom,top]=hkMap.config.pan;
- st.x=Math.max(left,Math.min(right,st.x-(dx*c+fy*n)*k));st.z=Math.max(bottom,Math.min(top,st.z-(fy*c-dx*n)*k));};
+const orbit=(dx,dy)=>{st.yaw-=dx*.006;st.top=false;st.pitch=Math.max(25,Math.min(80,st.pitch+dy*.25));boundMap();};
+const pan=(dx,dy)=>{const k=st.d*.77/Math.max(1,innerHeight),c=Math.cos(st.yaw),n=Math.sin(st.yaw),fy=dy/Math.sin(st.pitch*Math.PI/180);
+ st.x-=(dx*c+fy*n)*k;st.z-=(fy*c-dx*n)*k;boundMap();};
 function resetPointers7(){pts.clear();tap=null;}
 window.addEventListener('blur',resetPointers7);
 const on=(type,fn)=>window.addEventListener(type,e=>{
@@ -40105,10 +40213,10 @@ el.addEventListener('click',e=>{
  if(k==='go'&&sel){setHKGpsDestination(sel.x,sel.z,sel.n);st.dir=-1;hideSheet();if(hkGTA.paused)toggleGTAPauseMenu(false);}
  if(k==='tp'&&sel){const t=sel;hideSheet();finish();if(hkGTA.paused)toggleGTAPauseMenu(false);teleportToMapPoint(t.x,t.z,t.n);}
  if(k==='spin'){st.spin=!st.spin;e.target.textContent=st.spin?'平移':'旋轉';}
- if(k==='me'){st.x=playerState.pos.x;st.z=playerState.pos.z;st.d=700;}
+ if(k==='me'){st.x=playerState.pos.x;st.z=playerState.pos.z;st.d=700;boundMap();}
  if(k==='tilt'){st.top=!st.top;e.target.textContent=st.top?'立體':'俯視';}
  if(k==='in')zoom(.75);if(k==='out')zoom(1.33);
- if(k==='l'||k==='r'){st.yaw+=k==='l'?.4:-.4;}
+ if(k==='l'||k==='r'){st.yaw+=k==='l'?.4:-.4;boundMap();}
 });
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#minimapRingBtn,#escToFullMapBtn')){e.stopPropagation();e.preventDefault();open();}},true);
 window.addEventListener('keydown',e=>{if(!st.on||['Tab','Space','Enter'].includes(e.code))return;e.stopImmediatePropagation();e.preventDefault();if(!e.repeat&&(e.code==='Escape'||e.code==='KeyM'))st.dir=-1;},true);
@@ -40198,6 +40306,7 @@ hkSkyMap.prewarm();
       hkFrameMeter.stage('prep');
       hkPacked.cells=hkPacked.depth=hkPacked.parts=hkPacked.calls=hkPacked.pbr=hkPacked.traffic=0;
       hkSubmerged.prepare();
+      alignDrivingShadow08();
       const mirrorThisFrame=planHKMirror();
       hkArcades.update(hkMirror.frustum);
       HKSeamlessEnterableCity.updateRoomCoverage(camera.position);

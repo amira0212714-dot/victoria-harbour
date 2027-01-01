@@ -207,18 +207,22 @@ export function installStreets({T,scene,GLTFLoader,renderer,city,probes,mobile,g
      b.range.value.set(lo,hi);
      if(cast!==undefined&&b.cast!==cast){b.cast=cast;b.node.traverse(o=>{if(o.isMesh&&o.receiveShadow)o.castShadow=cast})}
    }
-   function tick(p){
+   function tick(p,map=false){
     const d=Math.hypot(p.x-center.x,p.z-center.z,Math.max(0,p.y-8)),night=1-day.value;
     const u=clamp((d-103)/31);
     if(spill)spill.visible=day.value<.79;
-    set(grove,0,1-u,u<.5);set(far,1-u,clamp((492-d)/74));
-    set(misc,0,clamp((185-d)/48),d<130);set(small,0,clamp((93-d)/17));
+    // Aerial views use the real resident crown meshes; front-facing tree cards
+    // and proximity fading cannot describe an overhead view of the street.
+    if(map){set(grove,0,1);set(far,0,0);set(misc,0,1);set(small,0,1);}else{
+     set(grove,0,1-u,u<.5);set(far,1-u,clamp((492-d)/74));
+     set(misc,0,clamp((185-d)/48),d<130);set(small,0,clamp((93-d)/17));
+    }
     for(const mat of farTints)mat.color.setRGB(1-.80*night,1-.76*night,1-.66*night);
     for(const [m,v]of lights)m.emissiveIntensity=.015+night*v;
     if(!levels.length)return;
     const depth=Math.hypot(Math.max(0,Math.abs(p.x-57)-29),Math.max(0,Math.abs(p.z-87)-21),Math.max(0,p.y-59));
     const weights=coverage(depth);
-    let a=0;for(let j=0;j<4;j++){const z=a+weights[j];set(levels[j],a,z,weights[j]>=.5&&depth<163);a=z}
+    let a=0;for(let j=0;j<4;j++){const z=a+weights[j];set(levels[j],a,z,map?undefined:weights[j]>=.5&&depth<163);a=z}
    }
    tick(pos());root.updateMatrixWorld(true);root.matrixAutoUpdate=root.matrixWorldAutoUpdate=false;
    if(tst){
@@ -234,7 +238,7 @@ export function installStreets({T,scene,GLTFLoader,renderer,city,probes,mobile,g
  const tasks=[site,plot].map((c,i)=>{
    const state=i?status.central:status.tst;
    let live,busy,last,next=0;
-   return (pos,force=false)=>{
+   const run=(pos,force=false)=>{
     last=pos;
     if(live){live(pos);return}
     if(busy||performance.now()<next)return busy;
@@ -245,8 +249,10 @@ export function installStreets({T,scene,GLTFLoader,renderer,city,probes,mobile,g
      console.warn('streets',e);state.phase='fallback';state.error=String(e);next=performance.now()+30000
     }).finally(()=>{busy=null});
     return busy;
-   }
+   };
+   run.mapView=pos=>{if(live&&(pos||last))live(pos||last,!!pos);};return run;
  });
  return {update(pos){const a=tasks[0](pos),b=tasks[1](pos);return a||b},
+  mapView(pos){for(const run of tasks)run.mapView(pos);},
   preload:pos=>Promise.all([tasks[0](pos,true),tasks[1](pos)])}
 }

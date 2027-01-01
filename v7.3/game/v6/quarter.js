@@ -137,7 +137,7 @@ export function assemble(T,models,set){
       o.material.dispose();o.material=mat;o.userData.p1Block=true;o.receiveShadow=true;
     });group.add(model);
   }
-  function update(pos,day){
+  function update(pos,day,map=false){
     const d=Math.hypot(pos.x-site.x,pos.z-site.z,Math.max(0,pos.y-44)),ws=coverage(d);
     let t=0;
     for(let i=0;i<4;i++){
@@ -145,7 +145,7 @@ export function assemble(T,models,set){
       if(m.visible){
         ranges[i].value.set(t,t+ws[i]);
         const shadow=ws[i]>=.5&&d<180;
-        if(m.userData.hasShadow!==shadow){m.userData.hasShadow=shadow;m.traverse(o=>{if(o.isMesh)o.castShadow=shadow})}
+        if(!map&&m.userData.hasShadow!==shadow){m.userData.hasShadow=shadow;m.traverse(o=>{if(o.isMesh)o.castShadow=shadow})}
       }
       t+=ws[i];
     }
@@ -229,13 +229,13 @@ export function install({T,GLTFLoader,scene,renderer,city,deck,legacy,mobile,glo
     old.dispose();active=view;state.phase='ready';state.retired=!legacy.parent;delete state.error;
   }
   function update(pos,force=false){
-    if(active){active.update(pos,globals.uDaylight.value);return}
     last=pos;
+    if(active){active.update(pos,globals.uDaylight.value);return}
     if(!opening&&(force||Math.hypot(pos.x-site.x,pos.z-site.z)<460)&&performance.now()>retry)
       opening=build().catch(e=>{state.phase='fallback';state.error=String(e);console.warn('KCR',e);retry=performance.now()+30000;opening=null});
     return opening;
   }
-  return {update,preload:pos=>update(pos,true)};
+  return {update,preload:pos=>update(pos,true),mapView:pos=>{if(active&&(pos||last))active.update(pos||last,globals.uDaylight.value,!!pos);}};
 }
 function reflectingPool(T,pool,set,globals,ripples,landmark){
   pool.position.set(0,0,-25.65);pool.name='Clock Tower • reflecting pool';

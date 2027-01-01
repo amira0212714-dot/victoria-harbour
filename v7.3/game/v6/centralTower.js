@@ -76,11 +76,11 @@ function prepareModel(T,model,params,maps,far,probes,day){
  unused.forEach(m=>m.dispose());
  model.visible=false;
  let shadow=false;
- return (low,high,day,cast)=>{
+ return (low,high,day,cast,map=false)=>{
    model.visible=high>low;
    if(!model.visible)return;
    range.value.set(low,high);
-   if(shadow!==cast){
+   if(!map&&shadow!==cast){
     shadow=cast;
     model.traverse(o=>{if(o.isMesh)o.castShadow=cast});
    }
@@ -141,16 +141,16 @@ export function installCentral({T,GLTFLoader,scene,renderer,city,central,deck,mo
    updateLevels(last);
    state.phase=near?'ready':'skyline';delete state.error;
  }
- function updateLevels(pos){
+ function updateLevels(pos,map=false){
    const day=Math.max(0,Math.min(1,globals.uDaylight.value));
    for(let k=0;k<2;k++){
     const d=k?Math.min(at(pos,west[0]),at(pos,west[1])):at(pos,source);
-    if(!near){views[k][3](0,1,day,false);continue}
+    if(!near){views[k][3](0,1,day,false,map);continue}
     const w=coverage(d);
     let lower=0;
     for(let i=0;i<4;i++){
      const upper=lower+w[i];
-     views[k][i](lower,upper,day,d<180&&(w[i]>.5||(w[i]===.5&&lower===0)));
+     views[k][i](lower,upper,day,d<180&&(w[i]>.5||(w[i]===.5&&lower===0)),map);
      lower=upper;
     }
    }
@@ -166,5 +166,5 @@ export function installCentral({T,GLTFLoader,scene,renderer,city,central,deck,mo
    }).finally(()=>{pending=null});
    return pending;
  }
- return {update};
+ return {update,mapView:pos=>{if(base&&(pos||last))updateLevels(pos||last,!!pos);}};
 }

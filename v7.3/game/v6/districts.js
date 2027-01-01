@@ -105,9 +105,10 @@ export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobil
   c.levels[l]={model,range,cache};c.status.loaded[l]=true;delete c.status.error;
   present(c)
  }
+ let mapEye=null;
  function present(c){
   let total=0,top=-1,best=0;
-  const target=coverage(c.distance);
+  const target=coverage(mapEye?nearest72(mapEye,c.blocks):c.distance);
   for(let i=0;i<4;i++)if(target[i]>best){best=target[i];top=i}
   for(let i=0;i<4;i++)if(c.levels[i])total+=target[i];
   // No missing geometry on teleports or slow networks. Select nearest resident LOD.
@@ -124,10 +125,10 @@ export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobil
    if(show){
     level.range.value.set(a,b);
     const shadow=target[i]>=.5&&c.distance<165;
-    if(shadow!==level.shadow){level.shadow=shadow;level.model.traverse(o=>{if(o.isMesh)o.castShadow=shadow})}
+    if(!mapEye&&shadow!==level.shadow){level.shadow=shadow;level.model.traverse(o=>{if(o.isMesh)o.castShadow=shadow})}
    }a=b
   }
-  c.status.ready=!!c.levels[top]&&!!lands[c.hk];c.status.target=top
+  if(!mapEye){c.status.ready=!!c.levels[top]&&!!lands[c.hk];c.status.target=top}
  }
  function free(c,i){
   const m=c.levels[i];root.remove(m.model);
@@ -404,7 +405,10 @@ export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobil
     decks:lands.filter(Boolean).length,raised:sidewalks74.filter(o=>o.material.userData.bank74).length,materials:maps.size,extension:!!ext};
   }
  }
- return {update,preload,root,stats,get extension(){return ext},get plan(){return plan},get maps(){return maps}}
+ function mapView(p){
+  mapEye=p;if(!ready)return;for(const c of plan)if(c.active)present(c);
+ }
+ return {update,preload,mapView,root,stats,get extension(){return ext},get plan(){return plan},get maps(){return maps}}
 }
 
 export function refinishFloors(T,rows,maps,lib){
