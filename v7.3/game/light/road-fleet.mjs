@@ -8,7 +8,16 @@ export const ROAD_FLEET=Object.freeze([
    asset:'source/vehicle-integration/assets/mercedes-amg-gt-black-series/model.gltf'},
   {kind:'porsche_cayenne_turbo_gt',title:'Porsche Cayenne Turbo GT · 2022',short:'Cayenne Turbo GT',button:'quickDriveCayenneBtn',
    plate:'TURBO GT',color:'#adacf8',x:-5.7,z:64.6,yaw:.30,
-   asset:'source/vehicle-integration/assets/porsche-cayenne-turbo-gt/model.gltf'}
+   asset:'source/vehicle-integration/assets/porsche-cayenne-turbo-gt/model.gltf'},
+  {kind:'porsche_911_gt3_rs',title:'Porsche 911 GT3 RS · Weissach',short:'911 GT3 RS',button:'quickDriveGT3Btn',
+   plate:'GT3 RS',color:'#f47284',x:-29.4,z:64.6,yaw:.30,strictParking:true,doorLabel:'🚪雙門[O]',
+   asset:'source/vehicle-integration/assets/porsche-911-gt3-rs/model.gltf'},
+  {kind:'porsche_mission_x',title:'Porsche Mission X · 2023 概念車',short:'Mission X',button:'quickDriveMissionXBtn',
+   plate:'MISSION X',color:'#fbbf24',x:2.2,z:64.6,yaw:.30,strictParking:true,doorLabel:'🚪勒芒式車門[O]',
+   asset:'source/vehicle-integration/assets/porsche-mission-x/model.gltf'},
+  {kind:'rolls_royce_phantom_extended',title:'Rolls-Royce Phantom Extended Series II · 2022',short:'Phantom Extended',button:'quickDrivePhantomBtn',
+   plate:'PHANTOM',color:'#93c5fd',x:-37.5,z:64.6,yaw:.30,strictParking:true,doorLabel:'🚪對開四門[O]',
+   asset:'source/vehicle-integration/assets/rolls-royce-phantom-extended/model.gltf'}
 ].map(Object.freeze));
 export const ROAD_BY_KIND=new Map(ROAD_FLEET.map(v=>[v.kind,v]));
 // Individual failure is retryable. An unfinished request cannot teleport a player who picked another car.

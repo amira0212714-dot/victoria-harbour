@@ -396,9 +396,11 @@ export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobil
    await Promise.race(pending);update(last)
   }
   if(full){
-   const missing=groups.filter(c=>!c.active||!c.levels[c.status.target]).map(c=>c.id);
+   const missing=groups.filter(c=>!c.active||coverage(c.distance).some((w,i)=>w>0&&!c.levels[i])).map(c=>c.id);
+   const missingSkyline=groups.filter(c=>!c.levels[3]).map(c=>c.id);
+   const retired=groups.filter(c=>c.active&&c.bank.every(b=>b.replaced6)&&c.island.every(b=>b.replaced6)&&c.hide.every(h=>h.parts.every(o=>!o.parent))).length;
    const layers=groups.reduce((n,c)=>n+c.levels.filter(Boolean).length,0);
-   stats.preflight74={ms:performance.now()-since,cells:groups.length,layers,missing,pending:pending.size,
+   stats.preflight74={ms:performance.now()-since,cells:groups.length,layers,missing,missingSkyline,retired,pending:pending.size,
     decks:lands.filter(Boolean).length,raised:sidewalks74.filter(o=>o.material.userData.bank74).length,materials:maps.size,extension:!!ext};
   }
  }

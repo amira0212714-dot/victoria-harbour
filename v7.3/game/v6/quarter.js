@@ -224,16 +224,18 @@ export function install({T,GLTFLoader,scene,renderer,city,deck,legacy,mobile,glo
       view.group.attach(l);l.updateMatrix();l.matrixWorldAutoUpdate=true;l.updateMatrixWorld(true);
     }
     window.__clockTowerHands=view.clock.list;
-    old.dispose();active=view;state.phase='ready';
+    // The P4 tower and procedural clock were replaced, not alternate LODs.
+    legacy.removeFromParent();window.__clockTowerDialMat=null;
+    old.dispose();active=view;state.phase='ready';state.retired=!legacy.parent;delete state.error;
   }
-  function update(pos){
+  function update(pos,force=false){
     if(active){active.update(pos,globals.uDaylight.value);return}
     last=pos;
-    if(!opening&&Math.hypot(pos.x-site.x,pos.z-site.z)<460&&performance.now()>retry)
+    if(!opening&&(force||Math.hypot(pos.x-site.x,pos.z-site.z)<460)&&performance.now()>retry)
       opening=build().catch(e=>{state.phase='fallback';state.error=String(e);console.warn('KCR',e);retry=performance.now()+30000;opening=null});
     return opening;
   }
-  return {update};
+  return {update,preload:pos=>update(pos,true)};
 }
 function reflectingPool(T,pool,set,globals,ripples,landmark){
   pool.position.set(0,0,-25.65);pool.name='Clock Tower • reflecting pool';

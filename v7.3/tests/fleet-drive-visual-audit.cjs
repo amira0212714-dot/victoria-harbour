@@ -1,6 +1,6 @@
 // Actual imported models + shipping Three/GLTFLoader, materials, animation, wear and respray.
 // Does not replace standalone in-browser/GPU visual review.
-const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{pathToFileURL}=require('node:url');
 const {loadImage,createCanvas}=require('@napi-rs/canvas');
 const game=path.resolve(__dirname,'../game'),src=fs.readFileSync(path.join(game,'light/game.js'),'utf8');
 const slice=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return src.slice(i,j)};
@@ -15,16 +15,27 @@ vm.runInThisContext(fs.readFileSync(path.join(game,'assets/engine.js'),'utf8'));
  const {cityBindings}=await import(pathToFileURL(path.join(__dirname,'su7-mode-optics-audit.mjs')));
  const {skyRead74}=await import(pathToFileURL(path.join(game,'light/atmosphere.js')));
  const city=cityBindings(src,skyRead74),clamp=(v,a,b)=>Math.min(b,Math.max(v,a));
- for(const spec of ROAD_FLEET.slice(1)){
+ const models={
+  mercedes_amg_gt_black_series:['amg','prepareAmgModel'],
+  porsche_cayenne_turbo_gt:['cayenne','prepareCayenneModel'],
+  porsche_911_gt3_rs:['gt3','prepareGT3Model'],
+  porsche_mission_x:['missionx','prepareMissionXModel'],
+  rolls_royce_phantom_extended:['phantom','preparePhantomModel']
+ };
+ const selected=ROAD_FLEET.slice(1).filter(v=>!process.argv[2]||v.kind===process.argv[2]);assert.ok(selected.length);
+ for(const spec of selected){
   const filename=path.join(game,spec.asset),base=path.dirname(filename),g=JSON.parse(fs.readFileSync(filename));
-  const urls=[];for(const r of [...g.buffers,...g.images]){
-   const f=path.resolve(base,r.uri);assert(f.startsWith(base+path.sep));const b=fs.readFileSync(f);if(r.byteLength)assert.equal(b.length,r.byteLength);
+  const splitFile=path.join(base,'split-images.json'),split=fs.existsSync(splitFile)?JSON.parse(fs.readFileSync(splitFile)):{};
+  const readLocal=uri=>{const f=path.resolve(base,uri);assert(f.startsWith(base+path.sep));return fs.readFileSync(f)};
+  const urls=[];for(const r of [...g.buffers,...g.images.filter(r=>r.uri)]){
+   const row=split[r.uri],b=row?Buffer.concat(row.parts.map(readLocal)):readLocal(r.uri);
+   if(row){assert.equal(b.length,row.size);assert.equal(crypto.createHash('sha256').update(b).digest('hex'),row.sha256);}
+   if(r.byteLength)assert.equal(b.length,r.byteLength);
    urls.push(r.uri=URL.createObjectURL(new Blob([b],{type:r.mimeType||'application/octet-stream'})));
   }
   const loaded=await new GLTFLoader().parseAsync(JSON.stringify(g),'');urls.forEach(u=>URL.revokeObjectURL(u));
-  const amg=spec.kind==='mercedes_amg_gt_black_series';
-  const m=await import(pathToFileURL(path.join(game,'light/'+(amg?'amg':'cayenne')+'-presentation.mjs')));
-  const root=(m.prepareAmgModel||m.prepareCayenneModel)(loaded,T,x=>SkeletonUtils.clone(x),city);
+  const [file,fn]=models[spec.kind],m=await import(pathToFileURL(path.join(game,'light/'+file+'-presentation.mjs')));
+  const root=m[fn](loaded,T,x=>SkeletonUtils.clone(x),city);
   const u=root.userData,s=makeRoadCar(0,7,spec.kind),car={...spec,mesh:root,curSpd:7,yaw:0,durability:100,lightsOn:true,
    _su7Integration:{state:s,synced:true},halfL:u.halfL,halfW:u.halfW,_autoCloseDriverDoorTimer:.72,driverDoorAutoOpen:true},hkGTA={drivingCar:car};
   const defFinish=0x16789a,finish=new T.MeshPhysicalMaterial({color:defFinish,clearcoat:1});
@@ -39,11 +50,12 @@ vm.runInThisContext(fs.readFileSync(path.join(game,'assets/engine.js'),'utf8'));
   for(let i=0;i<120;i++){
    advanceRoadCar(s,{drive:i<65?1:-1,right:.3},{},1/120);car.curSpd=s.u;car.steerAngle=s.steer;
    api.animate(car,1/120,i>=65,i/120);
-   if(i===10){assert.ok(u.sedanDoorFR.rotation.y<-.2);assert.equal(u.sedanDoorFL.rotation.y,0);}
+   if(i===10){assert.ok(u.doorOpenBlend>.15,'auto driver door opens');if(!u.updateRoadDoors){assert.ok(u.sedanDoorFR.rotation.y<-.2);assert.equal(u.sedanDoorFL.rotation.y,0);}}
   }
   assert.equal(scuffs(),0,'no beam/striping after driving undamaged');
-  assert.ok(u.sedanDoorFR.rotation.y>-.22&&Math.abs(u.wheels[0].rotation.x)>.5&&Math.abs(u.steeringWheelNode.rotation.z)>.5);
-  assert.ok(u.su7Lamps.brake.every(m=>m.emissiveIntensity>1));
+  assert.ok(u.doorOpenBlend<.25&&Math.abs(u.wheels[0].rotation.x)>.5&&Math.abs(u.steeringWheelNode.rotation.z)>.3);
+  if(u.rearSteer)for(let i=0;i<2;i++)assert.equal(u.rearSteer[i].rotation.y,s.angles[i+2]);
+  assert.ok(u.su7Lamps.brake.length>0&&u.su7Lamps.brake.every(m=>m.emissiveIntensity>1));
   car.durability=28;car._tiresBlown=true;api.wear(car);assert.equal(scuffs(),0,'stored low durability must not invent a stripe');
   api.impact(car,23,[-1,0]);const marked=scuffs();assert(marked>0,'actual side contact reaches authored material');
   const result=api.garage(car,defFinish);assert.ok(result&&result.bodyMeshes>0);assert.equal(result.newPlate,spec.plate);

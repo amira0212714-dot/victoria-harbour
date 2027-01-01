@@ -28,7 +28,10 @@ vm.runInThisContext(fs.readFileSync(path.join(game,'assets/engine.js'),'utf8'));
  const models=[
   ['SU7',119,()=>loadHostedSu7(GLTFLoader,THREE)],
   ['AMG',39,()=>loadHostedCar(GLTFLoader,THREE,'source/vehicle-integration/assets/mercedes-amg-gt-black-series/model.gltf')],
-  ['Cayenne',1412,()=>loadHostedCar(GLTFLoader,THREE,'source/vehicle-integration/assets/porsche-cayenne-turbo-gt/model.gltf')]
+  ['Cayenne',1412,()=>loadHostedCar(GLTFLoader,THREE,'source/vehicle-integration/assets/porsche-cayenne-turbo-gt/model.gltf')],
+  ['GT3 RS',171,()=>loadHostedCar(GLTFLoader,THREE,'source/vehicle-integration/assets/porsche-911-gt3-rs/model.gltf')],
+  ['Mission X',217,()=>loadHostedCar(GLTFLoader,THREE,'source/vehicle-integration/assets/porsche-mission-x/model.gltf')],
+  ['Phantom Extended',59,()=>loadHostedCar(GLTFLoader,THREE,'source/vehicle-integration/assets/rolls-royce-phantom-extended/model.gltf')]
  ];
  for(const [name,count,run] of models){
   const start=images,before=requests,car=await run();let meshes=0;

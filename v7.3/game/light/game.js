@@ -1,4 +1,4 @@
-import {loadHostedSu7,loadHostedCar} from '../vh-car-media.js';
+import {loadHostedSu7,loadHostedCar,loadLocalCar} from '../vh-car-media.js';
 import {ROAD_FLEET,ROAD_BY_KIND,createRoadFleet} from './road-fleet.mjs';
 import {prepareSu7Model,updateSu7Lamps} from './su7-presentation.mjs';
 import {legacyCanopy74} from '../v6/night.js';
@@ -95,12 +95,21 @@ function hkPaintSign(c, title, sub, vertical, flat) {
     }
     async function createFleetModel(def){
       if(def.kind==='xiaomi_su7_ultra')return createSu7Mesh();
-      const modulePromise=def.kind==='mercedes_amg_gt_black_series'
-        ? import('./amg-presentation.mjs').then(module=>module.prepareAmgModel)
-        : import('./cayenne-presentation.mjs').then(module=>module.prepareCayenneModel);
+      // Explicit whitelist: a missing/unknown factory cannot silently substitute
+      // another model. The three new models use the chunk-aware local loader.
+      const loaders={
+        mercedes_amg_gt_black_series:()=>import('./amg-presentation.mjs').then(module=>module.prepareAmgModel),
+        porsche_cayenne_turbo_gt:()=>import('./cayenne-presentation.mjs').then(module=>module.prepareCayenneModel),
+        porsche_911_gt3_rs:()=>import('./gt3-presentation.mjs').then(module=>module.prepareGT3Model),
+        porsche_mission_x:()=>import('./missionx-presentation.mjs').then(module=>module.prepareMissionXModel),
+        rolls_royce_phantom_extended:()=>import('./phantom-presentation.mjs').then(module=>module.preparePhantomModel)
+      };
+      if(!loaders[def.kind])throw Error('Unknown authored vehicle '+def.kind);
+      const modulePromise=loaders[def.kind]();
       const src=location.hostname==='victoria-harbour-light.firmtruffle32.chatgpt.site'
         ? loadHostedCar(GLTFLoader,THREE,def.asset)
-        : new GLTFLoader().loadAsync(new URL('../'+def.asset,import.meta.url).href);
+        : def.strictParking?loadLocalCar(GLTFLoader,THREE,def.asset):new GLTFLoader().loadAsync(new URL('../'+def.asset,import.meta.url).href);
+
       const [build,gltf]=await Promise.all([modulePromise,src]);
       return build(gltf,THREE,model=>SkeletonUtils?.clone?SkeletonUtils.clone(model):model.clone(true),{probes:hkProbes,day:globalUniforms.uDaylight});
     }
@@ -220,11 +229,12 @@ function hkPaintSign(c, title, sub, vertical, flat) {
     const oldStreet6=[],oldQuay6=[];
     function trackStreet6(o,id,x,z,yaw){
       if(x< -7||x>93||z<18||z>118)return;
-      o.traverse(c=>{c.userData.p1Block=true});
+      o.traverse(c=>{c.userData.p1Block=true;c.userData.vhRetirable=true});
       oldStreet6.push({o,id,x,z,yaw});
     }
     const ibl6=loadSky6();
     const p2Entries={
+      ferry:{x:-33,z:54,yaw:.09,name:'尖沙咀 ・ 天星碼頭'},
       clock:{x:30,z:49,yaw:-2.54,name:'尖沙咀 ・ 鐘樓'},
       central:{x:-678,z:-794,yaw:.438,name:'中環 ・ 國際金融中心'},
       wan:{x:349,z:-1223,yaw:-.188,name:'灣仔 ・ 中環廣場'},
@@ -1597,12 +1607,12 @@ window.__hkMap5=window.__hkMap4;
     // Authoritative physical surfaces. Sources are embedded once and shared by all quality levels.
     const hkPack31=(()=>{
       const src={"eroded": "assets/tex-b31417db277b01.webp", "erodedN": "assets/tex-eaaf345ee37e27.webp", "erodedR": "assets/tex-b1ebaf852dd7fb.webp", "facade": "assets/tex-c7d19632285dfb.webp", "shoots": "assets/tex-78255b0e88bb28.webp", "turf": "assets/tex-e6928a705209af.webp", "turfN": "assets/tex-6b9b7705019cba.webp", "turfR": "assets/tex-120658314c97c0.webp", "worn": "assets/tex-7dfdb0b217b3c5.webp", "wornN": "assets/tex-e368bfdf777705.webp", "wornR": "assets/tex-22cffea3663f59.webp"};
-      const loader=new THREE.TextureLoader(),maps={},jobs=[],surfaces=new Map();
+      const loader=new THREE.TextureLoader(),maps={},jobs=[],surfaces=new Map(),errors=[];
       function texture(id,uri,color,scale=1){
         let done;
         jobs.push(new Promise(resolve=>{done=resolve;}));
         const t=loader.load(uri,done,undefined,err=>{
-          console.warn('Texture decode',id,err);
+          console.warn('Texture decode',id,err);errors.push(id);
           // A failed download must not silently leave an incomplete WebGL texture.
           const c=document.createElement('canvas');c.width=c.height=2;
           const g=c.getContext('2d');
@@ -1687,7 +1697,7 @@ window.__hkMap5=window.__hkMap4;
         batch.position.copy(park.position);batch.userData.hkSeen=true;batch.receiveShadow=true;
         batch.computeBoundingSphere();park.parent.add(batch);
       }
-      return {maps,lock,surface,project,plant,textures:Object.values(maps),ready:Promise.all(jobs)};
+      return {maps,lock,surface,project,plant,textures:Object.values(maps),errors,ready:Promise.all(jobs)};
     })();
     // Irregular drifts of folded strap leaves and broader spear leaves. One
     // indexed mesh per bed, with the base occlusion baked into the vertex tint.
@@ -8248,6 +8258,7 @@ begin3();
         window.__clockTowerUplight = uplightA;
         uplightA.position.set(3.2, 4.2, -4.2);
         clockGroup.add(uplightA);
+        clockGroup.traverse(o=>{o.userData.vhRetirable=true;o.userData.p1Block=true});
         promenadeGroup.add(clockGroup);
 end3(1);
       }
@@ -18222,9 +18233,38 @@ z:rand(-726,-695),
 function hkArrival(){
      const view=p1Params.get('view'),district=p1Params.get('district')||({'street':'boc','walkway':'boc','air':'boc','central':'central','wan':'wan','expo':'wan','ct':'central','we':'central','wn':'wan','wa':'wan','ww':'wan'})[view];
      if(view?.startsWith('boc')&&!district)return Object.freeze({...p2Entries.boc});
-     return Object.freeze({...(Object.hasOwn(p2Entries,district||view)?p2Entries[district||view]:p2Entries[view?'clock':'west'])});
+     return Object.freeze({...(Object.hasOwn(p2Entries,district||view)?p2Entries[district||view]:p2Entries[view?'clock':'ferry'])});
     }
     const hkOpening=turnTrial?Object.freeze({...p2Entries.west}):hkArrival();
+    const hkModernBoot74=!p2Before&&!useP3;
+    const hkDefaultFerry74=!turnTrial&&!p1Params.has('view')&&!p1Params.has('district');
+    // The live restart must never spawn on a railing, in a building or in the harbour.
+    // Deterministic rings remain in the TST pier approach, not a different district.
+    function chooseFerrySpawn74(free){
+      const a=p2Entries.ferry;
+      if(free(a.x,a.z))return {...a};
+      for(let radius=.5;radius<=16;radius+=.5)for(let i=0;i<16;i++){
+        const angle=i*Math.PI/8,x=a.x+Math.cos(angle)*radius,z=a.z+Math.sin(angle)*radius;
+        if(free(x,z))return {...a,x,z};
+      }
+      throw Error('天星碼頭附近找不到安全行人出生點');
+    }
+    const hkArrivalStatus74=window.__hkArrival74={phase:'building',requested:{...hkOpening},warmViews:0};
+    function showBootFailure74(error){
+      hkArrivalStatus74.phase='failed';hkArrivalStatus74.error=String(error);
+      window.__hkBootFailed=true;window.__hkReady=false;window.__hkPreloading=true;
+      hkRuntime.preload74='failed';
+      const ring=document.getElementById('bootRing'),sub=document.getElementById('bootSub');
+      if(ring)ring.style.display='none';
+      if(sub){
+        sub.replaceChildren(document.createTextNode('場景尚未完整載入，為避免顯示舊模型，請重新載入重試。'),document.createElement('br'));
+        const detail=document.createElement('small');detail.textContent=String(error?.message||error);sub.append(detail,document.createElement('br'));
+        const retry=document.createElement('button');retry.type='button';retry.textContent='重新載入遊戲';
+        retry.style.cssText='pointer-events:auto;margin-top:10px;padding:6px 14px;border-radius:8px;border:1px solid #ffd166;background:#10203a;color:#ffe8a3;cursor:pointer';
+        retry.onclick=()=>location.reload();sub.append(retry);
+      }
+      console.error('[HK preload failed]',error);
+    }
     const playerState = {
       pos:new THREE.Vector3(hkOpening.x,GROUND_Y,hkOpening.z),
       velX: 0.0,                // 真實世界座標 2D 動量慣性速度 X (m/s)
@@ -23006,7 +23046,7 @@ if(k3barriers.some(o=>Math.hypot(o.x-px,o.z-pz)<.7))hitBox={minX:px-.4,maxX:px+.
             touchLabel = '🪜爬梯';
           } else if (nearCar) {
             promptHTML = nearCar._su7Integration && nearCar.kind!=='xiaomi_su7_ultra'
-              ? `按 <span class="key-cap">F</span> 駕駛「${nearCar.title}」`
+              ? `按 <span class="key-cap">F</span> 駕駛「${nearCar.title}」 · <span class="key-cap">O</span> 開關車門`
               : nearCar.kind === 'xiaomi_su7_ultra'
               ? `⚡ 按 <span class="key-cap">F</span> 駕駛「${nearCar.title}」(1548PS 三電機) · 按 <span class="key-cap">O</span> 開關四扇無框車門`
               : (nearCar.kind === 'lambo_v12_vgt'
@@ -23839,7 +23879,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
         const isSU7U = (car.kind === 'xiaomi_su7_ultra');
         const isMaybach = (car.kind === 'mansory_maybach_s680');
         const isHyper = is720s || isV12GT || isSU7U || isMaybach;
-        const isEV = isSU7U || isTram;
+        const isEV = isSU7U || isTram || !!car._su7Integration?.state?.profile?.electric;
         const boostHeld = !isTram && !!(keysDown['ShiftLeft'] || keysDown['ShiftRight'] || gamepadState.sprintHeld || playerState.touchSprintHeld);
         const handbrakeHeld = !!(keysDown['Space'] || gamepadState.brake || playerState.touchHandbrakeHeld);
         const boost = boostHeld ? (isSU7U ? 1.40 : 1.32) : 1.0;
@@ -23964,7 +24004,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
         const gearChar = kmh < 1 ? 'P' : (car.curSpd >= 0 ? (isSU7U ? (boostHeld ? 'BOOST' : 'D') : (isHyper ? String(clamp(1 + Math.floor(kmh / 34), 1, 7)) : 'D')) : 'R');
         document.getElementById('spdNum').textContent = String(kmh);
         const gearedRoad=car._su7Integration?.state?.profile?.gears?car._su7Integration.state:null;
-        document.getElementById('spdGear').textContent = gearedRoad ? (gearedRoad.gear<0?'R':(boostHeld?'S':'D')+gearedRoad.forwardGear) : isSU7U&&car._su7Integration ? (car._su7Integration.state.gear<0?'R':boostHeld?'BOOST':'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : (isSU7U ? gearChar : (isHyper ? `D${gearChar}` : 'D')));
+        document.getElementById('spdGear').textContent = gearedRoad ? (gearedRoad.gear<0?'R':gearedRoad.profile.electric?(boostHeld?'BOOST':'D'):(boostHeld?'S':'D')+gearedRoad.forwardGear) : isSU7U&&car._su7Integration ? (car._su7Integration.state.gear<0?'R':boostHeld?'BOOST':'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : (isSU7U ? gearChar : (isHyper ? `D${gearChar}` : 'D')));
 
         // 更新車外 HUD 燈光、方向燈與主動尾翼狀態列
         const blinkOn = (Math.floor(timeSec * 3.2) % 2) === 0;
@@ -23990,7 +24030,7 @@ const edge4=i4.edge(npc.pos.x,npc.pos.z),nearIslShore=edge4.s.i<16&&edge4.dist<8
           const hasDoors = hasBusDoors || hasJetCanopy || hasSedanDoors || !!(car.mesh.userData && car.mesh.userData.doorLPivot);
           drEl.style.display = hasDoors ? 'inline' : 'none';
           if (hasDoors) {
-            drEl.textContent = hasBusDoors ? '🚌氣動門[O]·客艙[C]' : (hasJetCanopy ? '🛸艙罩[O]' : (hasSedanDoors ? (car.kind==='mercedes_amg_gt_black_series'?'🚪雙門[O]':'🚪四門[O]') : '🦋車門[O]'));
+            drEl.textContent = ROAD_BY_KIND.get(car.kind)?.doorLabel || (hasBusDoors ? '🚌氣動門[O]·客艙[C]' : (hasJetCanopy ? '🛸艙罩[O]' : (hasSedanDoors ? (car.kind==='mercedes_amg_gt_black_series'?'🚪雙門[O]':'🚪四門[O]') : '🦋車門[O]')));
             drEl.style.color = (car.doorsOpen || car.driverDoorAutoOpen) ? (hasBusDoors ? '#fb7185' : (hasJetCanopy ? '#a3e635' : (hasSedanDoors ? '#2dd4bf' : '#f43f5e'))) : '#64748b';
           }
         }
@@ -26219,7 +26259,7 @@ const targetYaw=sail4(f,spdNow,1);
       const capOffset=car._su7Integration ? Math.max(.1,(car.halfL||2.67)-(car.halfW||1.08)) : 1.52;
       const offsets = car.kind === 'bus' ? [-4.4, -2.2, 0.0, 2.2, 4.4] : [-capOffset, 0.0, capOffset];
       const rad = car.halfW || 1.05;
-      const vehHeight = car._su7Integration?.state?.profile?.gears?(car.mesh.userData.bodyHeight||(car.kind==='porsche_cayenne_turbo_gt'?1.636:1.28)):(car.kind === 'bus' || car.kind === 'tram') ? 4.35 : ((car.kind === 'van' || car.kind === 'minibus') ? 2.25 : 1.58);
+      const vehHeight = car._su7Integration?.state?.profile?.gears?(car.mesh.userData.bodyHeight||(car.kind==='porsche_cayenne_turbo_gt'?1.636:car.kind==='rolls_royce_phantom_extended'?1.66:1.28)):(car.kind === 'bus' || car.kind === 'tram') ? 4.35 : ((car.kind === 'van' || car.kind === 'minibus') ? 2.25 : 1.58);
       const carBotY = pos.y + 0.12;
       const carTopY = pos.y + vehHeight;
 
@@ -26389,7 +26429,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
     }
 
     const HK_SAVE_STORAGE_KEY = 'hk_victoria_harbour_p3_save_v1';
-    let hkPendingResume=null,hkLastSafe={...hkOpening},hkLastAuto=0,hkSafeTimer=0,hkReady=false;
+    let hkResumeVehicleBoot=null,hkPendingResume=null,hkLastSafe={...hkOpening},hkLastAuto=0,hkSafeTimer=0,hkReady=false;
     // Map3 uses the same save key as the older rectangular map. Check against the
     // finished scene, including door colliders and the revised polygon coastline.
     function hkGroundBlock(b,height=1.75){
@@ -26453,7 +26493,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       return edges.sort((a,b)=>d(a)-d(b)).find(q=>hkKowFree(q.x,q.z))||
         (hkKowFree(a.x,a.z)?{x:a.x,z:a.z}:(z< -175?{x:-562,z:-720}:{x:hkOpening.x,z:hkOpening.z}));
     }
-    function hkSafeCar(c,x,z,yaw,restoring=false){
+    function hkSafeCar(c,x,z,yaw,restoring=false,requireClear=false){
       const bus=c.kind==='bus',r=c.halfW||1.05,h=bus?4.35:2.25;
       const cap=c._su7Integration?.state?.profile?.gears?Math.max(.1,c.halfL-r):1.52;
       const offsets=bus?[-4.4,-2.2,0,2.2,4.4]:[-cap,0,cap];
@@ -26479,6 +26519,18 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       for(let d=0;d<=60;d+=4)for(const off of d?[d,-d]:[0]){
         const px=a.x+s.u*off,pz=a.z+s.v*off;
         if(bank4(z).road(px,pz)&&clear(px,pz,angle))return {x:px,z:pz,yaw:angle};
+      }
+      if(requireClear){
+        // Test additional positions rather than placing a newly loaded long sedan
+        // in an occupied lane. Do not reflow parked cars or push the driver.
+        for(let r=12;r<=80;r+=8)for(let n=0;n<16;n++){
+          const theta=n*Math.PI/8,px=x+r*Math.cos(theta),pz=z+r*Math.sin(theta);
+          if((pz< -175)!==(z< -175))continue;
+          const road=bank4(z).near(px,pz),sgn=road.s.u*Math.sin(yaw)+road.s.v*Math.cos(yaw)>0?1:-1;
+          const hd=Math.atan2(sgn*road.s.u,sgn*road.s.v);
+          if(bank4(z).road(road.x,road.z)&&clear(road.x,road.z,hd))return {x:road.x,z:road.z,yaw:hd};
+        }
+        throw Error('No clear vehicle position available');
       }
       return {x:a.x,z:a.z,yaw:angle};
     }
@@ -26516,7 +26568,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
     function applySavedVehiclePose(c,record,permitBoard=true){
       let a=record;
       const number=(v,lo,hi,def)=>Number.isFinite(v)?clamp(v,lo,hi):def;
-        a={...a,...hkSafeCar(c,a.x,a.z,a.yaw,true)};
+        a={...a,...hkSafeCar(c,a.x,a.z,a.yaw,true,!!ROAD_BY_KIND.get(c.kind)?.strictParking)};
         c.axis='parked';c.curSpd=0;c.yaw=a.yaw;c._saveOwned=c._alreadyJackedByPlayer=true;
         c.mesh.position.set(a.x,hkRoadY(a.x,a.z),a.z);c.mesh.rotation.y=c.yaw;c.mesh.visible=true;
         hkSetY(c);
@@ -26585,10 +26637,14 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
           // Unloaded parked models remain serializable until the player selects them again.
           if(a.driving && !hkGTA.drivingCar){
             const request=roadFleet.begin();
-            roadFleet.ensure(a.kind).then(car=>{
+            hkResumeVehicleBoot=roadFleet.ensure(a.kind).then(car=>{
               if(!car||!roadFleet.current(request)||hkGTA.drivingCar||playerState.mode!=='outdoor')return;
               const rec=roadFleet.saved.get(a.kind);
               if(rec?.driving){applySavedVehiclePose(car,rec,true);roadFleet.saved.delete(a.kind);}
+            }).catch(err=>{
+              // If the saved car's safe spot became occupied during async loading,
+              // keep walking and preserve the save; no unhandled rejection or fallback.
+              console.warn('Vehicle resume could not place saved car',a.kind,err);
             });
           }
           continue;
@@ -26601,7 +26657,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
 
     }
     function saveHKGameProgress() {
-      if(!hkReady || check6 || (opticsPreview&&(portraitMode||p1Frame)) || window.__hkPaintBusy?.())return;
+      if(!hkReady || !window.__hkReady || check6 || (opticsPreview&&(portraitMode||p1Frame)) || window.__hkPaintBusy?.())return;
       try {
         const safeOutdoor = (playerState.mode === 'outdoor' && playerState.grounded && !isPointOverVictoriaHarbourWater(playerState.pos.x, playerState.pos.z));
         const payload = {
@@ -26859,12 +26915,15 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       if (u.frontSteer) {
         for (let i = 0; i < u.frontSteer.length; i++) u.frontSteer[i].rotation.y = roadState?roadState.angles[i]:steer;
       }
+      if (u.rearSteer && roadState) {
+        for (let i = 0; i < u.rearSteer.length; i++) u.rearSteer[i].rotation.y=roadState.angles[i+2];
+      }
       if (u.steeringWheelNode) {
         if (u.isFlatTiltBusSteering) {
           // 商用大巴傾斜轉向柱：steeringWheelNode 的本地 Y 軸即為傾斜轉向柱法線軸，轉動 rotation.y 完美無偏擺！
           u.steeringWheelNode.rotation.y = steer * 3.10;
         } else {
-          const swGain = roadState ? 12.8 : u.isYokeSteering ? 1.85 : 2.45;
+          const swGain = roadState ? (roadState.profile?.steeringRatio??12.8) : u.isYokeSteering ? 1.85 : 2.45;
           u.steeringWheelNode.rotation.z = steer * swGain;
         }
       }
@@ -26926,7 +26985,8 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
         u.canopyPivot.position.y = 0.715 + 0.06 * u.canopyOpenBlend;
       }
       // 3.7) 四門無框電吸轎跑車門 (Xiaomi SU7 Ultra 4 Frameless Doors)：支援 [O] 四門全開展示與每次上下車右前駕駛門自動外展迎賓！
-      if (u.sedanDoorFR) {
+      if(u.updateRoadDoors)u.updateRoadDoors(car,dt);
+      else if (u.sedanDoorFR) {
         if (car._autoCloseDriverDoorTimer > 0) {
           car._autoCloseDriverDoorTimer = Math.max(0, car._autoCloseDriverDoorTimer - dt);
           if (car._autoCloseDriverDoorTimer === 0) {
@@ -27068,7 +27128,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
       if (u.updateCluster && car === hkGTA.drivingCar) {
         const kmh = Math.round(Math.abs(car.curSpd) * 3.6);
         const gearNum = clamp(1 + Math.floor(kmh / 34), 1, 7);
-        const gearStr = roadState ? (roadState.gear<0?'R':roadState.profile?.gears?'D'+roadState.forwardGear:'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : String(gearNum));
+        const gearStr = roadState ? (roadState.gear<0?'R':roadState.profile?.gears&&!roadState.profile?.electric?'D'+roadState.forwardGear:'D') : car.curSpd < -0.3 ? 'R' : (kmh < 1 ? 'P' : String(gearNum));
         const gearSpan = 34.0;
         const rpmNorm = roadState ? (roadState.profile?.gears?clamp(roadState.rpm/roadState.profile.redline,0,1):clamp(kmh/350,0,1)) : kmh < 1 ? 0.11 : clamp(0.24 + ((kmh % gearSpan) / gearSpan) * 0.72, 0.16, 0.98);
         const boostOn = !!car._boostActive;
@@ -29016,7 +29076,7 @@ if(window.__hkMap){
         const b=e.target.closest('button');
         if(!b)return;
         if(!b.matches('[data-bind-act]'))cancelBind();
-        if(b.matches('#quickNavPaySprayBtn,#finaleBtn,[id^=quickDrive]'))toggleGTAPauseMenu(false);
+        if(b.matches('#quickNavPaySprayBtn,#finaleBtn'))toggleGTAPauseMenu(false);
       },true);
       root.addEventListener('keydown',e=>{
         if(pendingRebindAction||e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='SELECT')return;
@@ -31792,7 +31852,7 @@ if(!blocked&&c.k3&&!hkAxisGo(Math.abs(fwdX)>Math.abs(fwdZ)?'x':'z',sigCycle)){
         _su7Integration:{state:makeRoadCar(def.yaw,0,def.kind),synced:false},_su7ModelReady:true
       };
       const su7=def.kind==='xiaomi_su7_ultra';
-      const spot=su7?def:hkSafeCar(car,def.x,def.z,def.yaw,true);
+      const spot=su7?def:hkSafeCar(car,def.x,def.z,def.yaw,true,!!def.strictParking);
       car.x=spot.x;car.z=spot.z;car.yaw=spot.yaw;
       mesh.position.set(car.x,hkRoadY(car.x,car.z),car.z);mesh.rotation.y=car.yaw;
       hkSetY(car);
@@ -39809,14 +39869,20 @@ function preloadTextures74(world,eye,software){
 }
 async function preload(report){
  warm=3;window.__hkPreloading=true;capLights();
+ hkArrivalStatus74.phase='warming';
  const next=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+ const contextReady=async()=>{
+  const begin=performance.now();
+  while(hkGTA._glLost||renderer.getContext().isContextLost()){
+   if(performance.now()-begin>20000)throw Error('WebGL context 尚未恢復');
+   await next();
+  }
+ };
  const step=async(p,msg,fn)=>{
-  report(p,msg);await next();
-  while(hkGTA._glLost)await next();
-  // Textures, signs, minimap, actors and the camera sweep still preload.
-  // Avoid requeuing hidden-city compilation and dry draws after a reset.
-  if(hkGTA.restoreCount74&&(p===65||p===72||p>=91))return;
-  try{await fn();}catch(e){console.warn('[HK preload]',msg,e);}};
+  report(p,msg);await next();await contextReady();
+  if(!hkModernBoot74&&hkGTA.restoreCount74&&(p===65||p===72||p>=91))return;
+  try{await fn();await contextReady();}catch(e){console.warn('[HK preload]',msg,e);if(hkModernBoot74)throw e;}};
+
  const mapView=fn=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pose(40,0,-320,Math.max(4880,4910/cam.aspect),1.56,0);cam.updateMatrixWorld();cam.layers.mask=camera.layers.mask;swapWater();try{return fn();}finally{restoreWater();}};
  const warmView31=(c,target)=>{
    const rt=renderer.getRenderTarget(),test=renderer.getScissorTest(),box=renderer.getScissor(new THREE.Vector4());
@@ -39848,9 +39914,11 @@ async function preload(report){
  await step(58,'正在更新招牌',()=>fitSigns());
  await step(60,'正在繪製小地圖',()=>styleMinimap());
  await step(62,'正在準備街道與外牆',async()=>{
-   await Promise.all([hkPack31.ready,window.hkWardrobeReady]);
+   const [,wardrobe]=await Promise.all([hkPack31.ready,window.hkWardrobeReady]);
    const maps=[...hkPack31.textures,...Object.values(hkRefl.tx||{}).flat(),grain28].filter(Boolean);
    for(let i=0;i<100 && maps.some(t=>!t.image?.width);i++)await next();
+   if(hkModernBoot74&&(hkPack31.errors.length||hkPack31.textures.some(t=>!t.image?.width)||wardrobe===false))
+     throw Error('街道或角色材質解碼未完成：'+hkPack31.errors.join(', '));
    hkScanGround(); hkLitter(camera.position);
    const upload=[...new Set(maps)].filter(t=>t.image?.width);
    for(let i=0;i<upload.length;i++){
@@ -39881,13 +39949,26 @@ async function preload(report){
    try{warmView31(camera,t);await drain31();}finally{t.dispose();}
  });
  await step(94,'正在準備街景視角',async()=>{warmView31(camera,null);await drain31();});
- await step(96,'正在準備地圖視角',async()=>{mapView(()=>warmView31(cam,null));await drain31();});
- hkCull(camera);
- window.__hkPreloading=false;
- const yaw=tpsCamera.yaw;
- for(let i=1;i<=8;i++){tpsCamera.yaw=yaw+i*Math.PI/4;report(96+(i>>1),'正在環視四周');await next();await next();}
- tpsCamera.yaw=yaw;await next();
+ await step(95,'正在準備地圖視角',async()=>{mapView(()=>warmView31(cam,null));await drain31();});
+ // Eight real GPU draws from the arrival eye with the world frozen. Do not
+ // mutate the player's yaw or let the regular simulation stream/replace assets
+ // between the end of preload and the first playable frame.
+ const rotation=camera.quaternion.clone(),up=new THREE.Vector3(0,1,0);
+ try{
+  for(let i=0;i<8;i++){
+   await step(96+Math.floor(i/3),'正在預載四周街景 '+(i+1)+'/8',async()=>{
+    camera.quaternion.copy(rotation);camera.rotateOnWorldAxis(up,i*Math.PI/4);camera.updateMatrixWorld(true);
+    hkCull(camera);syncStorefronts7(camera,false);warmView31(camera,null);await drain31();
+    if(renderer.getContext().isContextLost())throw Error('預載視角時 WebGL 中斷');
+    hkArrivalStatus74.warmViews=i+1;
+   });
+  }
+ }finally{
+  camera.quaternion.copy(rotation);camera.updateMatrixWorld(true);hkCull(camera);syncStorefronts7(camera,false);
+ }
+ if(hkModernBoot74&&hkArrivalStatus74.warmViews!==8)throw Error('街景預載視角未全部完成');
  report(100,'準備完成');await next();
+ hkArrivalStatus74.phase='ready';if(hkRuntime.preload74==='assets-ready')hkRuntime.preload74='ready';window.__hkPreloading=false;
 }
 const capLights=(()=>{
  const N=12,at=new THREE.Vector3();let real=[],stamp=-1e9;
@@ -40099,9 +40180,10 @@ hkSkyMap.prewarm();
           window.__notifyCameraTeleportCut?.();
         }
         harbourOptics.portrait(camera,playerRig);
-      }else if(p1Frame&&window.__hkReady){
+      }else if(p1Frame&&(window.__hkReady||!bootCleared)){
         const [x,y,z,u,v,w,fov]=p1Frame;
-        if(p1OldFov==null){p1OldFov=camera.fov;document.getElementById('p1-view').hidden=false;window.__notifyCameraTeleportCut?.()}
+        if(p1OldFov==null){p1OldFov=camera.fov;window.__notifyCameraTeleportCut?.()}
+        if(window.__hkReady)document.getElementById('p1-view').hidden=false;
         camera.position.set(x,y,z);camera.lookAt(u,v,w);
         camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
       }
@@ -40308,7 +40390,10 @@ hkSkyMap.prewarm();
           window.__hkReady = true;
           document.getElementById('bootScreen')?.classList.add('hidden');
         };
-        hkSkyMap.preload(window.__hkBootProgress).then(done,err=>{console.error('[HK preload]',err);done();});
+        hkSkyMap.preload(window.__hkBootProgress).then(done,err=>{
+          if(hkModernBoot74)showBootFailure74(err);
+          else{console.error('[HK preload]',err);done();}
+        });
       }
       } catch (tickErr) {
         hkFrameMeter.gap();
@@ -40503,15 +40588,33 @@ hkSkyMap.prewarm();
     window.__hkBootProgress?.(55,"正在載入正式 SU7 Ultra 車模");
     await su7FleetReady;
     initializeHKGameplaySystems();
+    try{
+    // Apply explicit resume *before* choosing the asset working set. A regular
+    // new entrance ignores the saved position (inventory and parked cars survive).
+    if(hkDefaultFerry74){
+      const at=chooseFerrySpawn74((x,z)=>hkKowFree(x,z,.85)&&!k3.road(x,z)&&!isPointOverVictoriaHarbourWater(x,z));
+      playerState.pos.set(at.x,hkRoadY(at.x,at.z),at.z);
+      playerState.yaw=playerState.prevYaw=tpsCamera.yaw=at.yaw;
+      if(hkPendingResume&&p1Params.get('resume')!=='1')hkPendingResume.pos={...at};
+      hkLastSafe={...at};
+      window.__notifyCameraTeleportCut?.();
+    }
+    hkResumeProgress();
+    await hkResumeVehicleBoot;
+    hkArrivalStatus74.spawn=playerState.pos.toArray();
+    hkArrivalStatus74.source=p1Params.get('resume')==='1'?'resume':hkDefaultFerry74?'star-ferry':'view';
+    hkArrivalStatus74.phase='assets';
+    window.__hkBootProgress?.(56,'正在預載出生區域及新版建築');
     // HK32 ready
     HKSeamlessEnterableCity.bindRoomFinishes();
     // Bind the same material data in Central and in the merged two-bank renderer.
     hkPack31.maps.steel=steelMap(THREE,UltraPBRGenerator.synthesizeMaps(
       ULTRA_PBR_REGISTRY.get('brushed_steel'),'slightly_used',256,false,false));
     hkPack31.textures.push(hkPack31.maps.steel);
+    if(hkModernBoot74&&!p1Loader)throw Error('新版中環建築資料未能載入');
     if(p1Loader){
       p1Street=p1Loader.mount({scene,renderer,hkIsl,ground:GROUND_Y,globals:globalUniforms,maps:hkPack31.maps});
-      await p1Street.preload(playerState.pos);
+      await p1Street.preload(p1Frame?new THREE.Vector3(...p1Frame.slice(0,3)):playerState.pos);
       Object.assign(hkMap.config.teleports.central_boc,p2Entries.boc);
       hkMap.config.teleports.p1_east={x:-261,z:-1304,yaw:2.9,name:'金鐘 ・ 樣板區東段'};
     }
@@ -40526,10 +40629,10 @@ hkSkyMap.prewarm();
         mobile:IS_MOBILE_HW,globals:globalUniforms,wet:window.__injectWetUrbanReflectionShader});
       // Both anchors own independent dependencies. Their individual fetches have
       // timeouts and fallback handling. Never let a timer win the ready barrier.
-      await Promise.all([quarter6?.update(startEye),tower6?.update(startEye)]);
+      await Promise.all([hkModernBoot74?quarter6?.preload(startEye):quarter6?.update(startEye),tower6?.update(startEye)]);
       streets6=installStreets({T:THREE,scene,GLTFLoader,renderer,city:p2Street,probes:hkProbes,legacy:oldStreet6,
         mobile:IS_MOBILE_HW,globals:globalUniforms,shore:oldQuay6});
-      const walk=streets6.update(startEye);
+      const walk=hkModernBoot74?streets6.preload(startEye):streets6.update(startEye);
       if(walk)await walk;
       districts6=installDistricts({T:THREE,GLTFLoader,scene,renderer,city:p2Street,central:p1Street,probes:hkProbes,
         mobile:IS_MOBILE_HW,globals:globalUniforms,legacy:gridLegacy6,floors:floors6,water:waterMat.uniforms,
@@ -40537,17 +40640,29 @@ hkSkyMap.prewarm();
       const districtEye=p1Frame?new THREE.Vector3(...p1Frame.slice(0,3)):startEye;
       await districts6.preload(districtEye,true);
       const pre=window.__district6?.preflight74, zones=window.__harbour7?.preload74;
+      window.__hkBootProgress?.(57,'正在解碼及上傳街景外牆材質');
+      const bankStreet=await p2Street.preload(districtEye);
       const photos=await p2Street.preloadPhotos74?.(districtEye);
       if(pre)pre.photos=photos;
-      if(!photos||photos.wanted!==photos.resident||!pre||pre.pending||pre.missing.length||pre.decks!==2||pre.raised!==2||!zones?.complete||
-          !window.__district6?.foliage||!window.__district6?.rooms||
-          Object.keys(window.__harbour7?.errors||{}).length||window.__district6?.detailError||
-          [window.__vh06,window.__boc06,...Object.values(window.__street6||{})].some(s=>s?.phase==='fallback')){
+      const districts=window.__district6,street=window.__street6,tower=window.__boc06,clock=window.__vh06;
+      const missing=[];
+      if(!clock||clock.phase!=='ready'||!clock.retired||legacyClock6?.parent)missing.push('鐘樓');
+      if(street?.tst?.phase!=='ready'||oldStreet6.some(a=>a.o.parent)||oldQuay6.some(o=>o.parent))missing.push('碼頭長廊');
+      if(!tower||!['ready','skyline'].includes(tower.phase))missing.push('中銀大廈');
+      if(tower?.phase==='ready'&&Math.hypot(districtEye.x+506.9,districtEye.z+1297.6)<460&&street?.central?.phase!=='ready')missing.push('中環街道');
+      if(!pre||pre.pending||pre.missing.length||pre.missingSkyline?.length||pre.retired!==pre.cells)missing.push('新版建築 '+(pre?.missing?.join(',')||''));
+      if(pre?.decks!==2||pre?.raised!==2)missing.push('海濱鋪地');
+      if(!zones?.complete||Object.keys(window.__harbour7?.errors||{}).length||!districts?.foliage||!districts?.rooms||districts?.detailError||districts?.kitError||districts?.extensionError)missing.push('街道物件與室內材質');
+      if(!photos||photos.wanted!==photos.resident||bankStreet?.missing?.length)missing.push('近景外牆貼圖');
+      hkArrivalStatus74.assets={clock:clock?.phase,street:street?.tst?.phase,tower:tower?.phase,cells:pre?.cells,retired:pre?.retired,layers:pre?.layers,photos,missing};
+      if(missing.length){
         hkRuntime.preload74='degraded';
-        console.warn('[HK preload] district fallback',pre,zones);
-      }else hkRuntime.preload74='ready';
-    }
+        console.warn('[HK preload] district incomplete',missing,pre,zones);
+        if(hkModernBoot74)throw Error('尚未載入：'+missing.join('、'));
+      }else hkRuntime.preload74='assets-ready';
+    }else if(hkModernBoot74)throw Error('新版兩岸地圖未能載入');
     setupHarbourRendering();
     prepareCityShaders();
     requestAnimationFrame(tick);
+    }catch(error){showBootFailure74(error);}
   

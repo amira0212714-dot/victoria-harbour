@@ -1,0 +1,13 @@
+{
+  "textures/00.png": {
+    "parts": [
+      "textures/00.png.part000.bin",
+      "textures/00.png.part001.bin",
+      "textures/00.png.part002.bin",
+      "textures/00.png.part003.bin",
+      "textures/00.png.part004.bin"
+    ],
+    "size": 32919555,
+    "sha256": "67bf1250a38bdd86f489c0d79776534f91c3864e980f900ee8d1e3c0bd504ff8"
+  }
+}

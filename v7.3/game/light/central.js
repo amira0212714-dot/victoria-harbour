@@ -80,7 +80,7 @@ export async function prepare(T,lite){
    if(c.job||c.ready||clock<(c.retry||0))return c.job;
    return c.job=get(c.id+'.bin').then(data=>{
     const g=decode(data,c.id);
-    for(const b of c.list){b.shop=add(b,g[b.key+'n'],2);b.shop.visible=!b.replaced6&&b.distance.value<50}
+    for(const b of c.list){if(b.replaced6)continue;b.shop=add(b,g[b.key+'n'],2);b.shop.visible=b.distance.value<50}
     c.ready=true;
    }).catch(e=>{c.retry=clock+600;console.warn('P1 street',e)}).finally(()=>{c.job=null})
   }
@@ -117,10 +117,10 @@ export async function prepare(T,lite){
    }
    if(best&&queue<(lite?1:2)&&clock%3===1)improve(best);
    for(const c of Object.values(blocks)){
-    const d=Math.min(...c.list.map(b=>b.distance.value));
+    const d=Math.min(...c.list.filter(b=>!b.replaced6).map(b=>b.distance.value));
     if(d<98&&!c.ready)near(c);
     if(d>158&&c.ready){
-     for(const b of c.list){root.remove(b.shop);b.shop.geometry.dispose();b.shop.material.dispose();b.shop=null}
+     for(const b of c.list){if(!b.shop)continue;root.remove(b.shop);b.shop.geometry.dispose();b.shop.material.dispose();b.shop=null}
      c.ready=false
     }
    }
@@ -128,14 +128,16 @@ export async function prepare(T,lite){
   const preload=async p=>{update(p);await Promise.all(Object.values(blocks).map(c=>c.job).filter(Boolean));update(p)};
   function replaceBOC(b){
    if(b.key!=='boc'||!buildings.includes(b))throw Error('unexpected Central landmark');
-   b.replaced6=true;
-   for(const o of [b.body,b.lower,b.shop])if(o)o.visible=false;
-   if(b.large){b.atlas.value=tiny.get(b.key);b.large.dispose();b.large=null}
+   replaceZone([b]);
   }
   function replaceZone(rows){
    for(const b of rows){
+    if(b.replaced6)continue;
     b.replaced6=true;
-    for(const o of [b.body,b.lower,b.shop])if(o)o.visible=false;
+    for(const key of ['body','lower','shop']){
+     const o=b[key];if(!o)continue;
+     o.visible=false;o.removeFromParent();o.material.dispose();b[key]=null;
+    }
     if(b.large){b.atlas.value=tiny.get(b.key);b.large.dispose();b.large=null}
    }
   }

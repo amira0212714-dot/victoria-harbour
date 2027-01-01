@@ -279,3 +279,52 @@ test('Shipped multi-car mode branch: 7-DCT RWD / 8-AT AWD; 4-wheel budget, match
  }
  assert.ok(Math.abs(numbers[0]-numbers[1])>.2,'not a mass-scaled SU7 with the same launch');
 });
+
+test('New GT3 RS, conceptual Mission X and Phantom use the shipped control path, distinct power/gear behavior and four-wheel limits',()=>{
+ const cases=[
+  ['porsche_911_gt3_rs',2.7,3.6,7,27,34],
+  ['porsche_mission_x',1.8,2.6,1,27,34],
+  ['rolls_royce_phantom_extended',4.9,6.1,8,35,44],
+ ];
+ for(const [kind,min,max,gears,minStop,maxStop]of cases){
+  const g=world({kind}),s=g.s;g.api.keysDown.KeyW=true;g.api.keysDown.ShiftLeft=true;
+  let t=0;while(s.u<100/3.6&&t<10){g.run(dt);t+=dt;assert.ok(s.budgetRatio<=1+1e-12);}
+  assert.ok(t>min&&t<max);assert.equal(s.profile.gears.length,gears);
+  assert.ok(gears===1?s.forwardGear===1&&s.shiftLeft===0:s.forwardGear>=2);
+  const launch=t,startZ=g.car.mesh.position.z;
+  delete g.api.keysDown.KeyW;g.api.keysDown.KeyS=true;
+  while(s.u>.035&&t<20){g.run(dt);t+=dt;assert.equal(s.gear,1);}
+  assert.ok(s.u>=0&&s.u<.035);
+  const stop=startZ-g.car.mesh.position.z;assert.ok(stop>minStop&&stop<maxStop);
+  console.log(kind,'0–100 km/h',launch.toFixed(3),'s; 100–0',stop.toFixed(2),'m; gearCount',gears);
+  // Reverse must be deliberate after a stop, not an automatic flip at speed.
+  g.go(.45,120);assert.equal(s.gear,-1);g.go(.8,120);assert.ok(s.u<-.2);
+  if(gears===1){assert.equal(s.rpm>0,true);assert.equal(s.forwardGear,1);assert.equal(s.shiftLeft,0);}
+  for(const wet of [0,1])for(const right of [-1,1]){
+   const vals=[];
+   for(const hz of [30,60,120]){
+    const h=world({kind,wet,speed:10});h.api.keysDown.KeyW=true;h.api.keysDown[right>0?'KeyD':'KeyA']=true;
+    for(let i=0;i<hz*2;i++){h.run(1/hz);assert.ok(h.s.budgetRatio<=1+1e-12&&h.s.loads.every(v=>v>0));}
+    assert.ok(h.s.yaw*right<-.6&&Math.abs(h.s.v-h.s.profile.lr*h.s.r)<1.6);
+    vals.push([h.s.yaw,h.s.u,h.s.v,h.s.r,h.car.mesh.position.x,h.car.mesh.position.z]);
+   }
+   for(const v of vals.slice(1))v.forEach((n,i)=>near(n,vals[0][i],1e-8));
+  }
+ }
+});
+
+test('New rear-wheel-steer tracks the actual road-wheel angle; conceptual direct drive never fakes gear shifts',()=>{
+ for(const kind of ['porsche_911_gt3_rs','rolls_royce_phantom_extended']){
+   const p=makeRoadCar(0,4,kind),h=makeRoadCar(0,30,kind);
+   for(let i=0;i<40;i++){advanceRoadCar(p,{right:-1},{},dt);advanceRoadCar(h,{right:-1},{},dt);}
+   assert.ok(p.angles[0]>0&&p.angles[1]>0&&p.angles[2]<0&&p.angles[3]<0);
+   assert.ok(h.angles[0]>0&&h.angles[1]>0&&h.angles[2]>0&&h.angles[3]>0);
+   const old=p.profile;resetRoadCar(p,0,0);assert.equal(p.profile,old);
+ }
+ const m=makeRoadCar(0,0,'porsche_mission_x');
+ for(let i=0;i<3600;i++){
+   advanceRoadCar(m,{drive:1,track:true},{},dt);assert.equal(m.forwardGear,1);assert.equal(m.shiftLeft,0);
+   assert.ok(m.u<m.profile.top+.1&&m.rpm>=0);
+ }
+ assert.ok(m.u>250/3.6);assert.ok(m.rpm>10_000);
+});

@@ -221,19 +221,25 @@ export function installStreets({T,scene,GLTFLoader,renderer,city,probes,mobile,g
     let a=0;for(let j=0;j<4;j++){const z=a+weights[j];set(levels[j],a,z,weights[j]>=.5&&depth<163);a=z}
    }
    tick(pos());root.updateMatrixWorld(true);root.matrixAutoUpdate=root.matrixWorldAutoUpdate=false;
-   if(tst){city.replaceTerraces();for(const old of legacy)old.o.visible=false;for(const o of shore)o.visible=false}
+   if(tst){
+    city.replaceTerraces();
+    // Keep interaction/collision records, permanently detach their superseded visuals.
+    for(const old of legacy){old.o.visible=false;old.o.removeFromParent()}
+    for(const o of shore){o.visible=false;o.removeFromParent()}
+    state.retired=legacy.filter(old=>!old.o.parent).length+shore.filter(o=>!o.parent).length;
+   }
    scene.add(root);Object.assign(state,{phase:'ready',placements:details.length,models:byId.size,textures:sources.length*3+cards.size});
    return tick;
  }
  const tasks=[site,plot].map((c,i)=>{
    const state=i?status.central:status.tst;
    let live,busy,last,next=0;
-   return pos=>{
+   return (pos,force=false)=>{
     last=pos;
     if(live){live(pos);return}
     if(busy||performance.now()<next)return busy;
     const anchor=i?window.__boc06:window.__vh06;
-    if(anchor?.phase!=='ready'||Math.hypot(c.x-pos.x,c.z-pos.z)>460)return;
+    if(anchor?.phase!=='ready'||(!force&&Math.hypot(c.x-pos.x,c.z-pos.z)>460))return;
     state.phase='streaming';delete state.error;
     busy=create(!i,state,()=>last).then(run=>{live=run}).catch(e=>{
      console.warn('streets',e);state.phase='fallback';state.error=String(e);next=performance.now()+30000
@@ -241,5 +247,6 @@ export function installStreets({T,scene,GLTFLoader,renderer,city,probes,mobile,g
     return busy;
    }
  });
- return {update(pos){const a=tasks[0](pos),b=tasks[1](pos);return a||b}}
+ return {update(pos){const a=tasks[0](pos),b=tasks[1](pos);return a||b},
+  preload:pos=>Promise.all([tasks[0](pos,true),tasks[1](pos)])}
 }

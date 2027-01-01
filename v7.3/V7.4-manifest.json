@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-05",
- "inputStage": "VEH-01-INT-04",
+ "stage": "VEH-01-INT-06",
+ "inputStage": "VEH-01-INT-05",
  "published": false,
  "files": [
   {
@@ -231,9 +231,9 @@
   },
   {
    "path": "index.html",
-   "size": 178347,
-   "sha256": "9de22ac7245dd4e591f0b9f0971ba1335c69d2aa0abe0217a8baa2789aec44da",
-   "crc32": 95348321
+   "size": 181036,
+   "sha256": "89e1d2fed36c6c13ef0ff57863cc5745cecee5006b92e9e3e1aa1da2d4f75213",
+   "crc32": 2679336416
   },
   {
    "path": "light/amg-presentation.mjs",
@@ -249,9 +249,9 @@
   },
   {
    "path": "light/banks.js",
-   "size": 22072,
-   "sha256": "48f229ca47144406e4dc5f5a4bdba905fb799b6eada0b47173a7bbcc46fa448d",
-   "crc32": 3944485639
+   "size": 22461,
+   "sha256": "840cc54d780744d4177d1b9fa54cdd178aaabade81b5b9783deff6ac34306334",
+   "crc32": 2579118614
   },
   {
    "path": "light/cayenne-presentation.mjs",
@@ -267,9 +267,9 @@
   },
   {
    "path": "light/central.js",
-   "size": 7656,
-   "sha256": "490f6e74220e73ecbfff17f7783766f596c56096444b22c21fcc3c41d3b54922",
-   "crc32": 660722381
+   "size": 7698,
+   "sha256": "0a6878831bee1e2f33a8b548aea4a5bafef4cc39d9de4b5083111426c3588242",
+   "crc32": 3951969743
   },
   {
    "path": "light/cloud74.rg",
@@ -291,15 +291,21 @@
   },
   {
    "path": "light/game.js",
-   "size": 11795388,
-   "sha256": "307e1e31155d4bf4f0a5f869cf8d3ec9d52c05347bd47425d3913bbf4f256fca",
-   "crc32": 468372771
+   "size": 11803713,
+   "sha256": "4bf03a3d9439bc93fbacacfe172244229ed7bb17f193795b0fa6cc9b9718c8ca",
+   "crc32": 589708511
+  },
+  {
+   "path": "light/gt3-presentation.mjs",
+   "size": 12530,
+   "sha256": "57d2384170a39843c86386cd3f0057a6ab892d45630d96261f45fd65b54e264d",
+   "crc32": 887732010
   },
   {
    "path": "light/index.html",
-   "size": 178347,
-   "sha256": "9de22ac7245dd4e591f0b9f0971ba1335c69d2aa0abe0217a8baa2789aec44da",
-   "crc32": 95348321
+   "size": 181036,
+   "sha256": "89e1d2fed36c6c13ef0ff57863cc5745cecee5006b92e9e3e1aa1da2d4f75213",
+   "crc32": 2679336416
   },
   {
    "path": "light/interiors.js",
@@ -308,10 +314,22 @@
    "crc32": 2130434472
   },
   {
+   "path": "light/missionx-presentation.mjs",
+   "size": 12215,
+   "sha256": "2050c341f6f45c1b5f02384efb0feb2a55c162a302cc66c002803d0d02a6cfdb",
+   "crc32": 1685874991
+  },
+  {
    "path": "light/optics.js",
    "size": 8239,
    "sha256": "60572156d47dc56600379564973596d547ac3a4a845b5706fdfce6e9828786a2",
    "crc32": 1852303867
+  },
+  {
+   "path": "light/phantom-presentation.mjs",
+   "size": 9402,
+   "sha256": "302434a28fb94d5c65af4f24cf889499b35c07b8b4ad6c9fb8223c92d275b143",
+   "crc32": 3167487380
   },
   {
    "path": "light/render74.js",
@@ -321,9 +339,9 @@
   },
   {
    "path": "light/road-fleet.mjs",
-   "size": 2161,
-   "sha256": "61c5011d3c5a1f71275bb357bd48761a7a0c043d142d88971fa804d54a5fc004",
-   "crc32": 2157533881
+   "size": 3113,
+   "sha256": "8c949be9e9f0cc7ca743a4ae5cf8e17335573103185dbc07646d30767b9151a4",
+   "crc32": 667750235
   },
   {
    "path": "light/shelter74.js",
@@ -3081,9 +3099,9 @@
   },
   {
    "path": "source/veh-c/FLEET-ROAD.md",
-   "size": 4213,
-   "sha256": "6fe3dc32d97c92944688d9c2f9c5a1fdc11f83fa43c9ef564e782875d7c07b7e",
-   "crc32": 136522941
+   "size": 9347,
+   "sha256": "93fc8f039c1f1d2a5f48355209e8ed09bd3bb8911a8dd8b381cda1e80617331a",
+   "crc32": 1365048348
   },
   {
    "path": "source/veh-c/README.md",
@@ -3099,21 +3117,21 @@
   },
   {
    "path": "source/veh-c/fleet-menu.test.mjs",
-   "size": 8207,
-   "sha256": "06ed2214bf385ebc65ce1a94eeb1798ca5a468c419bae177881dc88e647d702c",
-   "crc32": 532269713
+   "size": 12534,
+   "sha256": "30fce87f19cb55beb4618a7e71fcf97fe87cd97bc95b9e839d72c530403d1dc6",
+   "crc32": 1990387954
   },
   {
    "path": "source/veh-c/su7-road.mjs",
-   "size": 14512,
-   "sha256": "adcb4600f4d3aac12cbca18240c1a846818233d81f5040437d49810f58155ac1",
-   "crc32": 334725702
+   "size": 17785,
+   "sha256": "090c0512a1a6e494167a0fa2207ee2363ea42d880495fe1eb957869789a7b708",
+   "crc32": 3898037703
   },
   {
    "path": "source/veh-c/su7-road.test.mjs",
-   "size": 24060,
-   "sha256": "758d03f5abd2a326d700b1696609732739a4031a7f5040e92a41a5999960dfd7",
-   "crc32": 2970750023
+   "size": 26793,
+   "sha256": "7245253ad0045a715dc17addd9ad15eb97f67c226d5674e2d204641d7efdfc74",
+   "crc32": 1936197393
   },
   {
    "path": "source/veh-c/vehicle-physics.mjs",
@@ -3360,6 +3378,336 @@
    "size": 6293,
    "sha256": "38f15ff34f1898022f36e27eab188ebd51d94c03cb50d6b578ca3ddf6edb7367",
    "crc32": 2144710777
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/CREDITS.md",
+   "size": 1433,
+   "sha256": "a4abd454e46746c9cdb0e200344044e6c8e1d0237ec9e32daae39f0a801efd1a",
+   "crc32": 1494167539
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/geometry-00.bin",
+   "size": 7307380,
+   "sha256": "63899976adfa225717f845b59c8fbd80f885f0df50fc5b2c727b0c289a8ecb97",
+   "crc32": 3026283795
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/geometry-01.bin",
+   "size": 6926176,
+   "sha256": "f19340d08da746ad0831746f19a75c892e6f3a3447cf89a44e4693b8797522ac",
+   "crc32": 1668310275
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/geometry-02.bin",
+   "size": 6745468,
+   "sha256": "0872df1de154cd91615268e93a909373d04850d8cab2b4c7f44a69f9bb5d1a7c",
+   "crc32": 1226217799
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/model.gltf",
+   "size": 207314,
+   "sha256": "b55612dd4726dd878e6bca160b844bf38ac071afde0c2054e9922defafd329cf",
+   "crc32": 1950320201
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/source-images.sha256.json",
+   "size": 3919,
+   "sha256": "536225bfdc9b9c368d49bf8f20aa92c20c774599e59a87e82c8982a85813d646",
+   "crc32": 3304319942
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/split-images.json",
+   "size": 340,
+   "sha256": "72e57881ee73e965f28b378b315927fb7572e93562b5c992f072d768e10fd0d7",
+   "crc32": 3854625200
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/00.png.part000.bin",
+   "size": 7500000,
+   "sha256": "a2d74e973ad3938f55073e14c258d535722cf7a157a84d4960c756769a3bfb72",
+   "crc32": 2525734734
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/00.png.part001.bin",
+   "size": 7500000,
+   "sha256": "1f1f1a4a814a64ad96692e24c7ed1af09671f65c163812fbd200f791c4bf06c5",
+   "crc32": 1412964818
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/00.png.part002.bin",
+   "size": 7500000,
+   "sha256": "59079040d102c0203fa744361236460aa2403c57ba956763ed6c85858fc8825c",
+   "crc32": 3933806410
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/00.png.part003.bin",
+   "size": 7500000,
+   "sha256": "a2063cf6a46a50d0759ff0ee0f13d137fddc1b86d6835654fcf6fa97a97b12f4",
+   "crc32": 519362754
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/00.png.part004.bin",
+   "size": 2919555,
+   "sha256": "f4f003407a7cefbd61392bcbb9ff545d4e8aa56ff00156147372aee44daf0874",
+   "crc32": 556683683
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/01.png",
+   "size": 9712,
+   "sha256": "5e8c0b996f8264b52760ef60154fecbd37648208ed7b3f620e490d28b1e21387",
+   "crc32": 208489110
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/02.png",
+   "size": 4363,
+   "sha256": "f13e215b5c914eef989a4e42ff52d1e4b74296e5a43c3a413571cfce98eed1e5",
+   "crc32": 2513736002
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/03.png",
+   "size": 638992,
+   "sha256": "1570b2ad78a610e9f273efe33b95b37a0b26b5b3b6ceb091376f95ba6742d01e",
+   "crc32": 2742610059
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/04.png",
+   "size": 329450,
+   "sha256": "caffa458f7e144a56757eff892e59a5ade6ca7e54bd8b56af2a293a0ddfcce5a",
+   "crc32": 3573903903
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/05.png",
+   "size": 166805,
+   "sha256": "a50c121ed8f78e9aed7a6c8e07d780ffede1c88b95d4eb258817e1eb3c7dc0c2",
+   "crc32": 2907899
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/06.png",
+   "size": 24495,
+   "sha256": "ff49bf03451a20e2b4249e120f666ce1f775182807393ec2436ac7a77b154429",
+   "crc32": 2168344735
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/07.png",
+   "size": 53010,
+   "sha256": "7d3d1b9603d3ce7116aca416772e5c23e6de48174f3150420cb45702d50f1765",
+   "crc32": 257394984
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/08.png",
+   "size": 31029,
+   "sha256": "79d433f204ff88dd3b0081c869fb3b721d5997af178eef5af9b6e7c0db522f12",
+   "crc32": 434547151
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/09.png",
+   "size": 68058,
+   "sha256": "823fc9a0a6623f9b53ab0d8b2e816b8934d7ec1f23f25e60dee4956baf85fc79",
+   "crc32": 3243263531
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/10.png",
+   "size": 4173,
+   "sha256": "319a91b56bd8ea800b58f498d290b3c328743e70774a9bc8d4804bd73b8ed293",
+   "crc32": 4111304280
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/11.png",
+   "size": 88675,
+   "sha256": "a1a01c81e310f8cd1cf0766f472188b42eaa816ec5b7fc5855522e44c01c1dbf",
+   "crc32": 1127645920
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/12.png",
+   "size": 51817,
+   "sha256": "14c244aeacafccd05046859a8e817697319b6d7779b89a213f8aa1f44a05a3a7",
+   "crc32": 1429179545
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/13.png",
+   "size": 106795,
+   "sha256": "cc0b7c1ef31735e08af6de15640dd7bab9cf5fbd4313744d2a0666e744f4dbd2",
+   "crc32": 186210701
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/14.png",
+   "size": 27323,
+   "sha256": "26fca4508e47086626074bec06dbac78e725b36a679a0959b2868300c0033d33",
+   "crc32": 2339220883
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/15.png",
+   "size": 255,
+   "sha256": "0cb06ca527764480aa2067c726966f2994eb7f2bf3842daa4fe94c4a7928460d",
+   "crc32": 2731673088
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/16.png",
+   "size": 257,
+   "sha256": "0bc9b96928d4ed645ed7a4ea9daf2acd1376c2e0d6754e35cf9324e65ecdac0e",
+   "crc32": 2965267656
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/17.png",
+   "size": 178624,
+   "sha256": "a2e4a505e03cfd3d35f1f9dc7f81b5919abd3ac1c67685986f863070f31e70e0",
+   "crc32": 3012893483
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/18.png",
+   "size": 176686,
+   "sha256": "4de728666609d32a687cef524d56766d2ef642feb0eac4509f922f4b78e64e23",
+   "crc32": 1148407974
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/19.png",
+   "size": 1184693,
+   "sha256": "0bf2e99cf12c5dc3a43f84c8479445a3b9ceab715d63a45ad8758b612649b127",
+   "crc32": 1163900969
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/20.png",
+   "size": 381134,
+   "sha256": "7d374f520a14f8ec594d7f13e4296514fcc86dd4656e6897f7e516e3296214d4",
+   "crc32": 1245255142
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/21.png",
+   "size": 761430,
+   "sha256": "759c90a967eb496f2db26c094bafc9acbd634c27f3843c122fb1624257f5b62f",
+   "crc32": 999315855
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/22.png",
+   "size": 1095,
+   "sha256": "0bfa0e2d80f11f26489bda2552adb195999824744046820024a07cd59ac2d37a",
+   "crc32": 3654831551
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/23.png",
+   "size": 4802,
+   "sha256": "40ee0806111067e69a539f54ebd7a95d25f8ccaac2192e729383032c40dc265b",
+   "crc32": 729544141
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/24.png",
+   "size": 315211,
+   "sha256": "9d57338efa985d691f2c2ad4a5ed1427c6a7f81a7781d85c234fa230d0a94ba3",
+   "crc32": 3221050553
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/25.png",
+   "size": 83079,
+   "sha256": "e0cfe43d5d0ad58711c7deb500a6b5339545e1e2ef95b384ad0ceeaebf4e9725",
+   "crc32": 3182614879
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/26.png",
+   "size": 25917,
+   "sha256": "8e29d229d959ebc2218dd92ded39dea27569f7c75690b8dedfc56683991d1673",
+   "crc32": 3790993995
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/27.png",
+   "size": 254,
+   "sha256": "ac7e70d941393b1e7d6ab1a9b8cbb7d24e912cb597e7f0dfa9781642da4b752a",
+   "crc32": 2276417762
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/28.png",
+   "size": 190569,
+   "sha256": "056f7ccd03f1fd66a3e975191d9db6a2b74ea30f3fdf373c63b1f78ef90c6bb3",
+   "crc32": 4140359802
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/29.png",
+   "size": 9639,
+   "sha256": "3c01f0c299fcf3d9223a5ce64609bfcc4b23c353bb6f10cf7fa5723e4a5bb0b9",
+   "crc32": 3124511143
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/30.png",
+   "size": 55242,
+   "sha256": "f35b71f38c6431251c78ff70ea766277ff684d32f0ab22f2cade87ac874e5237",
+   "crc32": 2522692850
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/31.png",
+   "size": 254,
+   "sha256": "ac7e70d941393b1e7d6ab1a9b8cbb7d24e912cb597e7f0dfa9781642da4b752a",
+   "crc32": 2276417762
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/32.png",
+   "size": 68058,
+   "sha256": "823fc9a0a6623f9b53ab0d8b2e816b8934d7ec1f23f25e60dee4956baf85fc79",
+   "crc32": 3243263531
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/33.png",
+   "size": 6315,
+   "sha256": "addeb45b2ab56b0f4436aa541d6f629f5b459318c0c9e2aeb0bc13864eaee184",
+   "crc32": 32178144
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/34.png",
+   "size": 13532,
+   "sha256": "47d9bef1cf7cd848524b334ac5c79736cc24813b0617f6d7f8a4773de39c29fb",
+   "crc32": 3193298817
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/35.png",
+   "size": 9624,
+   "sha256": "21ac9a99e2304db39be62a9585a78a964448b47d1974f0da96b00b481e2f7257",
+   "crc32": 70219430
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/36.png",
+   "size": 46053,
+   "sha256": "51b022a834da517e7e156ddc433a3e00a8120d854987f4d5273445e88fe3eacc",
+   "crc32": 2994579367
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/37.png",
+   "size": 23124,
+   "sha256": "c27c3a6fc7d36338e10a634044a42911c8da91d6201b347f07fee3591c1467c2",
+   "crc32": 2569483957
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/38.png",
+   "size": 140188,
+   "sha256": "15275b3303893e1510a2aed4d82ea3abe943d21d9e954515ab9893155aae0cb1",
+   "crc32": 3306227003
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/39.png",
+   "size": 763715,
+   "sha256": "3889708068d7a694aa8b8649cd52cbca0aac402fda4d755707856c1a9fc1bddd",
+   "crc32": 3556910371
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/40.png",
+   "size": 985281,
+   "sha256": "a2e4cc96ca3581e3a7f6d493a8d8c7dd793ba67c47caf968bc12334c1639351d",
+   "crc32": 1061601007
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/41.png",
+   "size": 664699,
+   "sha256": "69ce63d3df48262159a60645be50ec4f15012cac58b6b7c5e9ee9696e06beb97",
+   "crc32": 3847670098
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/42.png",
+   "size": 193666,
+   "sha256": "bcc41f310a5f9fc69066abaa65ae8fa361a1b9793e583178e157b8724dcb3878",
+   "crc32": 1042715119
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-911-gt3-rs/textures/43.png",
+   "size": 156352,
+   "sha256": "daa3067bb961ade6c40841cd62a49190d2f00fdbedf5a7323673c040974953e3",
+   "crc32": 1305566021
   },
   {
    "path": "source/vehicle-integration/assets/porsche-cayenne-turbo-gt/CREDITS.md",
@@ -3612,6 +3960,450 @@
    "size": 84,
    "sha256": "95eb71a0c03c5966798a479680638c6334b2d1d9c176205773e7465ac95f9061",
    "crc32": 3751507427
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/CREDITS.md",
+   "size": 672,
+   "sha256": "b8497c1ffaa8501a6eb7912e9455c2ba98b56986bb652ac161efb2dae8f02081",
+   "crc32": 2981556731
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/geometry-0-0.bin",
+   "size": 7089288,
+   "sha256": "b02ea8d217cff5d291092a40c40fe45c9fba553ff58b641a0fcdbe413c5be5b9",
+   "crc32": 3208680156
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/geometry-1-0.bin",
+   "size": 7485600,
+   "sha256": "a4278386bf1815b6c8cfbc97fea0459f87a39e5623a015bb1374665d62c7b804",
+   "crc32": 262628316
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/geometry-1-1.bin",
+   "size": 7358080,
+   "sha256": "a784f2f301baa95418605bce99b391c8b63a2de999f2f35a6bff5124f61665e3",
+   "crc32": 155294998
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/geometry-1-2.bin",
+   "size": 5471000,
+   "sha256": "6a3d951356b06e46037464c548314c0633ade5f6d73566cec331730ac648f05d",
+   "crc32": 237488901
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/geometry-2-0.bin",
+   "size": 7496304,
+   "sha256": "66ab24acda1cc05ebc19d821a04c09bfe673761f99cfac1a3de70bfc7458ae88",
+   "crc32": 974797941
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/geometry-2-1.bin",
+   "size": 4430952,
+   "sha256": "e9562521ad39c3f9ad5c6f7d0ac741590b4c230e39dd62e408ad0655eb9d1f02",
+   "crc32": 800717667
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/geometry-3-0.bin",
+   "size": 1390208,
+   "sha256": "2a89adfe9e7b71a43a37d401b428dd31cabdb61ff63c3adb2da4f6c23d0a2ed0",
+   "crc32": 633890141
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/integrity.json",
+   "size": 6042,
+   "sha256": "554572630eacdec44d6a4166c37361804ac542851fc77f7fd211d47db99cda1d",
+   "crc32": 354391846
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/model.gltf",
+   "size": 379399,
+   "sha256": "836764e3452baf24088dc9440cdf7486a99df680e7a3ebacd87e772a0360d2fa",
+   "crc32": 4233700544
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/00.png",
+   "size": 132194,
+   "sha256": "2b0448d6619891fb3c1268a02faa3fa1473de950247144574d0b240e74f1b48e",
+   "crc32": 2466724850
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/01.png",
+   "size": 13211,
+   "sha256": "2ae9af740af98fc3874302d62557aec2da96059c9e3ff89e7e3dfd3feafd4e83",
+   "crc32": 3335785335
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/02.png",
+   "size": 86,
+   "sha256": "e528f03e05b21fca7595d1e9d5bd79822eefe5d5897dfc54faca06d6ccb01fa4",
+   "crc32": 712041696
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/03.png",
+   "size": 99,
+   "sha256": "e879195a7012e7aaf8d264ddd8ae3d6e90d61858e2a1942b2649caa14d30ee81",
+   "crc32": 3101393596
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/04.png",
+   "size": 86,
+   "sha256": "5186ab3dabc86321ccbdd796a9ca45664ea461cc2c5bb9cf2ed54499d074927c",
+   "crc32": 1862753464
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/05.png",
+   "size": 184732,
+   "sha256": "c9e5e707aa484b336c3482e67e7bdeafdc86e4916ad7b2e4a1acb2e61c77b490",
+   "crc32": 1667416428
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/06.png",
+   "size": 99,
+   "sha256": "e879195a7012e7aaf8d264ddd8ae3d6e90d61858e2a1942b2649caa14d30ee81",
+   "crc32": 3101393596
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/07.png",
+   "size": 86,
+   "sha256": "5a5d3e701c08809b84a7c50504012b3d723cccc2c43b03b533ed0b6694c55417",
+   "crc32": 31874645
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/08.png",
+   "size": 86,
+   "sha256": "5186ab3dabc86321ccbdd796a9ca45664ea461cc2c5bb9cf2ed54499d074927c",
+   "crc32": 1862753464
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/09.png",
+   "size": 7045,
+   "sha256": "d87c5b9861077ce933c3b6d313fe0bee253af5aba16d365ca76486e673837ce3",
+   "crc32": 4101464938
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/10.png",
+   "size": 6532,
+   "sha256": "e215f5a370584f3c155cb093156013abe06626577c8584493785595268b7b73d",
+   "crc32": 3591036635
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/11.png",
+   "size": 11748,
+   "sha256": "76220c44aa103dc49bd973fa3aebba0444ce692d9838724f5d9e1254a380de49",
+   "crc32": 1044517434
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/12.png",
+   "size": 74,
+   "sha256": "8c6de45cd0b2e225fe76511d386f9062d4f7a1fe52b0cbce6552e8bf9258141f",
+   "crc32": 3738989135
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/13.png",
+   "size": 1401,
+   "sha256": "4342b26a8c7ee18559e48f2a1c811b0680f49122db584f9e15e2349fe4d90c2f",
+   "crc32": 3349392904
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/14.png",
+   "size": 1097,
+   "sha256": "e19cbe4609c2e34fcdb1929f909c41653630bfcb3ea4b1d162ad842806532160",
+   "crc32": 517913124
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/15.png",
+   "size": 16267,
+   "sha256": "ae485ad3fba3531dfc59159d07fe74f90e38cccee418f81a697d2a7518108481",
+   "crc32": 2231254220
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/16.png",
+   "size": 85167,
+   "sha256": "df6c31722de977dbc87f012578d5356dc5892330537be3feb29f73b950a6057e",
+   "crc32": 4162527956
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/17.png",
+   "size": 137010,
+   "sha256": "354013161d6ea660c884be352a11ef20270abf699a17a312088f96833e7e4564",
+   "crc32": 763057968
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/18.png",
+   "size": 16686,
+   "sha256": "8d33df4b24935c4408707a7962a76a76bf40c02be9ae62101a8961901e6d7cb8",
+   "crc32": 4201971067
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/19.png",
+   "size": 126,
+   "sha256": "8f2645e1677fd0cee45978310cb2d5c4421b8376f57953ca5e4a87bbfaac9920",
+   "crc32": 2719281228
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/20.png",
+   "size": 191043,
+   "sha256": "fd369cf773a8bac6cc0c593f00ffb9dec6c468e2427c3355c6d969bdd1ecde04",
+   "crc32": 4100448625
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/21.png",
+   "size": 8410205,
+   "sha256": "ead52a1a6505ef18337badde1e2c13a1fe03ff6b0bd6948075b7f844bbc9c001",
+   "crc32": 2898733078
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/22.png",
+   "size": 114708,
+   "sha256": "be595e7becef29d91e0e7499ade7af316e28986b704969545e1000351d37a28b",
+   "crc32": 1556034499
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/23.png",
+   "size": 35636,
+   "sha256": "c2631c1424efd0a7ae9f3d0146499cd27a14a52139d3a8a0ab1b278fab61448c",
+   "crc32": 3855803505
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/24.png",
+   "size": 10203,
+   "sha256": "092807e96655f9a541d9732c45625e8169720664b9194aceebe9a298e65a896e",
+   "crc32": 1783421509
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/25.png",
+   "size": 666,
+   "sha256": "bde881c60e22f3785cf190a93eba9460bba075c9144855e6ca239d7113b9e171",
+   "crc32": 1367026080
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/26.png",
+   "size": 131556,
+   "sha256": "a30d6b1ca7f499b0e2ef5257e2d51bcc98224667da4ac4a1607478273514739f",
+   "crc32": 1487505481
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/27.png",
+   "size": 416,
+   "sha256": "5637b3baaabdbe0b4a2ab644e601e56c13a27e41427b6da3340ecabd4be3f216",
+   "crc32": 4174737236
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/28.png",
+   "size": 1482,
+   "sha256": "c97851fd04f976513e20c46192601715d256dec25933c4c61896bf21957b956e",
+   "crc32": 2122981239
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/29.png",
+   "size": 245315,
+   "sha256": "24bcb35694aafc08a8ba4d53653cde8b805e646e08b50f3982ef9f10ee416829",
+   "crc32": 1565298681
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/30.png",
+   "size": 138417,
+   "sha256": "15cef8b7146331b691091ce6ade5dfc1dcbfa12a9b305af91447c8b2044ebb0e",
+   "crc32": 1980726632
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/31.png",
+   "size": 2186,
+   "sha256": "fac3b129cca02aebd573b6494b75a27604c6bd4c201e6a32ff726c617e5d7996",
+   "crc32": 3723967686
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/32.png",
+   "size": 2173,
+   "sha256": "d254c1235ce3ae786039841acdf38673713ca95a047aa935b45fcc5486f6c9f2",
+   "crc32": 2560770860
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/33.png",
+   "size": 8739,
+   "sha256": "18b97292f563eac5ce839894ccc2f194321242635bdfbd700ecfc22d72d7f4d0",
+   "crc32": 2994505696
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/34.png",
+   "size": 74994,
+   "sha256": "6c5f4d86c2674505276a4c6589c3c0401b44d722b5038c36c78a71952514d924",
+   "crc32": 268620036
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/35.png",
+   "size": 5152,
+   "sha256": "61f9913c82e1439814810be394783538dfbde9235590d99405f24653d85d4d9e",
+   "crc32": 1023861638
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/36.png",
+   "size": 192034,
+   "sha256": "65199f01497baf366fad63d1910b3a33fea77b0b454525fb7d8948622bd97bc5",
+   "crc32": 3710723374
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/37.png",
+   "size": 359943,
+   "sha256": "e6d1ad2824ae22f5e45005dbccd50b650bbd18e92028e552f47e09be3a688516",
+   "crc32": 3202579291
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/38.png",
+   "size": 590762,
+   "sha256": "b201760bdea463b2b3ef0182881ff12bd0f4d1882cf9d6b5427258b8176ce16f",
+   "crc32": 3130268652
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/39.png",
+   "size": 289007,
+   "sha256": "67415dc6c7117203f5d7c50267eb00847abffec37ecaa540c6c0bc96685c1caf",
+   "crc32": 1069206336
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/40.png",
+   "size": 2219,
+   "sha256": "e7b4e014382e1a9302665aa4a1d285f71cc3d3c8f8755436689aed7151ede08c",
+   "crc32": 2063302276
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/41.png",
+   "size": 2206,
+   "sha256": "a79ed42a76bb4e5959bd38cbf258a7a8312e70c8394cf347b7ebbadeabffa2dd",
+   "crc32": 2901961891
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/42.png",
+   "size": 4607,
+   "sha256": "6606ec68b630e29fa3188563ccbc3fdf877afbe7c34974ab8fbd5bf9065b7212",
+   "crc32": 803948290
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/43.png",
+   "size": 99,
+   "sha256": "b5979174ca662c4d045a5f2aa203acdc5b3ebbfce5c44ffdf980a211f7d21567",
+   "crc32": 1639460804
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/44.png",
+   "size": 86,
+   "sha256": "da17ef25acef3deb162a83349c365715f22548a9bd2dfe6d05698420c85399dd",
+   "crc32": 2014669100
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/45.png",
+   "size": 396604,
+   "sha256": "714793de3a59941f0d61ca5e657b887a1806f758b1448559ea4edd928c334b74",
+   "crc32": 2100165630
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/46.png",
+   "size": 1320,
+   "sha256": "cb66a6e5e752bd09f558badbdcca30dd2bc2a00e08a25329aabd49588d215c0a",
+   "crc32": 2999611252
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/47.png",
+   "size": 4690,
+   "sha256": "b3f95d1a97b3aa394dc1a7cbdd59d814478c0c3924e90f9ddb7f47c287e0bc29",
+   "crc32": 2436291783
+  },
+  {
+   "path": "source/vehicle-integration/assets/porsche-mission-x/textures/48.png",
+   "size": 40536,
+   "sha256": "b010dfaebbfaa93735987c9f0bb4f2fea1a2043af4fc1544262a2bb0628f848e",
+   "crc32": 2320147878
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/CREDITS.md",
+   "size": 907,
+   "sha256": "959ddd95bff6437224ad6c172b35c83d1b502f27c0426409a96028ca4e8d8ea3",
+   "crc32": 2420763611
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/RIG-VALIDATION.json",
+   "size": 934,
+   "sha256": "5a8dd275332fffb4354cae2af4a164bbf25da2f970b6b48efa28a0ff0474881a",
+   "crc32": 2017683961
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/badges.png",
+   "size": 105953,
+   "sha256": "c36027ceb126c70bdca106adb341d7e522e8e4ebbfd8a9068a3dbc2923c77a1b",
+   "crc32": 2998810415
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-00.bin",
+   "size": 6985676,
+   "sha256": "7498abdb68ed30569f5d827433fe0f39a635d38f9d7ba0d0d52972b8ceb14d3b",
+   "crc32": 2873321252
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-01.bin",
+   "size": 6585504,
+   "sha256": "cd14211d741c761b3087a25e6141e791560fecdd44c724a1e53aeff8d460bf7b",
+   "crc32": 3074199505
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-02.bin",
+   "size": 3557364,
+   "sha256": "854e094baf957bacdb94769874c0fd399925679b458045b7814caa217869329a",
+   "crc32": 2902313225
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-03.bin",
+   "size": 4575408,
+   "sha256": "bfcc583a0d1d9edcf2ae0bd081f41ff01da845632a3b6abb1bfb4e20c0ea0d7d",
+   "crc32": 2793019661
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-04.bin",
+   "size": 6991388,
+   "sha256": "cc28d9920898988dc77ef2839554243d62b360908816e99c554d3de89c53b7fa",
+   "crc32": 876141904
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-05.bin",
+   "size": 6374556,
+   "sha256": "aa37fdb65f4f1ad704a05cde00ce4eab7c27c057c298d43fca2436e506a7c912",
+   "crc32": 4264309319
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-06.bin",
+   "size": 6716772,
+   "sha256": "627270bb83df8a576915221d9927bd2c9520916bbe9f28af540f417346604dba",
+   "crc32": 1868693889
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-07.bin",
+   "size": 6026736,
+   "sha256": "1e84600994aee445757aaa92142d5d59440aa6e3900b5174a1902453b72728c5",
+   "crc32": 4225891598
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-08.bin",
+   "size": 6371256,
+   "sha256": "32f6059e1ed209e8b0a9f5fb2733fee03e351a87a7a5cb760af5cfa805d0d69b",
+   "crc32": 4186927104
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-09.bin",
+   "size": 6693744,
+   "sha256": "d7d327b7d432121ab44377a197534bb15b5d33ba1736be9118f3c3b6fcccab93",
+   "crc32": 2498047886
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/geometry-10.bin",
+   "size": 3156096,
+   "sha256": "a9ed251209c72c269a039b12a1bf6877c99b030f2be0f825d59d337a963219cf",
+   "crc32": 1958234877
+  },
+  {
+   "path": "source/vehicle-integration/assets/rolls-royce-phantom-extended/model.gltf",
+   "size": 59928,
+   "sha256": "c40601767ccdb4f27fbfa70eadc65430ddc614070e35f09c37378a50c046e015",
+   "crc32": 1152432406
   },
   {
    "path": "source/vehicle-integration/assets/xiaomi-su7-ultra/source/xiaomi_su7_ultra_buffer0.bin",
@@ -4905,9 +5697,9 @@
   },
   {
    "path": "v6/districts.js",
-   "size": 23569,
-   "sha256": "17b2ea5bec38fed59b0d5454d2c54620bf78ee517a09646c662dab5ec8e7f23a",
-   "crc32": 3210064474
+   "size": 23846,
+   "sha256": "5b5e9e4bf338142bf580e33ac5dc96aa5f7b84e9cbef4a0005a99f3bf2650663",
+   "crc32": 2474538524
   },
   {
    "path": "v6/geo/basin.glb",
@@ -5031,9 +5823,9 @@
   },
   {
    "path": "v6/quarter.js",
-   "size": 20346,
-   "sha256": "00e46bddf27ad6f23575249092806625654ee6cb11b55be991bf61c3cf28e523",
-   "crc32": 1351291896
+   "size": 20584,
+   "sha256": "661860e91f12309afa50a83f0364b14d7e8d16cd46ffc6951e882e26d656c2fb",
+   "crc32": 330191175
   },
   {
    "path": "v6/rooms.ktx2",
@@ -5139,9 +5931,9 @@
   },
   {
    "path": "v6/streets.js",
-   "size": 12091,
-   "sha256": "52b78020cfd618648ed2c985f6e3f56ffc367f3cd8e50679361894976ef94b1e",
-   "crc32": 2223022690
+   "size": 12429,
+   "sha256": "f586914e8495cf5cbfa33e36f8522ae166e4d963e27e1fa7da1f6f605099e24d",
+   "crc32": 2673765929
   },
   {
    "path": "v6/tex/Artwork-base.ktx2",
@@ -6345,9 +7137,9 @@
   },
   {
    "path": "vh-car-media.js",
-   "size": 36876,
-   "sha256": "382850518afb425745962b3e8406a4aa230ebfb36385efb454778fcf01da63b4",
-   "crc32": 676415528
+   "size": 69549,
+   "sha256": "6caf2024e49f3a6338a8873fada0d922b9c8e4f485521dd6ba535aa9d0bcbe47",
+   "crc32": 3160042042
   },
   {
    "path": "vh-media.js",

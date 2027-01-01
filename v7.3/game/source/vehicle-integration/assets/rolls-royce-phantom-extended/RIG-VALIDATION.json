@@ -1,0 +1,33 @@
+{
+  "sourceSHA256": "9ee398afe4582e8a3d6356420070d3b1b0df13bc07444fcd36c74578428b90a8",
+  "sourceTriangles": 773765,
+  "sourceVertices": 2317137,
+  "originalMeshes": 49,
+  "exactPositionDuplicateFaces": 0,
+  "sideGlassSourceTriangleCount": 9858,
+  "sideGlassSourceAreaMm2": 7056156.639298825,
+  "sideGlassRepartitionedAreaMm2": 7056156.704660483,
+  "sourceSurfaceAreaMm2": 181851607.49905655,
+  "repackedSurfaceAreaMm2": 181851607.56441814,
+  "repackedTriangles": 774741,
+  "repackedVertices": 2319070,
+  "repackedMeshes": 59,
+  "roles": {
+    "body": 443536,
+    "wheel0": 43796,
+    "wheel1": 43796,
+    "FR": 48600,
+    "FL": 48605,
+    "RR": 25598,
+    "RL": 25602,
+    "wheel2": 43796,
+    "wheel3": 43796,
+    "steering": 3056,
+    "hubcap1": 1140,
+    "hubcap0": 1140,
+    "hubcap3": 1140,
+    "hubcap2": 1140
+  },
+  "imageSHA256": "c36027ceb126c70bdca106adb341d7e522e8e4ebbfd8a9068a3dbc2923c77a1b",
+  "assetBytes": 64200381
+}

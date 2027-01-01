@@ -21,7 +21,31 @@ export const CAYENNE_ROAD=Object.freeze({mass:2220,L:2.895,lf:1.36,lr:1.535,trac
   rack:.588,pitchCompliance:.035,rollCompliance:.046,coast:.28,roadPower:.78,
   gears:manualRatios(4.71,3.14,2.11,1.67,1.29,1,.84,.67),final:2.95,reverseRatio:3.32,wheelRadius:.3739,
   idle:750,torqueLo:2300,torqueHi:4500,peakRpm:6000,redline:6800,shiftTime:.115});
-export const ROAD_PHYSICS=Object.freeze({xiaomi_su7_ultra:SU7_ROAD,mercedes_amg_gt_black_series:AMG_ROAD,porsche_cayenne_turbo_gt:CAYENNE_ROAD});
+// 992 911 GT3 RS; manufacturer 2022 EU technical data. Chassis, tyre and
+// steering/PDK control approximations are for the game, not vehicle telemetry.
+export const GT3_ROAD=Object.freeze({mass:1450,L:2.457,lf:1.5,lr:.957,track:1.587055,trackFront:1.60364,trackRear:1.57047,height:.43,inertia:1680,
+  power:386000,torque:465,frontDrive:0,wheelEfficiency:.92,top:296/3.6,reverseTop:10.5,mu:1.39,cdA:.862,cLiftA:2.08,rr:.012,
+  rack:.53,steeringRatio:14.1,pitchCompliance:.018,rollCompliance:.023,coast:.40,roadPower:.75,rearSteerLow:.15,rearSteerHigh:.08,
+  gears:manualRatios(3.75,2.38,1.72,1.34,1.11,.96,.84),final:4.27,reverseRatio:3.42,wheelRadius:.3672,
+  idle:950,torqueLo:6300,torqueHi:6300,peakRpm:8500,redline:9000,shiftTime:.065,launchRpm:5700});
+// Mission X is a concept. Porsche's 2023 target of ~1 PS/kg and dimensions
+// inform these hypothetical 1,500 kg, fixed-reduction AWD game-only values.
+export const MISSION_X_ROAD=Object.freeze({mass:1500,L:2.73,lf:1.48,lr:1.25,track:1.663405,trackFront:1.63421,trackRear:1.69260,height:.43,inertia:1950,
+  power:1500*735.49875,torque:1060,frontDrive:.40,wheelEfficiency:.94,top:330/3.6,reverseTop:8.33,mu:1.41,cdA:.80,cLiftA:2.45,rr:.012,
+  rack:.53,pitchCompliance:.017,rollCompliance:.022,coast:.85,roadPower:.62,
+  electric:true,gears:manualRatios(1),final:9.3,reverseRatio:1,wheelRadius:.3764,
+  idle:0,redline:24000});
+// Phantom VIII Extended: reference manufacturer's China market brochure, 2017
+// architecture with 2022 Series II body; ZF-like 8AT ratios and chassis are game
+// models, not factory calibration. Give the separate car long wheelbase,
+// softer response and road-biased grip, not a mass-scaled sports car.
+export const PHANTOM_ROAD=Object.freeze({mass:2745,L:3.772,lf:1.86,lr:1.912,track:1.657,height:.65,inertia:6850,
+  power:420000,torque:900,frontDrive:0,wheelEfficiency:.85,top:250/3.6,reverseTop:9.3,mu:1.04,cdA:.93,cLiftA:0,rr:.014,
+  rack:.62,pitchCompliance:.042,rollCompliance:.059,coast:.20,roadPower:.75,rearSteerLow:.15,rearSteerHigh:.06,
+  gears:manualRatios(5,3.20,2.14,1.72,1.31,1,.82,.64),final:2.81,reverseRatio:3.46,wheelRadius:.3958,
+  idle:650,torqueLo:1700,torqueHi:4000,peakRpm:5000,redline:5900,shiftTime:.19,throttleRate:2.6});
+export const ROAD_PHYSICS=Object.freeze({xiaomi_su7_ultra:SU7_ROAD,mercedes_amg_gt_black_series:AMG_ROAD,porsche_cayenne_turbo_gt:CAYENNE_ROAD,
+ porsche_911_gt3_rs:GT3_ROAD,porsche_mission_x:MISSION_X_ROAD,rolls_royce_phantom_extended:PHANTOM_ROAD});
 export function makeRoadCar(yaw=0,u=0,profile=SU7_ROAD){
   if(typeof profile==='string')profile=ROAD_PHYSICS[profile];
   if(!profile)throw Error('Unknown road vehicle profile');
@@ -35,6 +59,13 @@ export function resetRoadCar(s,yaw=0,u=0){
 // Locked driveline speed + slipping launch clutch/converter. Select one physical ratio at a
 // time, cut torque during shifts, and cap tractive power at the engine rating. No added boost.
 function gearedForce(s,c,abs,track){
+  if(c.electric){
+    // Fixed ratio, constant torque then rated-power envelope; no idling ICE,
+    // simulated clutch slip or phantom gear shifts for the concept BEV.
+    s.rpm=abs*c.final/c.wheelRadius*(60/(2*Math.PI));s.forwardGear=1;s.shiftLeft=0;
+    const torqueLimit=c.torque*c.final*c.wheelEfficiency/c.wheelRadius;
+    return Math.min(torqueLimit,c.power*c.wheelEfficiency/Math.max(abs,.1))*lim((c.redline*1.045-s.rpm)/(.045*c.redline),0,1);
+  }
   const rpmAt=(ratio)=>abs*ratio*c.final/c.wheelRadius*(60/(2*Math.PI));
   let i=s.forwardGear-1;
   if(s.gear>0 && s.shiftLeft<=0){
@@ -44,7 +75,7 @@ function gearedForce(s,c,abs,track){
   }
   if(s.gear<0)i=0;s.forwardGear=i+1;
   const ratio=s.gear<0?c.reverseRatio:c.gears[i],locked=rpmAt(ratio);
-  const rpm=Math.max(c.idle+(Math.min(1,s.throttle*1.6))*(c.torqueLo-c.idle),locked);
+  const rpm=Math.max(c.idle+(Math.min(1,s.throttle*1.6))*((c.launchRpm??c.torqueLo)-c.idle),locked);
   s.rpm=Math.min(rpm,c.redline);
   const torque=c.torque*Math.min(1,.55+.45*rpm/c.torqueLo);
   const rated=c.power/Math.max(1,rpm*(Math.PI/30));
@@ -69,7 +100,7 @@ function tick(s,input,e,contact){
   } else s.dwell=0;
   s.heldDirection=dir;
   // Rear parking brake is independent. Driver override cuts motor torque when both pedals are active.
-  s.throttle=approach(s.throttle,(brake||pb)?0:gas,H*((brake||pb)?22:gas>s.throttle?3.7:10));
+  s.throttle=approach(s.throttle,(brake||pb)?0:gas,H*((brake||pb)?22:gas>s.throttle?(c.throttleRate??3.7):10));
   s.brake=approach(s.brake,brake,H*(brake>s.brake?14:16));
   const wet=lim(val(e.wet),0,1),ice=lim(val(e.ice),0,1),flat=e.flat?1:0;
   const mu=c.mu*(1-wet*.29)*(1-ice*.75)*(1-.58*flat);
@@ -86,7 +117,10 @@ function tick(s,input,e,contact){
   // must reserve lateral force before spending grip on motor torque; prioritising 1 MW of
   // drive first made a W+D turn power-spin even on dry pavement in the original integration.
   const rackTan=Math.tan(s.steer);
-  const steerUtil=lim(Math.abs(rackTan)*speedSq/(c.L*available),0,.96);
+  // Low-speed opposite steering shrinks the swept turn; high-speed parallel
+  // steering stabilises it. These new-car rear-steer ratios are approximations.
+  const rearTan=c.rearSteerLow?Math.tan(s.steer*(-c.rearSteerLow+(c.rearSteerLow+c.rearSteerHigh)*lim((abs-5)/15,0,1))):0;
+  const steerUtil=lim(Math.abs(c.rearSteerLow?rackTan-rearTan:rackTan)*speedSq/(c.L*available),0,.96);
   const grade=lim(val(e.grade),-.5,.5),bank=lim(val(e.crossfall),-.3,.3);
   const slope=1/Math.sqrt(1+grade*grade+bank*bank),weight=m*G*slope;
   const aero=.5*1.225*u*u,down=aero*c.cLiftA,weightTotal=weight+down;
@@ -112,10 +146,10 @@ function tick(s,input,e,contact){
   let sumX=gravity+drag,sumY=sideGravity,moment=0;
   let maxRatio=0;
   for(let i=0;i<4;i++){
-    const f=i<2,left=(i&1)===0,X=f?c.lf:-c.lr,Y=(left?1:-1)*t*.5;
+    const f=i<2,left=(i&1)===0,X=f?c.lf:-c.lr,Y=(left?1:-1)*(f?(c.trackFront??t):(c.trackRear??t))*.5;
     const load=s.loads[i],limit=mu*load;
     // Ackermann: inside wheel steers farther, both front contact normals share a turn centre.
-    const delta=f?Math.atan2(rackTan,1-Y*rackTan/c.L):0;
+    const delta=f?Math.atan2(rackTan,1-Y*(c.rearSteerLow?rackTan-rearTan:rackTan)/c.L):c.rearSteerLow?Math.atan2(rearTan,1-Y*(rackTan-rearTan)/c.L):0;
     s.angles[i]=delta;
     const co=Math.cos(delta),si=Math.sin(delta);
     const cx=u-r*Y,cy=v+r*X,wx=co*cx+si*cy,wy=-si*cx+co*cy;

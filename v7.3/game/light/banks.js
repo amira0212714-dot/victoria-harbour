@@ -297,6 +297,12 @@ export async function prepare(T,lite){
    await Promise.all([...photos74]);
    const cap=lite?32:54,width=lite?1:2;
    const wanted=pictures.filter(t=>t.nearest<380).sort((a,b)=>a.nearest-b.nearest).slice(0,cap);
+   // Replacements can invalidate the initial bank photo working set while
+   // their models load. Vacate non-priority entries before filling the final set.
+   const wantedSet=new Set(wanted);
+   for(const t of [...active])if(!wantedSet.has(t)){
+    staged.delete(t);t.photo.value.dispose();t.photo.value=atlas;t.mix.value=0;active.delete(t)
+   }
    const todo=wanted.filter(t=>!active.has(t)&&!t.busy&&clock>=t.next).slice(0,Math.max(0,cap-active.size));
    async function upload(){
     let n=0;
@@ -313,7 +319,11 @@ export async function prepare(T,lite){
     await Promise.all(todo.slice(i,i+width).map(schedulePhoto74));
     await upload();
    }
-   return {wanted:wanted.length,resident:wanted.filter(t=>active.has(t)).length,ms:performance.now()-start};
+   // A successfully uploaded initial photo is already the final facade;
+   // do not animate the distant atlas into it after the loading panel closes.
+   for(const t of wanted)if(active.has(t)&&!staged.has(t))t.mix.value=1;
+   const resident=wanted.filter(t=>active.has(t)&&!staged.has(t)&&t.mix.value===1).length;
+   return {wanted:wanted.length,resident,ms:performance.now()-start};
   }
   let lastX=Infinity,lastY=Infinity,lastZ=Infinity;
   function update(cam,force=false){
@@ -381,30 +391,21 @@ export async function prepare(T,lite){
    }
   }
   scene.add(root);root.updateMatrixWorld(true);
-  async function preload(cam){update(cam,true);await Promise.all(chunks.map(c=>c.job).filter(Boolean));update(cam,true)}
+  async function preload(cam){
+   update(cam,true);await Promise.all(chunks.map(c=>c.job).filter(Boolean));update(cam,true);
+   await Promise.all(chunks.map(c=>c.job).filter(Boolean));update(cam,true);
+   return {missing:chunks.filter(c=>c.nearest<104&&!c.meshes).map(c=>c.name)};
+  }
   function replaceClock(b){
    if(b.label!=='尖沙咀鐘樓'||!buildings.includes(b)||b.style!==-1)throw Error('clock mismatch');
-   b.replaced6=true;
-   if(b.body){
-    b.body.visible=false;root.remove(b.body);
-    const ix=occluders.indexOf(b.body);if(ix>=0)occluders.splice(ix,1);
-    b.body.material.dispose();b.body=null;
-   }
-   compact(b.block);
+   replaceZone([b]);
   }
   function replaceCourt(rows,plots=hkC3){
    if(rows.length!==2||rows.some(b=>!buildings.includes(b)||!(b.c3Sill||b.tstSill)||!plots.has(b)))throw Error('C3 plot mismatch');
-   for(const b of rows){
-    b.replaced6=true;
-    for(const k of ['body','lower','shop']){
-     const o=b[k];if(!o)continue;
-     const i=occluders.indexOf(o);if(i>=0)occluders.splice(i,1);
-     o.visible=false;root.remove(o);o.material.dispose();b[k]=null;
-    }
-    compact(b.block);
-   }
+   replaceZone(rows);
   }
   function replaceZone(rows){
+   const dirty=new Set();
    for(const b of rows){
     if(b.replaced6)continue;
     b.replaced6=true;
@@ -413,8 +414,9 @@ export async function prepare(T,lite){
      const i=occluders.indexOf(o);if(i>=0)occluders.splice(i,1);
      o.visible=false;root.remove(o);o.material.dispose();b[k]=null;
     }
-    compact(b.block);
+    dirty.add(b.block);
    }
+   for(const block of dirty)compact(block);
   }
   return {root,preload,preloadPhotos74,update,setNight7,buildings,replaceZone,sections,active,chunks,city,occluders,replaceClock,replaceCourt,terraces:[...tstC3],replaceTerraces:()=>replaceCourt([...tstC3],tstC3),loadK};
  }
