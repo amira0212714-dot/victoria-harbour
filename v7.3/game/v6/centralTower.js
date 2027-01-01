@@ -1,3 +1,4 @@
+import {weatherSurface74} from '../light/atmosphere.js';
 import {addRoom74} from '../light/interiors.js';
 // HK-C3. Scale and alignment from the existing P1 / P2 plots. The skyline is
 // independently streamable without fetching close geometry or its textures.
@@ -53,7 +54,10 @@ export function finish(T,params,maps,range,key,far,probes,day){
       float fC3=(.19+.48*edgeC3)*(1.-smoothstep(9.,55.,hC3));
       outgoingLight+=fC3*(localC3-.45*reflectedLight.indirectSpecular);
       #include <opaque_fragment>`);
-    if(lobby74||office74)addRoom74(sh,day,lobby74?'2.':'0.');
+    if(lobby74||office74){
+      addRoom74(sh,day,lobby74?'2.':'0.');
+      weatherSurface74(sh,lobby74?'.59':'.92');
+    }
    };
  }
  return mat;

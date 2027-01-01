@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>維港風雲 V7.4 ｜ 本機開發交接</title>
+<style>
+:root{color-scheme:dark;font:16px/1.72 system-ui,sans-serif;color:#e9f3f8;background:#081826}
+body{max-width:1020px;margin:auto;padding:clamp(18px,4vw,60px)}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #366071;padding-bottom:16px}
+h1,h2{line-height:1.3}h1{font-size:clamp(28px,6vw,52px);margin:32px 0 8px}h2{font-size:22px;margin-top:40px}
+a{color:#80e5df;text-underline-offset:5px}a:hover{color:white}p,li{color:#bdd0db}strong{color:#ffe1a0}
+nav{display:flex;flex-wrap:wrap;gap:9px 22px;margin:14px 0}section{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}
+td,th{padding:9px 12px;border-bottom:1px solid #213d50}th{color:#b5cdd6;background:#102b3c;font-weight:500;white-space:nowrap}td:first-child{white-space:nowrap}td:last-child{min-width:150px}td:nth-child(n+2):nth-child(-n+5){font-variant-numeric:tabular-nums;text-align:right}
+small{color:#9db7c9;overflow-wrap:anywhere}footer{margin:38px 0;border-top:1px solid #366071;padding-top:12px}
+</style>
+<header><b>維港風雲　/　V7.4</b><a href="/">進入本機遊戲 ↗</a></header>
+<h1>兩岸街景與日夜光影</h1>
+<p>本機交接版　<strong>尚未發布</strong>　由小安管理版本與備份。</p>
+<nav><a href="progress.md">完整開發紀錄</a><a href="../v7/extra74/audit.csv">構件測量 CSV</a><a href="../v7/landmarks74.csv">地標定位 CSV</a><a href="../v7/sources.txt">素材來源</a></nav>
+<h2>全圖增量</h2>
+<p>點選區名以遊戲的固定機位查看該區。數字取自原地塊清單與 V7.4 補件，代表配置數量。地標欄列出本輪新增構件所對應的原有模型。</p>
+<section><table><thead><tr><th>區域</th><th>普通樓宇</th><th>補窗</th><th>天台補件</th><th>天橋燈</th><th>地標</th></tr></thead><tbody><tr><td><a href="/?view=vh7tst">尖沙咀</a></td><td>53</td><td>7</td><td>3</td><td>16</td><td>1881</td></tr>
+<tr><td><a href="/?view=vh7east">尖東</a></td><td>42</td><td>1</td><td>5</td><td>13</td><td>K11 MUSEA</td></tr>
+<tr><td><a href="/?view=vh7jordan">佐敦</a></td><td>84</td><td>9</td><td>4</td><td>0</td><td>—</td></tr>
+<tr><td><a href="/?view=vh7hung">紅磡</a></td><td>126</td><td>7</td><td>10</td><td>56</td><td>紅館、紅磡站</td></tr>
+<tr><td><a href="/?view=vh7central">中環</a></td><td>40</td><td>4</td><td>2</td><td>29</td><td>IFC</td></tr>
+<tr><td><a href="/?view=vh7admiralty">金鐘</a></td><td>51</td><td>3</td><td>1</td><td>25</td><td>太古廣場</td></tr>
+<tr><td><a href="/?view=vh7wan">灣仔</a></td><td>111</td><td>5</td><td>4</td><td>11</td><td>合和中心、中環廣場、會展、金紫荊</td></tr>
+<tr><td><a href="/?view=vh7causeway">銅鑼灣</a></td><td>81</td><td>5</td><td>4</td><td>41</td><td>時代廣場</td></tr>
+<tr><td><a href="/?view=vh7sheung">上環</a></td><td>90</td><td>16</td><td>8</td><td>0</td><td>大館、信德中心、西港城</td></tr>
+<tr><td><a href="/?view=vh7westk">西九</a></td><td>202</td><td>4</td><td>10</td><td>103</td><td>ICC、M+、故宮文化博物館、高鐵站</td></tr>
+<tr><td><a href="/?view=vh7sai">西環</a></td><td>35</td><td>2</td><td>9</td><td>0</td><td>—</td></tr>
+<tr><td><a href="/?view=vh7north">北角</a></td><td>72</td><td>1</td><td>8</td><td>18</td><td>—</td></tr>
+<tr><td><a href="/?view=vh7peak">山頂及半山</a></td><td>113</td><td>0</td><td>40</td><td>0</td><td>山頂建築</td></tr>
+<tr><td><a href="/?view=vh7wham">黃埔</a></td><td>53</td><td>2</td><td>5</td><td>34</td><td>—</td></tr>
+<tr><td><a href="/?view=vh7valley">跑馬地</a></td><td>35</td><td>1</td><td>5</td><td>13</td><td>—</td></tr>
+<tr><td><a href="/?view=vh7yau">油麻地</a></td><td>48</td><td>7</td><td>3</td><td>0</td><td>—</td></tr>
+</tbody></table></section>
+<p>另有 407 組壓頂石及 1,543 組渠蓋框。The Henderson、北角碼頭與九龍寨城公園尚無可靠地塊定位，僅保留概念模型。</p>
+<h2>光照與測試</h2>
+<p>海面與近景玻璃取樣同一天空。手機使用預烘雲場，桌面以低解析度取樣和歷史累積生成雲層。低畫質停用平面反射、陰影及 HDR 後製。其他檔位取決於硬體能力與使用者設定。</p>
+<nav><a href="/?view=bocGate">中銀入口</a><a href="/?view=kcrQuay">九龍海濱</a><a href="/?view=canopy">樹蔭</a><a href="/?view=portrait">人物</a></nav>
+<p>詳細測試範圍與未通過項目見<a href="progress.md">開發紀錄</a>。未逐戶、逐路及逐項互動驗收。realme Neo8 的 30 FPS 與 RTX 5060 Laptop 的 60 FPS 仍為目標，兩台均未實測。</p>
+<footer><small>基準 acd79869803376ea7d16669ee9c8bc72a7c15055<br>原站 <a href="https://victoria-harbour-light.firmtruffle32.chatgpt.site/">victoria-harbour-light.firmtruffle32.chatgpt.site</a> 的發布位置和權限維持原狀。</small></footer></html>

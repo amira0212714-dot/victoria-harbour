@@ -35,6 +35,6 @@ for name in ['central','finish','packed']:
  """)
 for key in ['0.','1.','2.']:
  call=Path('light/interiors.js').read_text().split('`')[3].replace('${mode}',key).replace('${mask}','true').replace('#include <opaque_fragment>','')
- check('window '+key,prefix+room+"""in vec3 vViewPosition,vNormal;uniform float roomSun74;
+ check('window '+key,prefix+room+"""in vec3 vViewPosition,vNormal;uniform float roomSun74,roomLate74;
  vec3 inverseTransformDirection(vec3 a,mat4 b){return normalize(a*mat3(b));}
  void main(){vec3 outgoingLight=vec3(1.),totalEmissiveRadiance=vec3(0.);"""+call+"frag=vec4(outgoingLight,1.);}")

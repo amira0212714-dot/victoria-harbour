@@ -1,3 +1,4 @@
+import {weatherSurface74} from '../light/atmosphere.js';
 // Grid samples in Hong Kong 1980 Grid, compressed to the Map 7 waterfront.
 // First row has a vertex every 10 m to match the walkable trail exactly.
 export function landscape(T,root,ground,foot,grass,raw){
@@ -49,6 +50,7 @@ export function landscape(T,root,ground,foot,grass,raw){
  }
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:0,side:T.DoubleSide,
    normalMap:grass.normalMap,normalScale:new T.Vector2(.33,.33),emissive:0x030609});
+ mat.onBeforeCompile=sh=>weatherSurface74(sh);
  const mountain=new T.Mesh(g,mat);mountain.name='太平山 · 獅子山 / DTM';mountain.userData.hkSeen=true;mountain.userData.p1Block=true;root.add(mountain);
  let seed=806741;const rng=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const sets=Array.from({length:12},()=>[]);
@@ -73,6 +75,7 @@ export function landscape(T,root,ground,foot,grass,raw){
  }
  leaves.setAttribute('color',new T.Float32BufferAttribute(data,3));leaves.computeVertexNormals();
  const timber=new T.MeshStandardMaterial({vertexColors:true,roughness:1,emissive:0x020403});
+ timber.onBeforeCompile=sh=>weatherSurface74(sh);
  const t=new T.Object3D(),col=new T.Color();
  for(const group of sets){
    if(!group.length)continue;

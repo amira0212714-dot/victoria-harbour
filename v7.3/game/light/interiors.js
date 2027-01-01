@@ -100,10 +100,11 @@ vec3 space74(vec3 pos,vec3 eye,vec3 n,float y,float height,float mode,float day)
 }
 `;
 
+export const afterHours74={value:0};
 // Real-time glass in the V6 imported blocks and scaled V7 cabinet backs.
 export function addRoom74(shader,day,mode,mask='true'){
-  shader.uniforms.roomSun74=day;
-  shader.fragmentShader=rooms74+'\nuniform float roomSun74;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.uniforms.roomSun74=day;shader.uniforms.roomLate74=afterHours74;
+  shader.fragmentShader=rooms74+'\nuniform float roomSun74,roomLate74;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     if(${mask}){
       vec3 p74=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
       vec3 n74=inverseTransformDirection(normalize(vNormal),viewMatrix);
@@ -116,6 +117,10 @@ export function addRoom74(shader,day,mode,mask='true'){
         float y74=mod(p74.y-.70,height74);
         float floor74=floor((p74.y-.70)/height74);
         float use74=mode74>.5?1.:.11+.89*smoothstep(.28,.67,noise74(vec2(floor74,floor(dot(n74.xz,p74.xz)*.5))));
+        if(mode74<.5){
+          float leave74=noise74(vec2(floor74+4.,floor(dot(n74.xz,p74.xz)*.3)));
+          use74*=1.-.91*smoothstep(leave74,leave74+.11,.61*roomLate74);
+        }
         float view74=smoothstep(.02,.60,dot(n74,eye74))*(1.-smoothstep(69.,136.,dist74));
         vec3 interior74=space74(p74,eye74,n74,y74,height74,mode74,day74);
         vec3 transmitted74=interior74*mix(.22+use74*1.08,mode74>.5?.88:.55,day74);

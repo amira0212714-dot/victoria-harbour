@@ -1,3 +1,4 @@
+import {weatherSurface74} from './atmosphere.js';
 // Reuse the city's linear PBR generator. XY = tangent normal, Z = perceptual
 // roughness, W = exposed metal. One shared texture, no new material batches.
 export function steelMap(T,set){
@@ -80,4 +81,5 @@ export function finish(shader,maps,kind){
       .replace('#include <normal_fragment_maps>',normalPass);
   }
   shader.fragmentShader=f;
+  weatherSurface74(shader,'(1.-smoothstep(.15,.36,pR))*.74');
 }

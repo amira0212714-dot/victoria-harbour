@@ -35,9 +35,14 @@ function lane(r,free) {
     const h=offsets[(r.id+j)%offsets.length];
     const x=r.x+r.nx*h,z=r.z+r.nz*h;
     if(!clear(r,x,z,free))continue;
-    let lo=0,hi=0;
-    while(lo-.6>=-r.half && clear(r,x+(lo-.6)*r.u,z+(lo-.6)*r.v,free))lo-=.6;
-    while(hi+.6<= r.half && clear(r,x+(hi+.6)*r.u,z+(hi+.6)*r.v,free))hi+=.6;
+    // One 60 cm probe interval skipped a corner on the eastern island.
+    // Work with integer indices to keep both endpoints on the 30 cm grid.
+    const step=.3,last=Math.floor(r.half/step);
+    const open=i=>clear(r,x+step*i*r.u,z+step*i*r.v,free);
+    let left=0,right=0;
+    while(left>-last&&open(left-1))left--;
+    while(right<last&&open(right+1))right++;
+    const lo=left*step,hi=right*step;
     if(hi-lo>=6)return {r,x,z,lo,hi,dir:r.id%2?1:-1};
   }
 }

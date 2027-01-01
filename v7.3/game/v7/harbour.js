@@ -1,3 +1,4 @@
+import {weatherSurface74,breeze74,gust74} from '../light/atmosphere.js';
 import {landmarks74} from './landmarks74.js';
 import {addRoom74} from '../light/interiors.js';
 import {joinery} from './joinery.js';
@@ -29,7 +30,8 @@ function shade(T,maps,letter,day,labels,room){
  m.name='V7 / ironwork';m.userData.pack31=true;m.customProgramCacheKey=()=>'vh74-fittings-'+room;
  m.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,{d7:day,labels73:{value:labels},letter7:{value:letter},tile73:{value:maps.get('marble_01').base},timber73:{value:b.normal},stone73:{value:c.normal},wood7:{value:b.base},plinth7:{value:c.base}});
-  sh.vertexShader='attribute vec2 finish7;attribute float mark7;varying vec2 layer7;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n layer7=vec2(floor(finish7.x*8.+.5),mark7);');
+  Object.assign(sh.uniforms,{breeze74,gust74});
+  sh.vertexShader='uniform float breeze74,gust74;attribute vec2 finish7;attribute float mark7;varying vec2 layer7;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n layer7=vec2(floor(finish7.x*8.+.5),mark7);\n if(layer7.x==7.||layer7.x==9.)transformed.z+=clamp(uv.y,0.,1.)*.0045*(breeze74-1.)*sin(gust74*3.8+mark7);');
   sh.fragmentShader='uniform float d7; uniform sampler2D letter7,wood7,plinth7,labels73,tile73,timber73,stone73;varying vec2 layer7;\n'+sh.fragmentShader
    .replace('#include <map_fragment>',`
     float k7=floor(layer7.x+.5);
@@ -66,7 +68,10 @@ function shade(T,maps,letter,day,labels,room){
     roughnessFactor=k7==4.?.122:k7==9.?.86:k7==8.?.33:k7>4.?.43:clamp(.37*roughnessFactor+(k7==1.?.135:k7==3.?.56:.38),.19,.93);`)
    .replace('#include <emissivemap_fragment>',`
     totalEmissiveRadiance+=ink73*mix(1.52,.17,d7)*vec3(1.,.838,.573)+diffuseColor.rgb*(k7==13.?mix(.87,.043,d7):k7==5.?mix(2.34,.17,d7):k7==6.?mix(1.29,.165,d7):.045*(1.-d7));`);
-  if(room)addRoom74(sh,day,'1.','k7==10.');
+  if(room){
+   addRoom74(sh,day,'1.','k7==10.');
+   weatherSurface74(sh,'float(k7==10.)*.72');
+  }
  };
  return m
 }
@@ -194,11 +199,12 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
     a.dist=ds;group(a.id).next.push(a)
    }
   }
-  let n=0,calls=0,cut=0;
+  let n=0,calls=0,cut=0;const covers=[];
   for(const pool of pools.values()){
    const {rows,next,old,cap}=pool;
    if(!next.length&&!old.length)continue;
    if(next.length>cap){cut+=next.length-cap;next.sort((a,b)=>a.dist-b.dist);next.length=cap}
+   if(next.length&&/^(lightPost|gallerySpan|shop73|stall|housing|deli|arcade)/.test(next[0].id))covers.push(...next);
    n+=next.length;if(next.length)calls+=rows.length;
    if(old.length===next.length&&next.every((a,i)=>a===old[i]))continue;
    for(const {mesh,base,mark}of rows){
@@ -214,6 +220,7 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
    }
    pool.old=next;pool.next=old
   }
+  globals.streetCover74?.set(covers);
   stat.visible=n;stat.batches=calls;stat.trimmed=cut
  }
  return {update,async preload(p){update(p,true);await Promise.all([...jobs]);if(now)update(now,true)},index,pools}

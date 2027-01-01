@@ -1,3 +1,4 @@
+import {weatherSurface74,breeze74,gust74} from '../light/atmosphere.js';
 import {addRoom74} from '../light/interiors.js';
 // Window volumes on existing glass. No per-window mesh, extra light or render target.
 const atlases=new WeakMap(),leafCache=new WeakMap();
@@ -41,6 +42,7 @@ export function bindWindows(o,atlas,day){
   sh.vertexShader='attribute vec4 aperture7; varying float pane74;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n pane74=aperture7.z;');
   sh.fragmentShader='varying float pane74;\n'+sh.fragmentShader;
   addRoom74(sh,day,'0.','pane74>.001');
+  weatherSurface74(sh,'step(.001,pane74)*.84');
  })
 }
 // Each indexed triangle spans both axes of a quad. Recover panel corners after
@@ -104,15 +106,15 @@ function breeze(m,time,foliage,day){
  if(m.userData.breeze7)return;
  m.userData.breeze7=true;
  extend(m,'wind7'+foliage,sh=>{
-  sh.uniforms.windClock7=time;
-  sh.vertexShader='attribute vec2 flex7; uniform float windClock7; varying float leafTone7;\n'+sh.vertexShader.replace('#include <project_vertex>',`
+  sh.uniforms.windClock7=gust74;sh.uniforms.breeze74=breeze74;
+  sh.vertexShader='attribute vec2 flex7; uniform float windClock7,breeze74; varying float leafTone7;\n'+sh.vertexShader.replace('#include <project_vertex>',`
    vec4 plant7=modelMatrix*instanceMatrix*vec4(transformed,1.);
    float t7=windClock7;
    float front7=dot(plant7.xz,vec2(.231,.112));
    float ripple7=dot(plant7.xyz,vec3(1.31,.87,1.56));
    float gust7=sin(t7*1.62-front7)+.41*sin(2.45*t7+front7*.69);
    float flap7=sin(t7*3.24-ripple7)+.39*sin(6.52*t7+ripple7*2.1);
-   plant7.xyz+=vec3(.145,.013,.064)*gust7*flex7.x+vec3(.046,.082,.041)*flap7*flex7.y;
+   plant7.xyz+=(1.+(breeze74-1.)*.245)*(vec3(.145,.013,.064)*gust7*flex7.x+vec3(.046,.082,.041)*flap7*flex7.y);
    leafTone7=.5+.5*sin(ripple7*.88+front7*2.);
    vec4 mvPosition=viewMatrix*plant7;
    gl_Position=projectionMatrix*mvPosition;`);
