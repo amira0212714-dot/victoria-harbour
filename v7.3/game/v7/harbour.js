@@ -208,14 +208,19 @@ export async function installV7({T,driver,loader,lib,root,meshOf,material,maps,d
  async function warm(p){
   const start=performance.now(),order=[...index].sort((a,b)=>distance(a,p)-distance(b,p));
   const plan=stat.preload74={order:order.map(c=>c.id),priority:order.filter(c=>distance(c,p)<373).map(c=>c.id),complete:false};
-  // One district's JSON, extra details and frontage at a time after the entry ring.
-  // No matrix creation or additional draws for distant areas.
-  for(const c of order){
-   if(!prepared.has(c)&&!(performance.now()<c.retry)){
-    await prepare(c);
+  // The entrance ring is complete. Decode remote districts without attaching or
+  // drawing them. At most 2/3 zones (6/9 source jobs) are in flight, not all 16.
+  let cursor=0,overlap=0;plan.peak=0;plan.width=mobile?2:3;
+  async function lane(){
+   for(;cursor<order.length;){
+    const c=order[cursor++];
+    if(prepared.has(c)||performance.now()<c.retry)continue;
+    overlap++;plan.peak=Math.max(plan.peak,overlap);
+    try{await prepare(c);}finally{overlap--}
     await new Promise(r=>setTimeout(r,0));
    }
   }
+  await Promise.all(Array.from({length:plan.width},lane));
   plan.decoded=prepared.size;
   plan.files=index.reduce((n,c)=>n+(prepared.has(c)?(c.kit73?3:2):0),0);
   plan.complete=prepared.size===index.length;

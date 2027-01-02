@@ -20,13 +20,15 @@ async def main():
    await pg.locator('#launchGraphicsBtn11').click();await pg.locator('#launchQuality11').select_option('medium');await pg.locator('#launchBack11').click()
    await pg.locator('#launchControlsBtn11').click();await pg.keyboard.press('Escape');
    await pg.wait_for_timeout(1100)
-   if shots: await pg.screenshot(path=str(pathlib.Path(shots)/f'int12-title-{ww}.png'))
-   print(ww,'first screen requests',reqs, 'state',await pg.evaluate("({gl:__WebGLCount,progress: getComputedStyle(launchStatus11).display,animated:getComputedStyle(document.querySelector('.print12')).animationName,photo:document.querySelector('.skyline12').naturalWidth,quality:localStorage.getItem('hk.harbour.p3.graphics.quality.v1')})"))
-   assert set(reqs)=={"/" if ww==1366 else "/light/index.html","/light/harbour-title.css","/light/harbour-evening12.webp","/light/harbour-title.js"}; assert len(reqs)==4;assert await pg.evaluate('!__WebGLCount && !__vhTitleEnterRequested && getComputedStyle(launchStatus11).display==="none"')
+   if shots: await pg.screenshot(path=str(pathlib.Path(shots)/f'int13-title-{ww}.png'))
+   print(ww,'first screen requests',reqs, 'state',await pg.evaluate("({gl:__WebGLCount,progress: getComputedStyle(launchStatus11).display,animated:getComputedStyle(document.querySelector('.print13')).animationName,photo:document.querySelector('.shore13').naturalWidth,quality:localStorage.getItem('hk.harbour.p3.graphics.quality.v1')})"))
+   assert set(reqs)=={"/" if ww==1366 else "/light/index.html","/light/harbour-title.css","/light/harbour-shore13.avif","/light/harbour-title.js"}; assert len(reqs)==4;assert await pg.evaluate('!__WebGLCount && !__vhTitleEnterRequested && getComputedStyle(launchStatus11).display==="none"')
    # Keep order test deterministic; actual gameplay is tested separately.
    for s in ['assets/engine.js','vh-media.js','light/game.js']:
     await pg.route('**/'+s,lambda route: route.fulfill(content_type='text/javascript',body='window.__seen=(window.__seen||[]).concat(document.currentScript?.src||"module");'))
-   await pg.locator('#launchStart11').click();await pg.wait_for_function('window.__seen?.length===3')
+   await pg.locator('#launchStart11').click()
+   assert await pg.evaluate("getComputedStyle(document.querySelector('.plate13')).display==='none' && getComputedStyle(launchStatus11).borderTopWidth==='0px' && getComputedStyle(launchStatus11).outlineStyle==='none'")
+   await pg.wait_for_function('window.__seen?.length===3')
    assert await pg.evaluate("getComputedStyle(launchStatus11).display!=='none'&&__vhTitleEnterRequested&&__seen[2]==='module'&&!bootScreen.classList.contains('live11')")
    await pg.evaluate("__hkBootProgress(53,'階段');__vhTitleCameraVisible()");assert await pg.evaluate("document.getElementById('bootPct').textContent==='53%'&&bootScreen.classList.contains('live11')")
    await pg.evaluate("__vhTitleSceneReady();__vhTitleEntered()"); assert await pg.evaluate("bootScreen.inert && bootScreen.classList.contains('hidden')")

@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-12",
- "inputStage": "VEH-01-INT-11",
+ "stage": "VEH-01-INT-13",
+ "inputStage": "VEH-01-INT-12",
  "published": false,
  "files": [
   {
@@ -231,15 +231,33 @@
   },
   {
    "path": "index.html",
-   "size": 182114,
-   "sha256": "5448ca3b51869adf3fa31550993d2546cc3188bf5d9b1883a46e93c6fd4e2b98",
-   "crc32": 326217321
+   "size": 182816,
+   "sha256": "d26d29859177876d33b8847b9a386616613c87dc1b3e0a20794f7d25e4891eaf",
+   "crc32": 2000282041
   },
   {
    "path": "light/amg-presentation.mjs",
    "size": 10406,
    "sha256": "237854bc5231c3e9e8bbcb1ea3082a0a7d6132a3fece59992105525e14d28e2e",
    "crc32": 464437968
+  },
+  {
+   "path": "light/arrival-geometry13.mjs",
+   "size": 53196,
+   "sha256": "4c6be123b91b055ca69d0d10b990ec43ba64ccd93bf935fe20f6e809aa0fc356",
+   "crc32": 912223150
+  },
+  {
+   "path": "light/arrival-overview13.mjs",
+   "size": 15394,
+   "sha256": "e913445bbf8ace918d71cee8a6b761a001c5ab84a9ab859615e41ca0e562b2d2",
+   "crc32": 131897583
+  },
+  {
+   "path": "light/arrival-surfaces13.webp",
+   "size": 17012,
+   "sha256": "3900938d2ab119032ec7ec6b8d9e7266db629b1bfa6f348d2beed8eca4267716",
+   "crc32": 16558016
   },
   {
    "path": "light/atmosphere.js",
@@ -291,9 +309,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11820332,
-   "sha256": "d45a1770cd9afda1002474086fc20f9ef78f158453e74d0087e5052476327831",
-   "crc32": 2699320176
+   "size": 11759080,
+   "sha256": "32000927f658f0e2d6eee6e88282385af054e1c53eb42b734a4a01382fbe7652",
+   "crc32": 1284394450
   },
   {
    "path": "light/gt3-presentation.mjs",
@@ -302,34 +320,34 @@
    "crc32": 887732010
   },
   {
-   "path": "light/harbour-evening12.webp",
-   "size": 276488,
-   "sha256": "e00c75819f6ef94fda5b02d41ec40aa1347b372b739965a9a019d4c59e3c33cf",
-   "crc32": 3816327494
-  },
-  {
    "path": "light/harbour-radar.mjs",
    "size": 12549,
    "sha256": "28a7ef3b5a49d44a8af4e75e4027c6726e03db66361d68bd04fde4193f1b5aea",
    "crc32": 4272719410
   },
   {
+   "path": "light/harbour-shore13.avif",
+   "size": 373753,
+   "sha256": "8cd6fb60af8807f2bccabb48154bd9864f8c0169c765108fbbb728bce5861ca6",
+   "crc32": 959547604
+  },
+  {
    "path": "light/harbour-title.css",
-   "size": 13861,
-   "sha256": "9a28f634bf3e517a695d4c5b8952f278bb375ef0516fa5864e42aae6784c864d",
-   "crc32": 2002413549
+   "size": 16386,
+   "sha256": "750df9f9dcc12afb9f8affc2f55e9e7c9336564e494d49a8abe84dd59a3c6526",
+   "crc32": 2710861780
   },
   {
    "path": "light/harbour-title.js",
-   "size": 11096,
-   "sha256": "e13a66278851d38a8c2c5bf268fdcf96b9f19ac780eff5c4be30b960f7d857de",
-   "crc32": 1060183243
+   "size": 18028,
+   "sha256": "48d35538ef0d86ac283c63450a13841a7bdd42ab253518fcb33dcbb009c46449",
+   "crc32": 3268038513
   },
   {
    "path": "light/index.html",
-   "size": 182114,
-   "sha256": "5448ca3b51869adf3fa31550993d2546cc3188bf5d9b1883a46e93c6fd4e2b98",
-   "crc32": 326217321
+   "size": 182816,
+   "sha256": "d26d29859177876d33b8847b9a386616613c87dc1b3e0a20794f7d25e4891eaf",
+   "crc32": 2000282041
   },
   {
    "path": "light/interiors.js",
@@ -354,6 +372,24 @@
    "size": 8239,
    "sha256": "60572156d47dc56600379564973596d547ac3a4a845b5706fdfce6e9828786a2",
    "crc32": 1852303867
+  },
+  {
+   "path": "light/pbr-kernel13.mjs",
+   "size": 67614,
+   "sha256": "41e4374873087e3b5ace87d44e4677b122232b0a6a4f83156e1b5ef7083d4279",
+   "crc32": 3810873270
+  },
+  {
+   "path": "light/pbr-storage13.mjs",
+   "size": 5017,
+   "sha256": "368e99294c9bb24ea23dfee706d6d0bb9a6d16b445ebaaa519f0923b3bead85e",
+   "crc32": 3791463941
+  },
+  {
+   "path": "light/pbr-worker13.mjs",
+   "size": 2222,
+   "sha256": "9ace6090e633301cb6e2448fdc0bd5832ea0f494db942da0a5f7eba5464659bb",
+   "crc32": 3232891813
   },
   {
    "path": "light/phantom-presentation.mjs",
@@ -3123,9 +3159,9 @@
   },
   {
    "path": "source/progress.md",
-   "size": 7384,
-   "sha256": "8d2cc1a1b21d279a7af30ebc93a5dfa8909687a1f43f48d73d1b2eed52903810",
-   "crc32": 441808691
+   "size": 8017,
+   "sha256": "05f4d5c6ef9f15af9d1d81ac01b3bd531d3b2c958a4cddc628c48b8cfa2dfd94",
+   "crc32": 1270363557
   },
   {
    "path": "source/veh-c/FLEET-ROAD.md",
@@ -5840,6 +5876,12 @@
    "crc32": 1318291774
   },
   {
+   "path": "v6/mips13.js",
+   "size": 6802,
+   "sha256": "4882ac238cf6d91dcd96c5836b88f945b16a431183324445a84ab54f5a809a9a",
+   "crc32": 101751792
+  },
+  {
    "path": "v6/night.js",
    "size": 9805,
    "sha256": "da796d8d788dcf3c942145a1034a187a994afa8894b9ec99b8f1a729f3f77b97",
@@ -5853,9 +5895,9 @@
   },
   {
    "path": "v6/quarter.js",
-   "size": 20694,
-   "sha256": "981dcd40e1ad788d29c35733d0c3d4b60aaecc8505ebb1e39827ace1cf9f0f36",
-   "crc32": 3284803323
+   "size": 20878,
+   "sha256": "cd29ce8595841eee1f0b454ca5a3c9c743d96f879f693601bddfd33b4c53b00b",
+   "crc32": 502902954
   },
   {
    "path": "v6/rooms.ktx2",
@@ -6945,9 +6987,9 @@
   },
   {
    "path": "v7/harbour.js",
-   "size": 15678,
-   "sha256": "d61edeff429a58974bfd0e23efd49db7716a6bd7c0fa7438137077872372eb00",
-   "crc32": 284282520
+   "size": 15953,
+   "sha256": "694ed69b5536e9f0b64f23ac87a7555d3c0496c643ede8418e9b70eaad7343e8",
+   "crc32": 120750852
   },
   {
    "path": "v7/hung.bin",
@@ -7173,9 +7215,9 @@
   },
   {
    "path": "vh-media.js",
-   "size": 20463,
-   "sha256": "b638e8040156e6da7c80e4a605f9a4dbd25f85b84e265b33cd4580b03575f8bd",
-   "crc32": 2629731614
+   "size": 58158,
+   "sha256": "f39de815141e9856be1f034974073538924d0bdedc1dc4eced94bbe24fc18ac4",
+   "crc32": 223092892
   }
  ]
 }

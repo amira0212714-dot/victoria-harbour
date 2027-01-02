@@ -1,116 +1,140 @@
-/* Opening edition. Same paper white, cinnabar, Songti & small Latin as the pause
-   menu, but a facing-page layout: title at lower left, launch rail at right. */
-body[data-vh-launch] > :not(#viewport,#bootScreen,script,style,link),body[data-vh-launch] #viewport > :not(canvas){visibility:hidden!important;pointer-events:none!important}
+/* Title: a moving photographic broadside. Ivory/ink/cinnabar, Songti, rules and
+   the unmodified in-game brand master are shared with the pause menu, not its layout. */
+body[data-vh-launch] > :not(#viewport,#bootScreen,script,style,link),body[data-vh-launch] #viewport>:not(canvas){visibility:hidden!important;pointer-events:none!important}
 body[data-vh-launch] #viewport{pointer-events:none!important}
-#bootScreen.title11{--paper:#faf8f2;--vermilion:#fc543d;--quiet:#bec8c8;--line:#dee3df60;--edge:max(5.6vw,env(safe-area-inset-left),env(safe-area-inset-right),20px);--lower:max(6.2vh,env(safe-area-inset-bottom),18px);--ease:cubic-bezier(.2,.79,.26,1);inset:0;z-index:2147482000!important;display:block;isolation:isolate;overflow:hidden;background:transparent!important;color:var(--paper);text-align:left;letter-spacing:normal;font:400 clamp(15px,1.1vw,20px)/1.45 "PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",system-ui,sans-serif;font-variant-numeric:tabular-nums;touch-action:manipulation;cursor:auto;transition:opacity .23s var(--ease),visibility 0s .23s}
+#bootScreen.title11{--iv:#faf8f2;--ink:#101418;--ash:#bac1ca;--red:#fc543d;--rule:#f6f8ff5c;--edge:max(5.5vw,env(safe-area-inset-left),env(safe-area-inset-right),22px);--bottom:max(4.5vh,env(safe-area-inset-bottom),16px);--out:cubic-bezier(.18,.78,.18,1);--serif:"Songti TC","Noto Serif CJK TC","Noto Serif TC","PMingLiU",serif;inset:0;z-index:2147482000!important;display:block;isolation:isolate;overflow:hidden;background:transparent!important;color:var(--iv);font:400 clamp(14px,1.03vw,19px)/1.5 "PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",system-ui,sans-serif;letter-spacing:normal;text-align:left;font-variant-numeric:tabular-nums;touch-action:manipulation;cursor:auto;-webkit-tap-highlight-color:transparent;transition:opacity .26s var(--out),visibility 0s .26s}
 #bootScreen.title11.hidden{opacity:0;visibility:hidden;pointer-events:none!important}
-.title11 [hidden]{display:none!important}
-
-/* Independent photographic title plate. All moving pieces are sampled from
-   the same locally shipped image: no canvas, video stream, game or main loop. */
-.title11 .plate12,.title11 .shade11{position:absolute;inset:0;pointer-events:none}
-.title11 .plate12{z-index:-3;background:#3f3643;overflow:hidden;opacity:1;transition:opacity .45s var(--ease)}
-.title11 .frame12{position:absolute;left:50%;top:50%;width:max(100%,150vh);width:max(100%,150dvh);aspect-ratio:3/2;transform:translate(-50%,-50%);overflow:hidden}
-.title11 .print12,.title11 .skyline12{position:absolute;inset:0;width:100%;height:100%}
-.title11 .print12{transform-origin:57% 53%;animation:harbourDolly12 43s ease-in-out infinite alternate}
-.title11 .skyline12{object-fit:cover;pointer-events:none}
-@keyframes harbourDolly12{from{transform:scale(1.025) translate(-.3%,.25%)}to{transform:scale(1.082) translate(1.05%,-.3%)}}
-/* Isolate the photographed sea BELOW the wharves: no stretching towers.
-   Two feathered bands drift out of phase behind the menu, no animated filters. */
-.title11 .water12{position:absolute;inset:72.6% 0 0;overflow:hidden;mask-image:linear-gradient(transparent,#000 12%)}
-.title11 .water12 i{position:absolute;inset:0;background:url(harbour-evening12.webp) 50% bottom/100% 364.965% no-repeat;transform-origin:50% 0;animation:harbourRipple12 4.8s ease-in-out infinite alternate}
-.title11 .water12 i+i{mask-image:linear-gradient(transparent 3%,#000 64%);animation:harbourRipple12 3.15s -.8s ease-in-out infinite alternate-reverse}
-@keyframes harbourRipple12{from{transform:scale(1.006,1.007) translate(-.07%,0)}to{transform:scale(1.012,1.029) translate(.12%,.14%)}}
-.title11 .mist12{position:absolute;inset:0 0 66%;background:radial-gradient(ellipse at 64% 17%,#ffe1bc18,transparent 42%);animation:harbourHaze12 19s ease-in-out infinite alternate}
-@keyframes harbourHaze12{from{transform:translateX(-4%);opacity:.28}to{transform:translateX(4%);opacity:.83}}
-/* Tiny paired ferry navigation lights sit just below the distant wharf. */
-.title11 .ferry12{position:absolute;left:56%;top:74%;width:4px;height:1px;border-radius:50%;background:#fbefb6;box-shadow:-3px 0 1px #e35a40,4px 0 2px #fff0c3;animation:harbourFerry12 28s linear infinite}
-@keyframes harbourFerry12{0%{opacity:0;transform:translateX(0)}12%,85%{opacity:.78}100%{opacity:0;transform:translateX(-4vw)}}
-.title11.live11[data-phase=waiting] .plate12{opacity:0;visibility:hidden;transition:opacity .45s var(--ease),visibility 0s .45s}
-.title11:not([data-phase=title]) .print12,.title11:not([data-phase=title]) .print12 *{animation-play-state:paused}
-.title11[data-phase=title] .status11{display:none}
-.title11 .credits12{display:flex;align-items:center;flex-wrap:wrap;column-gap:1.2em;row-gap:3px}
-.title11 .photoCredit12{letter-spacing:.055em;text-transform:none}
-.title11 .shade11{z-index:-1;background:linear-gradient(0deg,#07100ff2 0%,#06100eb0 13%,#08100e30 43%,#05100c0c 68%,#08100c91 100%),linear-gradient(90deg,#0b151156 0%,transparent 52%,#11191591 100%);transition:opacity .45s}
-.title11 .folio11,.title11 .foot11{position:absolute;left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between}
-.title11 .folio11{top:max(5.5vh,env(safe-area-inset-top),16px);letter-spacing:.11em}
-.title11 .folio11>span{display:flex;gap:.85em;align-items:center;text-shadow:0 2px 8px #07101b80;font-weight:500}
-.title11 .folio11 svg{width:17px;height:22px;fill:var(--vermilion)}
-.title11 .folio11 small,.title11 .latin11,.title11 .credit11,.title11 .panel-code11{font-family:Arial,sans-serif;font-size:clamp(11px,.77vw,14px);font-weight:600;letter-spacing:.2em}
-.title11 .folio11 small{border-left:1px solid #faf8f28c;padding-left:1.2em}
-.title11 .spread11{position:absolute;inset:auto var(--edge) calc(var(--lower) + clamp(75px,11vh,125px));display:grid;grid-template-columns:minmax(0,1fr) clamp(238px,27vw,435px);align-items:end;gap:7vw}
-.title11 .signature11{align-self:end;margin:0 0 .55rem;pointer-events:none}
-.title11 .place11{display:flex;align-items:baseline;gap:.95em;margin:0 0 clamp(13px,2.1vh,28px);color:#f4f0e9}
-.title11 .place11 strong{font:550 clamp(16px,1.35vw,25px)/1.4 "Songti TC","Noto Serif CJK TC","Noto Serif TC",serif;letter-spacing:.21em}
-.title11 .place11 small{font:500 clamp(10px,.74vw,13px)/1.3 Arial,sans-serif;letter-spacing:.2em;color:#d6dcdb}
-.title11 .signature11 h1{margin:0;line-height:0}
-.title11 .signature11 svg{display:block;width:min(42vw,640px);height:auto;max-width:100%;fill:var(--paper);filter:drop-shadow(0 2px 14px #050b0873)}
-.title11 .actions11{display:flex;flex-direction:column;border-top:1px solid #f4f3eec9;background:linear-gradient(90deg,#0911112b,#08111109);isolation:isolate}
-.title11 button,.title11 select,.title11 a{font:inherit;color:inherit;border-radius:0;outline-offset:4px;touch-action:manipulation}
-.title11 button{appearance:none;background:none;border:0;box-shadow:none;cursor:pointer;text-shadow:none}
-.title11 button:focus-visible,.title11 select:focus-visible,.title11 a:focus-visible{outline:2px solid var(--paper)}
-.title11 .action11{position:relative;width:100%;margin:0;padding:.45em .38em .45em .82em;min-height:clamp(47px,6.3vh,69px);display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);letter-spacing:.12em;text-align:left;transition:background-color .2s,color .2s}
-.title11 .action11:first-child{min-height:clamp(60px,8.55vh,95px);background:linear-gradient(90deg,#e5efed1c,transparent);font-weight:600}
-.title11 .action11:first-child span{font:600 clamp(25px,2.33vw,40px)/1.3 "Songti TC","Noto Serif CJK TC","Noto Serif TC",serif}
-.title11 .action11 .latin11{font-size:clamp(10px,.75vw,13px);white-space:nowrap;color:#d2d7d6;font-weight:500}
-.title11 .action11:before{position:absolute;content:"";top:16%;bottom:16%;left:0;width:3px;background:var(--vermilion);transform:scaleY(0);transition:transform .23s var(--ease)}
-.title11 .actions11:not(:has(:focus-visible,:hover)) .action11:first-child:before,.title11 .action11:is(:hover,:focus-visible):before{transform:scaleY(1)}
-.title11 .action11:is(:hover,:focus-visible){background-color:#e5ecec1c}
-.title11 .foot11{bottom:var(--lower);padding-top:14px;border-top:1px solid #d1d9db5c;color:#d5dbda;gap:20px}
-.title11 .credit11{font-weight:500;letter-spacing:.14em}
-.title11 .keyhint11{font-size:13px;letter-spacing:.035em}
-.title11 kbd{font:500 .88em/1.35 Arial,sans-serif;display:inline-block;min-width:1.45em;padding:.03em .25em;border:1px solid #b8c2bf88;color:var(--paper);text-align:center}
-.title11 .folio11,.title11 .signature11,.title11 .actions11,.title11 .foot11{animation:vhRise .38s var(--ease) backwards;transition:opacity .23s,transform .29s var(--ease),visibility 0s}
-.title11 .actions11{animation-delay:75ms}.title11 .foot11{animation-delay:95ms}
-.title11 .status11{position:absolute;top:max(5.5vh,env(safe-area-inset-top),16px);right:var(--edge);max-width:min(90vw,520px);text-align:right;pointer-events:none;font-size:14px;color:#eef0e9}
-.title11 .progress-label11{display:inline-flex;align-items:baseline;gap:.6em}
-.title11 #bootPct{display:inline;font:600 1em/1.25 Arial,sans-serif;letter-spacing:.025em}
-.title11 .hk-bar{width:100%;height:2px;background:#eef0e74d;overflow:hidden;margin-top:6px;position:relative}
-.title11 .hk-bar i{display:block;position:absolute;inset:0;transform:scaleX(0);transform-origin:left center;background:var(--vermilion);transition:transform .28s}
-.title11 #bootSub{display:none;text-align:center;color:#d4dcdb;line-height:1.55;font-size:13px;letter-spacing:.025em;white-space:normal}
-.title11[data-phase=waiting] :is(.folio11,.spread11,.foot11),.title11[data-phase=failed] :is(.folio11,.spread11,.foot11){opacity:0;transform:translateY(10px);visibility:hidden;pointer-events:none;transition:opacity .22s,transform .3s var(--ease),visibility 0s .3s}
-.title11[data-phase=waiting] .shade11{opacity:.23}
-.title11[data-phase=waiting] .status11,.title11[data-phase=failed] .status11{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);min-width:144px;width:max-content;max-width:min(88vw,510px);padding:11px 18px 12px;text-align:center;background:#111716e8;border:1px solid #dbddd54d;color:var(--paper);box-shadow:0 4px 22px #07100c21;animation:appear11 .24s var(--ease);pointer-events:auto}
-@keyframes appear11{from{opacity:0}to{opacity:1}}
-.title11[data-phase=waiting] #bootSub,.title11[data-phase=failed] #bootSub{display:block;margin-top:6px}
-.title11[data-phase=failed] .progress-label11{display:none}
-.title11 #bootSub button,.title11 #bootSub a{display:inline-block;min-height:40px;border-bottom:1px solid var(--vermilion);padding:7px 6px;margin-top:6px;color:white}
-.title11[data-ready=yes]:not([data-phase=failed]) .hk-bar,.title11[data-ready=yes]:not([data-phase=failed]) #bootPct{display:none}
-.title11[data-ready=yes][data-phase=waiting] .status11{top:auto;right:auto;bottom:var(--lower);left:var(--edge);min-width:0;transform:none;text-align:left;padding:6px 12px;border:0;border-left:2px solid var(--vermilion);background:#0c1511a6;box-shadow:none;pointer-events:none;font:500 clamp(16px,1.2vw,22px)/1.4 "Songti TC","Noto Serif CJK TC",serif;animation:vhRise .24s var(--ease)}
-.title11[data-ready=yes][data-phase=waiting] #bootSub{display:none}
-.title11 .panel11{position:absolute;right:var(--edge);bottom:calc(var(--lower) + clamp(65px,11vh,125px));width:min(460px,43vw);max-height:68vh;overflow:auto;padding:clamp(17px,2.2vw,34px);background:#101817f5;border-top:2px solid var(--paper);overscroll-behavior:contain;scrollbar-width:thin;animation:vhRise .24s var(--ease)}
-.title11[data-panel] .actions11{visibility:hidden;pointer-events:none}
+#bootScreen.title11 [hidden]{display:none!important}
+.title11 :is(button,select,a){font:inherit;color:inherit;touch-action:manipulation}
+.title11 button{appearance:none;cursor:pointer;background:none;box-shadow:none;border:0;text-shadow:none;border-radius:0;padding:0}
+.title11 :is(a,select,button):focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.title11 :is(.plate13,.shade13,#arrival13){position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.title11 .plate13{background:#22282a;z-index:0}
+.title11 .frame13{position:absolute;width:max(100%,149.16vh);width:max(100%,149.16dvh);aspect-ratio:3838/2573;left:50%;top:54%;transform:translate(-50%,-54%)}
+.title11 .print13{position:absolute;inset:0;transform-origin:36% 65%;animation:shot13 32s ease-in-out infinite alternate}
+.title11 .shore13,.title11 .wave13{width:100%;height:100%;position:absolute;inset:0}
+.title11 .shore13{user-select:none;pointer-events:none}
+.title11 .wave13{overflow:hidden}
+.title11 .wave13 i,.title11 .wave13 b{display:block;position:absolute;inset:0;background:url(harbour-shore13.avif) center/100% 100%;transform-origin:35% 83%;animation:tide13 4.7s ease-in-out infinite alternate}
+.title11 .wave13 i{clip-path:polygon(62% 73%,100% 73%,100% 100%,62% 100%);mask-image:linear-gradient(90deg,transparent 62%,#000 67%),linear-gradient(0deg,#000 17%,transparent 27%);mask-composite:intersect}
+.title11 .wave13 b{clip-path:inset(92% 0 0);mask-image:linear-gradient(0deg,#000 3%,transparent 8%);animation-duration:3.82s;animation-direction:alternate-reverse}
+.title11 .daylight13{position:absolute;inset:-10% -8% 40%;background:radial-gradient(ellipse at 33% 24%,#ffe9c322 0,transparent 43%),radial-gradient(ellipse at 74% 13%,#3b506c15,transparent 48%);mix-blend-mode:multiply;animation:light13 15s ease-in-out infinite alternate}
+@keyframes light13{from{transform:translate(-7%,0);opacity:.3}to{transform:translate(9%,3%);opacity:.82}}
+@keyframes shot13{from{transform:scale(1.028) translate(-.32%,.11%)}to{transform:scale(1.063) translate(.72%,-.46%)}}
+@keyframes tide13{from{transform:scale(1.002,1.006) translate(-.1%,0)}to{transform:scale(1.009,1.018) translate(.18%,.06%)}}
+.title11 .shade13{z-index:1;background:linear-gradient(90deg,transparent 32%,#11171516 43%,#1117159e 64%,#101715dc 88%,#101715de),linear-gradient(0deg,#080f11c9,transparent 24%);transition:background-color .45s;contain:strict}
+.title11[data-panel] .shade13{background-color:#121a1a59}
+.title11 .folio11,.title11 .spread11,.title11 .foot11,.title11 .panel11{position:absolute;z-index:2}
+.title11 .folio11{left:var(--edge);top:max(5.7vh,env(safe-area-inset-top),18px);display:flex;align-items:center;gap:1em;color:#171d1f;animation:lineIn13 .65s var(--out) both}
+.title11 .edition13{display:flex;align-items:center;gap:.65em;font:700 clamp(15px,1.55vw,25px)/1 var(--serif);letter-spacing:.13em}
+.title11 .edition13 i,.title11 .caption13>i{display:block;width:4px;height:1.25em;background:#c93127;transform:skewX(-12deg)}
+.title11 .lat13,.title11 .place11 span,.title11 .latin11,.title11 .caption13 small,.title11 .panel-code11,.title11 .loaderLead13{font:650 clamp(10px,.7vw,13px)/1.4 Arial,sans-serif;letter-spacing:.14em}
+.title11 .lat13{padding-left:1.25em;border-left:1px solid #252e306e}
+.title11 .spread11,.title11 .panel11{width:min(34vw,590px);right:var(--edge);top:49%;transform:translateY(-50%)}
+.title11 .place11{display:flex;align-items:center;gap:1em;margin-bottom:clamp(16px,3vh,35px);animation:lineIn13 .64s var(--out) .08s both}
+.title11 .place11 i{height:1px;width:2.8em;background:var(--red);transform-origin:left;animation:thread13 .8s var(--out) .25s both}
+.title11 .place11 strong{font:500 clamp(13px,.93vw,17px)/1.5 var(--serif);letter-spacing:.14em}
+.title11 .signature11{transition:transform .48s var(--out),opacity .32s var(--out);transform-origin:left top}
+.title11 .signature11 h1{margin:0;line-height:0;overflow:hidden}
+.title11 .signature11 svg{display:block;width:100%;height:auto;fill:var(--iv);animation:word13 1.1s var(--out) .09s backwards}
+@keyframes word13{from{clip-path:inset(0 99.5% 0 0);transform:translateX(-3%)}to{clip-path:inset(0);transform:none}}
+@keyframes lineIn13{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes thread13{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.title11 .actions11{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0 5%;margin-top:clamp(34px,7vh,82px);transition:transform .36s var(--out),opacity .3s var(--out)}
+.title11 .action11{min-width:0;position:relative;display:flex;align-items:baseline;gap:.72em;color:var(--iv);text-align:left;min-height:45px;padding:14px 0 10px;border-top:1px solid var(--rule);transition:color .2s var(--out)}
+.title11 .action11 span{display:inline-block;transition:transform .24s var(--out);white-space:nowrap}
+.title11 .action11 .latin11{font-size:clamp(9px,.62vw,11px);letter-spacing:.065em;color:#d0d2cb}
+.title11 .action11#launchStart11{grid-column:1/-1;align-items:center;min-height:clamp(60px,8vh,86px);padding:6px 0 13px;border-top:0}
+.title11 #launchStart11 span{font:550 clamp(27px,2.6vw,46px)/1.4 var(--serif);letter-spacing:.085em}
+.title11 .enter13{width:clamp(32px,3.1vw,60px);height:auto;fill:none;stroke:var(--red);stroke-width:1.5;margin-left:auto;transition:transform .3s var(--out)}
+.title11 .actions11>button{animation:lineIn13 .65s var(--out) .36s backwards}.title11 .actions11>button:nth-of-type(2){animation-delay:.46s}.title11 .actions11>button:nth-of-type(3){animation-delay:.52s}
+.title11 .index13{position:absolute;bottom:100%;left:0;width:100%;height:1px;background:var(--rule);transform-origin:left;animation:thread13 .8s var(--out) .33s backwards}
+.title11 .index13:after{content:"";display:block;width:14%;height:3px;background:var(--red);transform:translateX(var(--tick13,0%));transition:transform .33s var(--out)}
+.title11 .actions11[data-selection="graphics"]{--tick13:165%}.title11 .actions11[data-selection="controls"]{--tick13:610%}
+#bootScreen.title11 .action11:focus-visible{outline:0;color:#fff}#bootScreen.title11 .action11:focus-visible span,.title11 .action11:hover span{transform:translateX(5px)}
+.title11 .action11#launchStart11:hover .enter13,.title11 .action11#launchStart11:focus-visible .enter13{transform:translateX(3px)}
+.title11 .foot11{left:var(--edge);right:var(--edge);bottom:var(--bottom);display:flex;align-items:flex-end;justify-content:space-between;gap:20px;animation:lineIn13 .7s var(--out) .53s backwards}
+.title11 .caption13{display:flex;align-items:center;gap:.9em}
+.title11 .caption13 b{font:550 clamp(18px,1.35vw,25px)/1.35 var(--serif);letter-spacing:.1em}.title11 .caption13 small{display:block;color:#dedfda;font-size:9px;margin-top:4px}
+.title11 .caption13>i{height:2.3em;width:2px;background:var(--red)}
+.title11 .colophon13{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px .9em;color:#e5e4da;font:500 11px/1.5 Arial,sans-serif;letter-spacing:.025em}
+.title11 .colophon13 a{color:inherit;text-decoration:none}.title11 .colophon13 a:hover{text-decoration:underline;text-underline-offset:4px}
+.title11 .frame13{opacity:0;transition:opacity .42s}
+.title11[data-art=ready] .frame13{opacity:1}
+.title11[data-panel] .spread11{pointer-events:none}
+.title11[data-panel] .signature11{transform:translateY(-8%) scale(.97);opacity:0}
+.title11[data-panel] .actions11{transform:translateX(-20px);opacity:0}
+.title11 .panel11{max-height:78vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9ca6a3 transparent}
 .title11 .panelhead11,.title11 .setting11,.title11 .keys11>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.title11 .close11{min-height:40px;padding-right:10px;font-weight:550}
-.title11 .panel-code11{color:#b6c3bf}
-.title11 .panel11 h2{margin:.4em 0 .6em;font:550 clamp(23px,2.25vw,39px)/1.3 "Songti TC","Noto Serif CJK TC",serif;letter-spacing:.09em}
-.title11 .setting11,.title11 .keys11>div{padding:10px 0;min-height:44px;border-bottom:1px solid #f6f8ff35}
-.title11 .setting11 select{padding:7px 24px 7px 9px;color-scheme:dark;background:#1e2928;border:1px solid #cbd3cb70;font-size:15px}
-.title11 .panel11 p{color:#bec9c5;margin:14px 0 1px;font-size:14px;line-height:1.65}
-.title11 .keys11{margin:0}.title11 .keys11 dt,.title11 .keys11 dd{margin:0}
-.title11 .touchhelp11{display:none}
-@media(pointer:coarse){.title11 .keyhint11{display:none}.title11 .touchhelp11{display:block}}
+.title11 .panelhead11{padding:0 0 9px;border-bottom:1px solid var(--rule)}
+.title11 .panel-code11{color:#d8ddd8}.title11 .close11{padding:8px 0;min-height:42px;font-size:15px}
+.title11 .close11 span{color:var(--red);display:inline-block;transition:transform .25s}
+.title11 .close11:is(:hover,:focus-visible) span{transform:translateX(-4px)}
+.title11 .panel11 h2{font:550 clamp(28px,2.75vw,50px)/1.2 var(--serif);margin:.65em 0 .5em;letter-spacing:.08em}
+.title11 .setting11,.title11 .keys11>div{padding:10px 0;min-height:45px;border-bottom:1px solid #f6f8ff45}
+.title11 .setting11 select{max-width:55%;padding:8px 10px;background:#152023;color-scheme:dark;border:1px solid #e4e8df70;border-radius:0;font-size:14px}
+.title11 .panel11 p{color:#e0e1d9;margin:14px 0 0;font-size:14px;line-height:1.65}
+.title11 .keys11,.title11 .keys11 :is(dt,dd){margin:0}
+.title11 kbd{font:500 .86em/1.5 Arial,sans-serif;min-width:1.4em;display:inline-block;border-bottom:1px solid var(--rule);text-align:center}
+.title11 .touchhelp11{display:none}.title11 .panel11:not([hidden]){animation:pane13 .38s var(--out) both}
+@keyframes pane13{from{opacity:0;translate:22px 0}to{opacity:1;translate:0}}
+.title11 #arrival13,.title11 .status11{display:none}
+#bootScreen.title11:not([data-phase=title]) :is(.plate13,.shade13,.folio11,.spread11,.foot11,.panel11){display:none!important;animation:none!important}
+.title11 #arrival13{z-index:2;opacity:1;background:#e6e8e7;transition:opacity .3s var(--out)}
+.title11[data-phase=waiting] #arrival13,.title11[data-phase=failed] #arrival13{display:block}
+.title11[data-phase=waiting].live11 #arrival13{opacity:0}
+.title11:not([data-phase=title])::after{content:"";pointer-events:none;position:absolute;z-index:3;inset:auto 0 0;height:clamp(126px,23vh,270px);background:linear-gradient(0deg,#efefebee,rgba(239,239,235,.78) 30%,transparent)}
+.title11 .status11{position:absolute;z-index:4;left:var(--edge);bottom:var(--bottom);width:min(410px,calc(100% - 2 * var(--edge)));color:#142322;text-align:left;outline:0!important;box-shadow:none!important;border:0;background:none;padding:0}
+#bootScreen.title11:is([data-phase=waiting],[data-phase=failed]) #launchStatus11{display:block;animation:lineIn13 .27s var(--out) both}
+.title11 .loaderLead13{display:flex;align-items:center;gap:.65em;color:#334644;font-size:10px;letter-spacing:.16em}
+.title11 .loaderLead13 i{height:2px;width:1.7em;background:#ce3e31}
+.title11 .readout13{display:flex;align-items:baseline;justify-content:space-between;gap:1.5rem;margin:6px 0 5px}
+.title11 #launchStage11{font:600 clamp(17px,1.44vw,27px)/1.24 var(--serif);letter-spacing:.08em}
+.title11 #bootPct{font:500 clamp(19px,1.5vw,27px)/1 Arial,sans-serif;letter-spacing:-.035em}
+.title11 .hk-bar{position:relative;height:2px;overflow:hidden;background:#22312e48;width:100%}
+.title11 #bootFill{display:block;position:absolute;inset:0;background:#cb3a2e;transform:scaleX(0);transform-origin:left center;transition:transform .27s}
+.title11 #bootSub{margin:5px 0 0;padding:0;text-align:left;line-height:1.42;color:#2e3c38;font-size:clamp(12px,.88vw,15px);letter-spacing:.03em;white-space:normal}
+.title11 #bootSub :is(button,a){display:inline-block;min-height:36px;color:#182b2a;text-underline-offset:4px;border-bottom:1px solid #b0362f;padding:5px 0}
+.title11[data-ready=yes] :is(.hk-bar,#bootPct,#bootSub){display:none}
+.title11[data-phase=failed] #bootPct,.title11[data-phase=failed] .hk-bar{display:none}
+@media(pointer:coarse){.title11 .touchhelp11{display:block}}
+@media (max-width:1000px) and (orientation:landscape){.title11 .spread11,.title11 .panel11{width:39vw}.title11 .action11{gap:.5em}}
 @media(max-width:720px) and (orientation:portrait){
- .title11 .spread11{grid-template-columns:1fr;gap:clamp(24px,5vh,55px);bottom:calc(var(--lower) + 50px)}
- .title11 .signature11 svg{width:min(75vw,460px)}.title11 .signature11{margin:0}
- .title11 .actions11{width:min(100%,445px)}.title11 .action11{min-height:48px}.title11 .action11:first-child{min-height:62px}
- .title11 .panel11{bottom:calc(var(--lower) + 45px);width:calc(100% - var(--edge)*2);max-height:67vh}
- .title11[data-panel] .signature11{visibility:hidden}.title11 .folio11 small{display:none}
- .title11 .frame12{left:47%}
+ #bootScreen.title11{--edge:max(6vw,env(safe-area-inset-left),env(safe-area-inset-right),18px)}
+ .title11 .frame13{left:50%;top:0;width:max(132%,97vh);width:max(132%,97dvh);transform:translateX(-38%);height:70%;aspect-ratio:auto}
+ .title11 .frame13{height:auto;aspect-ratio:3838/2573;mask-image:linear-gradient(180deg,#000 81%,transparent)}
+ .title11 .print13{inset:0;aspect-ratio:3838/2573;transform-origin:34% 64%}
+ .title11 .shade13{background:linear-gradient(0deg,#122023 7%,#122023f7 25%,#102022e8 36%,#1322234d 55%,transparent 67%)}
+ .title11 .spread11,.title11 .panel11{top:auto;bottom:calc(var(--bottom) + 52px);left:var(--edge);right:var(--edge);width:auto;transform:none}
+ .title11 .place11{margin-bottom:10px}.title11 .signature11 svg{width:min(78%,340px)}
+ .title11 .actions11{margin-top:clamp(18px,3.2vh,38px)}
+ .title11 .action11#launchStart11{min-height:54px}
+ .title11 .folio11{top:max(env(safe-area-inset-top),20px);gap:8px}.title11 .lat13{font-size:8px}
+ .title11 .foot11{align-items:center}.title11 .caption13{display:none}.title11 .colophon13{justify-content:flex-start;font-size:10px}
+ .title11 .panel11{max-height:66vh;background:linear-gradient(0deg,#142223 80%,#14222300)}
 }
 @media(max-height:520px) and (orientation:landscape){
- #bootScreen.title11{--lower:max(10px,env(safe-area-inset-bottom));--edge:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right),14px)}
- .title11 .spread11{bottom:calc(var(--lower) + 38px);grid-template-columns:1fr minmax(208px,32vw);gap:4vw}
- .title11 .action11{min-height:40px}.title11 .action11:first-child{min-height:47px}
- .title11 .panel11{max-height:78vh;bottom:var(--lower);width:min(440px,50vw)}
- .title11 .foot11{padding-top:6px}.title11 .signature11 svg{width:min(37vw,410px)}
+ #bootScreen.title11{--bottom:max(10px,env(safe-area-inset-bottom));--edge:max(4.7vw,env(safe-area-inset-left),env(safe-area-inset-right),16px)}
+ .title11 .spread11,.title11 .panel11{width:39vw;top:47%}
+ .title11 .actions11{margin-top:18px}.title11 .place11{margin-bottom:10px}
+ .title11 .action11#launchStart11{min-height:44px;padding-bottom:5px}.title11 .action11{padding:8px 0 4px;min-height:35px}
+ .title11 .panel11{max-height:74vh}.title11 .panel11 h2{font-size:24px;margin:7px 0}.title11 .setting11,.title11 .keys11>div{padding:5px 0;min-height:34px}
+ .title11 .caption13 small{display:none}.title11 .folio11{top:max(4vh,12px)}.title11 .colophon13{font-size:9px}
 }
-@media(max-height:610px) and (orientation:portrait){.title11 .spread11{gap:12px}.title11 .signature11 svg{width:55vw}.title11 .place11{margin-bottom:6px}.title11 .folio11{display:none}}
-#bootScreen.title11.hidden .print12 *{animation:none!important}
-@media(prefers-reduced-motion:reduce){#bootScreen.title11 *,#bootScreen.title11:before,#bootScreen.title11 *:before{animation:none!important;transition:none!important}}
+@media(max-height:640px) and (orientation:portrait){.title11 .spread11,.title11 .panel11{bottom:calc(var(--bottom) + 32px)}.title11 .signature11 svg{width:61%}.title11 .actions11{margin-top:15px}}
+@media(prefers-reduced-motion:reduce){#bootScreen.title11 *,#bootScreen.title11:before,#bootScreen.title11 *:before,#bootScreen.title11 *:after{animation:none!important;transition:none!important}}
+@media(forced-colors:active){#bootScreen.title11 .action11:focus-visible{outline:2px solid Highlight;outline-offset:-2px}}
+/* At cinema aspect ratios preserve the whole photographed mast and keel.
+   The original photograph feathers into the ink at the text edge instead of
+   scaling 3:2 art to ultrawide and cutting the boat in half. */
+@media(min-aspect-ratio:3/2) and (orientation:landscape){
+ .title11 .plate13{background:#171e1e}
+ .title11 .frame13{left:0;top:50%;width:max(76vw,151vh);width:max(76vw,151dvh);transform:translateY(-55%);top:55%;mask-image:linear-gradient(90deg,#000 0 76%,transparent 100%)}
+}
 
-.title11 .credit11{color:inherit;text-decoration:none}.title11 .credit11:hover{text-decoration:underline;text-underline-offset:.24em}
-/* A single paper edge and the navigation rail mark keyboard focus. Avoid an
-   extra browser-style frame around the editorial rule on the first action. */
-#bootScreen.title11 .action11:focus-visible{outline:0;box-shadow:inset 0 -2px 0 #faf8f2;background-color:#eff2e823}
-@media(forced-colors:active){#bootScreen.title11 .action11:focus-visible{outline:2px solid Highlight;outline-offset:-3px}}
+/* Opt-in pause diagnostics. Inherit the graphics controls, not a console/modal. */
+#escMenuModal #vhLoadReport13{margin:4px 0 0;padding:9px 0 3px;border-top:1px solid var(--rule)}
+#escMenuModal #vhLoadReport13 label{color:var(--iv);font-size:13px}
+#escMenuModal #vhLoadReport13 small,#escMenuModal #vhLoadCopyStatus13{color:var(--ash);font:450 11px/1.5 system-ui,sans-serif}
+#escMenuModal #vhLoadText13{display:block;margin:.5em 0;width:100%;max-width:100%;resize:vertical;max-height:28vh;min-height:82px;user-select:text;-webkit-user-select:text;color:var(--iv);background:#101418d9;border:1px solid var(--rule);border-radius:0;padding:8px 9px;line-height:1.55;font-family:inherit;font-size:12px}
+#escMenuModal #vhCopyLoad13{min-height:34px;white-space:nowrap}#escMenuModal #vhLoadCopyStatus13{white-space:normal}

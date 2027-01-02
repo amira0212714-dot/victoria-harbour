@@ -1,4 +1,5 @@
 // The grid clips the existing land triangles. The coastline and the road network are immutable.
+import {loadMip13,mipStats13} from './mips13.js';
 import { MeshoptDecoder } from '../p1/lib/mesh.js';
 const url=file=>new URL(file,import.meta.url).href;
 export const site=Object.freeze({id:'TST-C3',x:43,z:68,y:.715});
@@ -157,34 +158,33 @@ export function assemble(T,models,set){
 }
 const banksOfTextures=new WeakMap();
 export async function fetchSet(T,renderer,mobile,loader,requested){
-  if(!banksOfTextures.has(renderer))banksOfTextures.set(renderer,new Map());
-  const bank=banksOfTextures.get(renderer);
-  const maps=new Map(),names=requested||[...new Set(Object.values(spec).map(a=>a[0]))],made=[];
-  let at=0;
-  const fetchOne=async()=>{
-    while(at<names.length){
-      const name=names[at++],textures={};
-      if(bank.has(name)){maps.set(name,bank.get(name));continue}
-      for(const kind of ['base','normal','orm']){
-        const small=mobile&&['Patisserie','Timepiece','Binding','Page','Porcelain','Quayside'].includes(name);
-        const buf=await fetch(url('tex/'+(small?'lite-':'')+name+'-'+kind+'.ktx2'),{signal:AbortSignal.timeout?.(22000)});
-        if(!buf.ok)throw Error(name+' / '+kind+' '+buf.status);
-        const bytes=await buf.arrayBuffer();
-        const tex=await loader._createTexture(bytes);
-        made.push(tex);
-        tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.flipY=false;tex.colorSpace=kind==='base'?T.SRGBColorSpace:T.NoColorSpace;
-        tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile?8:16);tex.needsUpdate=true;
-        textures[kind]=tex;
-      }
-      maps.set(name,textures);
+  if(!banksOfTextures.has(renderer))banksOfTextures.set(renderer,{sets:new Map(),queue:[],inUse:0});
+  const bank=banksOfTextures.get(renderer),limit=mobile?2:3;
+  const names=[...new Set(requested||Object.values(spec).map(a=>a[0]))];
+  // All callers on this renderer share BOTH in-flight and finished material
+  // sets. Never dispose another caller's maps if an unrelated texture fails.
+  function pump(){
+    while(bank.inUse<limit&&bank.queue.length){
+      const run=bank.queue.shift();bank.inUse++;
+      run().finally(()=>{bank.inUse--;pump()});
     }
+  }
+  const obtain=name=>{
+    const small=mobile&&['Patisserie','Timepiece','Binding','Page','Porcelain','Quayside'].includes(name),key=(small?'lite-':'')+name;
+    if(bank.sets.has(key)){mipStats13().joined++;return bank.sets.get(key)}
+    let yes,no;const job=new Promise((a,b)=>{yes=a;no=b});bank.sets.set(key,job);
+    bank.queue.push(async()=>{
+      const textures={};
+      try{for(const kind of ['base','normal','orm']){
+        const tex=await loadMip13(T,loader,url('tex/'+key+'-'+kind+'.ktx2'),AbortSignal.timeout?.(22000));
+        textures[kind]=tex;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.flipY=false;tex.colorSpace=kind==='base'?T.SRGBColorSpace:T.NoColorSpace;
+        tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),mobile?8:16);tex.needsUpdate=true;
+      }yes(textures);}
+      catch(e){Object.values(textures).forEach(t=>t.dispose());bank.sets.delete(key);no(e);}
+    });
+    pump();return job;
   };
-  try{
-    const r=await Promise.allSettled(Array.from({length:mobile?2:3},fetchOne));
-    const bad=r.find(v=>v.status==='rejected');if(bad)throw bad.reason;
-    for(const [id,m] of maps)bank.set(id,m);
-    return maps;
-  }catch(e){made.forEach(t=>t.dispose());throw e}
+  return new Map(await Promise.all(names.map(async n=>[n,await obtain(n)])));
 
 }
 export function install({T,GLTFLoader,scene,renderer,city,deck,legacy,mobile,globals,wet,ripples}){
