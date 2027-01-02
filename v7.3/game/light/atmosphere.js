@@ -79,11 +79,35 @@ export function weatherSurface74(sh,glass='0.'){
    }
    #include <opaque_fragment>`);
 }
+// HDR, linear sRGB. Keys are solar elevations (sine), not clock or scene
+// tints. Columns: average horizon / solar horizon / luminous band / upper
+// sky / unlit cloud interior / illuminated edge. Derived from the two
+// reference *colour relationships*, not imagery. C1 interpolation plus
+// independent smooth entry/exit preserves dawn, weather and deep night.
+const horizonKeys10=[
+ [-.29, .029,.044,.077,.033,.045,.078,.044,.053,.095,.021,.037,.076,.023,.029,.046,.037,.049,.081],
+ [-.175,.047,.069,.113,.075,.079,.117,.077,.088,.143,.045,.067,.121,.035,.043,.067,.073,.087,.132],
+ [-.10, .103,.137,.222,.218,.149,.232,.239,.200,.314,.107,.145,.263,.061,.072,.112,.176,.194,.298],
+ [-.037,.160,.112,.157,.472,.137,.157,.550,.211,.180,.356,.186,.242,.084,.056,.082,.361,.176,.200],
+ [ .055,.347,.179,.206,.533,.170,.152,1.472,.621,.322,.351,.251,.312,.135,.109,.146,.785,.418,.295]
+];
+function twilight10(y,storm,swatches){
+ const weight=ease(-.345,-.274,y)*(1.-ease(.12,.31,y))*(1.-storm*.94);
+ if(weight>.00001){
+  let hi=1;while(hi<horizonKeys10.length-1&&y>horizonKeys10[hi][0])++hi;
+  const a=horizonKeys10[hi-1],b=horizonKeys10[hi],t=ease(a[0],b[0],y);
+  for(let i=0,p=1;i<swatches.length;++i,p+=3)swatches[i].setRGB(
+    a[p]+(b[p]-a[p])*t,a[p+1]+(b[p+1]-a[p+1])*t,a[p+2]+(b[p+2]-a[p+2])*t);
+ }
+ return weight;
+}
 const source74=/* glsl */`
 varying vec2 coord74;
 uniform sampler2D history74;
 uniform float retained74,day74,dusk74,flash74,phase74;
 uniform vec3 horizon74,top74;
+uniform vec3 horizonSun10,band10,upper10,core10,rim10;
+uniform float twilight10;
 uniform vec2 origin74;
 uniform int samples74;
 `+cloudField74+/* glsl */`
@@ -96,9 +120,20 @@ void main(){
  vec3 air=mix(horizon74,top74,rayleigh);
  air+=vec3(.69,.53,.32)*pow(s,10.)*(.15*day74+.52*dusk74);
  air+=dusk74*vec3(.68,.18,.029)*exp(-h*6.)*pow(s,2.);
+ // Low sun should illuminate a *direction*, not dye the whole hemisphere.
+ // The air above the warm belt is mauve while the opposite side stays cool.
+ float face=smoothstep(-.72,.97,dot(d.xz,solar74.xz));
+ if(twilight10>.00001){
+   vec3 foot=mix(horizon74,horizonSun10,.87*face);
+   vec3 belt=mix(upper10*.88,band10,.13+.87*face*face);
+   vec3 duskAir=mix(foot,belt,smoothstep(.005,.115,h));
+   duskAir=mix(duskAir,upper10,smoothstep(.12,.49,h));
+   duskAir=mix(duskAir,upper10*vec3(.60,.70,.84),smoothstep(.40,.91,h));
+   air=mix(air,duskAir,twilight10);
+ }
  float direct=smoothstep(0.,.065,solar74.y)*(1.-.92*over);
- air+=mix(vec3(1.,.43,.19),vec3(1.,.93,.79),day74)*direct*(.29*pow(s,54.)+3.2*pow(s,5800.));
- float night=(1.-day74)*(1.-over);
+ air+=mix(vec3(1.,.43,.19),vec3(1.,.93,.79),day74)*direct*((.29-.19*twilight10)*pow(s,54.)+3.2*pow(s,5800.));
+ float night=(1.-day74)*(1.-over)*(1.-.88*twilight10);
  air+=night*(smoothstep(0.,.065,-solar74.y)*vec3(.37,.47,.68)*(pow(m,172.)*.29+pow(m,4350.)*2.4)+
             vec3(.035,.018,.008)*exp(-h*10.)*(1.-abs(d.x)));
  vec3 sky=air;
@@ -112,23 +147,45 @@ void main(){
    vec3 sunlit=mix(vec3(.08,.101,.16),vec3(1.07,1.035,.99),day74);
    sunlit=mix(sunlit,vec3(1.05,.47,.224),dusk74*.81);
    sunlit=mix(sunlit,shade*1.75,over)+flash74*vec3(.56,.68,.88);
-   sky=mix(sky,sunlit,(cirrus+mid*(1.-cirrus))*smoothstep(.014,.27,h));
+   // A broad, coherent, sun-facing density estimate gives thick bodies a
+   // darker interior and the up-sun edge a silver/peach lining. This is
+   // one reuse of the same tile in the existing vault, never an extra pass.
+   float up10=.5;
+   if(twilight10>.00001){
+     up10=texture2D(weatherNoise74,(origin74+dir*815.+solar74.xz*140.)*.000187+drift74).r;
+     shade=mix(shade,core10,twilight10);
+     sunlit=mix(sunlit,mix(core10,rim10,.65+.35*face),twilight10);
+   }
+   // Thin veils must not recolour all of the open sky at dusk: keep
+   // low-frequency haze distinct from the sharply resolved lower cloud deck.
+   float veil10=1.-twilight10*mix(.89,.55,smoothstep(.28,.88,cover74));
+   sky=mix(sky,sunlit,(cirrus+mid*(1.-cirrus))*smoothstep(.014,.27,h)*veil10);
    // Small alternating steps through a 430 m thick layer. The mobile
    // path evaluates the baked channels at one height without ray marching.
+   float carve10=(1.-over)*twilight10;
    float trans=1.;vec3 light=vec3(0.);
    for(int i=0;i<10;i++){
      if(i>=samples74||trans<.032)break;
      float t=(float(i)+phase74)/float(samples74);
-     vec2 p=origin74+dir*(650.+430.*t);
+     // Grazing rays through the 430 m daytime slab otherwise smear a
+     // dozen separate clouds into one streak. At low light the opaque
+     // stratocumulus core occupies the middle 235 m of that same layer.
+     vec2 p=origin74+dir*(865.+(t-.5)*mix(430.,235.,carve10));
      float n=base74(p)+.44*(cover74-.48);
      float shape=1.-pow(abs(t*2.-1.),3.);
-     float mass=smoothstep(.47,.67,n-.15*(1.-shape));
+     float mass=smoothstep(.47+.096*carve10,.67-.027*carve10,n-.15*(1.-shape));
      float b=exp(-mass*5.2/float(samples74));
      float optical=clamp(.16+.64*t+.42*(1.-mass)+.27*pow(s,12.),0.,1.);
+     if(twilight10>.00001){
+       float slope=clamp(.44+(n-.44*(cover74-.48)-up10)*5.,0.,1.);
+       float fringe=1.-mass;
+       float edge10=clamp(.025+.17*t*t+.37*fringe*fringe+.48*slope*slope,0.,1.);
+       optical=mix(optical,edge10,twilight10);
+     }
      light+=trans*(1.-b)*mix(shade,sunlit,optical);
      trans*=b;
    }
-   sky=mix(sky,sky*trans+light,smoothstep(.024,.19,h));
+   sky=mix(sky,sky*trans+light,smoothstep(mix(.024,.030,twilight10),mix(.19,.105,twilight10),h));
    sky+=vec3(.49,.57,.78)*flash74*(.3+over*.6);
  }
  gl_FragColor=vec4(mix(sky,texture2D(history74,coord74).rgb,retained74),1.);
@@ -137,13 +194,13 @@ void main(){
 export const dome74=skyRead74+/* glsl */`
  varying vec3 vWorldPos;
  uniform float uDaylight,uCloudCover;
- uniform vec3 uSkyBounce;
+ uniform vec3 uSkyBounce,solar74;
  float grain74(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
  void main(){
   vec3 dir=normalize(vWorldPos-cameraPosition);
   vec3 c=sky74(dir);
   float stars=smoothstep(.998,.9997,grain74(floor(dir.xz*602.+vec2(dir.y*258.))));
-  c+=vec3(.45,.61,.91)*stars*(1.-uDaylight)*(1.-uCloudCover)*smoothstep(.08,.56,dir.y);
+  c+=vec3(.45,.61,.91)*stars*smoothstep(.075,.20,-solar74.y)*(1.-uDaylight)*(1.-uCloudCover)*smoothstep(.08,.56,dir.y);
   c+=uSkyBounce*.094*(1.-uDaylight)*(1.-smoothstep(.04,.56,dir.y));
   gl_FragColor=vec4(c+(grain74(gl_FragCoord.xy)-.5)*.0019,1.);
   #include <tonemapping_fragment>
@@ -155,6 +212,7 @@ export function createSky74(T,renderer,g,noise,lite){
  const sun={value:new T.Vector3(0,1,0)},drift={value:new T.Vector2()},wave={value:1};
  const horizon=new T.Color(),top=new T.Color(),clear=new T.Color(),warm=new T.Color();
  const moon=new T.Vector3(),key=new T.Vector3();
+ const swatches10=Array.from({length:6},()=>new T.Color());
  const target=()=>new T.WebGLRenderTarget(lite?512:768,lite?256:384,{
   type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,
   wrapS:T.RepeatWrapping,depthBuffer:false,generateMipmaps:false});
@@ -164,6 +222,8 @@ export function createSky74(T,renderer,g,noise,lite){
     weatherNoise74:{value:noise},drift74:drift};
  const uniforms={...shared,history74:{value:buffers[1].texture},retained74:{value:0},
    phase74:{value:.5},day74:uDaylight,dusk74:uSunsetGlow,flash74:uLightning,
+   horizonSun10:{value:swatches10[1]},band10:{value:swatches10[2]},upper10:{value:swatches10[3]},
+   core10:{value:swatches10[4]},rim10:{value:swatches10[5]},twilight10:{value:0},
    horizon74:{value:horizon},top74:{value:top},origin74:{value:new T.Vector2()},samples74:{value:1}};
  const pass=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
@@ -191,6 +251,11 @@ export function createSky74(T,renderer,g,noise,lite){
   top.setRGB(.004,.012,.039).lerp(warm.setRGB(.025,.167,.575),day)
     .lerp(warm.setRGB(.195,.272,.51),.24*amber).lerp(warm.setRGB(.105,.083,.219),dusk*.77)
     .lerp(warm.setRGB(.012+.142*day,.02+.18*day,.037+.227*day),storm*.9);
+  // Same average horizon is consumed by fog, water aerial perspective and
+  // the forward vault; the warm band itself remains directional.
+  const twilight=twilight10(solar.y,storm,swatches10);
+  uniforms.twilight10.value=twilight;
+  if(twilight>0.)horizon.lerp(swatches10[0],twilight);
   // Fade to zero before reversing the light. The setting sun must not
   // reappear across the bay as a warm, full-strength moon at civil dusk.
   const lunar=solar.y<0;

@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-09",
- "inputStage": "VEH-01-INT-08",
+ "stage": "VEH-01-INT-10",
+ "inputStage": "VEH-01-INT-09",
  "published": false,
  "files": [
   {
@@ -231,9 +231,9 @@
   },
   {
    "path": "index.html",
-   "size": 181036,
-   "sha256": "89e1d2fed36c6c13ef0ff57863cc5745cecee5006b92e9e3e1aa1da2d4f75213",
-   "crc32": 2679336416
+   "size": 185142,
+   "sha256": "4f945ca8b36de58d7c80072e5cdee143759cae3a2d3a307a2d69846f79168940",
+   "crc32": 3588279164
   },
   {
    "path": "light/amg-presentation.mjs",
@@ -243,9 +243,9 @@
   },
   {
    "path": "light/atmosphere.js",
-   "size": 10472,
-   "sha256": "2aa8066c4ba70198dafa1a4800ed0844ff4444df23c1fa8c82491d69dcbad970",
-   "crc32": 1639582780
+   "size": 14346,
+   "sha256": "96ddad8528a1b66d42103401956650627096ee0cfdb7c0dc54bcd66961c0e048",
+   "crc32": 3818019320
   },
   {
    "path": "light/banks.js",
@@ -291,9 +291,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11811330,
-   "sha256": "b6c5f5ec14584c0d73f3610aef1e2c2b2a287fe771bd3dacd0224edb7741ccd0",
-   "crc32": 2310927375
+   "size": 11809023,
+   "sha256": "c2253db5288f59f5cbb05c45d395c1d14b5b5c007523b18e615f58439eaa6a44",
+   "crc32": 3982146808
   },
   {
    "path": "light/gt3-presentation.mjs",
@@ -302,10 +302,16 @@
    "crc32": 887732010
   },
   {
+   "path": "light/harbour-radar.mjs",
+   "size": 12549,
+   "sha256": "28a7ef3b5a49d44a8af4e75e4027c6726e03db66361d68bd04fde4193f1b5aea",
+   "crc32": 4272719410
+  },
+  {
    "path": "light/index.html",
-   "size": 181036,
-   "sha256": "89e1d2fed36c6c13ef0ff57863cc5745cecee5006b92e9e3e1aa1da2d4f75213",
-   "crc32": 2679336416
+   "size": 185142,
+   "sha256": "4f945ca8b36de58d7c80072e5cdee143759cae3a2d3a307a2d69846f79168940",
+   "crc32": 3588279164
   },
   {
    "path": "light/interiors.js",
@@ -339,9 +345,9 @@
   },
   {
    "path": "light/render74.js",
-   "size": 5763,
-   "sha256": "af508b66787216cd56bb665d4645fc645187d83104e0016c4b61971ea78a33c5",
-   "crc32": 1599189732
+   "size": 8195,
+   "sha256": "f8bfb990bc0d3b9973137ce04c3c4146a6e9cedf50b50bbf316e10b2f49da7c1",
+   "crc32": 1806177196
   },
   {
    "path": "light/road-fleet.mjs",

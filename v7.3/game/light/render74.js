@@ -67,18 +67,60 @@ export function cascades74(T){
   #endif
  `);
 }
+// INT-10: separate grazing direct light from the much broader sky/ground
+// irradiance. RGB values here are scene-linear, not recorded video pixels.
+// The clear-sky correction is continuous in solar elevation and cloud mass;
+// noon, deep night and fully overcast/rain still use the original rig.
+const ease10=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const mix10=(a,b,w)=>a+(b-a)*w;
+export function duskWindow10(y,cloud){
+ return ease10(-.29,-.105,y)*(1-ease10(.135,.36,y))*(1-ease10(.40,.82,cloud));
+}
+export function shapeLight10(hemi,key,y,amount,flash){
+ if(!amount)return;
+ const lit=ease10(-.11,.15,y);
+ // Face the sky for soft neutral fill; retain weaker, warmer ground bounce
+ // on downward-facing geometry. Do not recolour mesh albedos or emissives.
+ // Preserve texture separation under eaves: the recorded asphalt is dark,
+ // not black. Only the key uses the full clear-dusk adjustment.
+ const fill=amount*(.29+.10*(1.-lit));
+ const upper=hemi.color,lower=hemi.groundColor;
+ upper.setRGB(mix10(upper.r,.53+.17*lit,fill),mix10(upper.g,.50+.17*lit,fill),mix10(upper.b,.59+.10*lit,fill));
+ lower.setRGB(mix10(lower.r,.16+.05*lit,fill),mix10(lower.g,.138+.05*lit,fill),mix10(lower.b,.15+.035*lit,fill));
+ hemi.intensity=mix10(hemi.intensity,.45+.43*lit+1.4*flash,fill);
+ if(y<0){
+  // A low moon must not replace the just-set sun with a bright blue rim.
+  key.intensity=mix10(key.intensity,.20+2.2*flash,amount);
+ }else{
+  // The key is warm, not the entire image. Cosine falloff on the real sun
+  // vector lights vertical walls while a horizontal road remains in shade.
+  key.color.setRGB(mix10(key.color.r,1.,amount),mix10(key.color.g,.68+.12*lit,amount),mix10(key.color.b,.45+.15*lit,amount));
+  key.intensity=mix10(key.intensity,1.63+.88*lit+2.2*flash,amount);
+ }
+}
+// r162 CubeUV: virtual roughness mips below level 4 occupy horizontal
+// 3*16 face strips at y=height-64. Preserve glossy mips/reflection detail;
+// only the broad lobes approach the lower directional-average sky energy.
+// This runs inside the EXISTING infrequent PMREM blend, not a screen pass.
+export const probeFalloff10=/* glsl */`
+ uniform float broad10,atlasHeight10;
+ float probeScale10(vec2 px){
+   float strip=step(atlasHeight10-64.,px.y)*(1.-step(atlasHeight10-32.,px.y));
+   float tile=floor(px.x/48.);
+   return 1.-broad10*strip*smoothstep(1.,6.,tile);
+ }`;
 // A 256-entry independent RGB response curve for each reference light.
 // The output pass samples the LUT in display space after the one ACES pass.
 export function grade74(T){
- const bytes=new Uint8Array(256*4*3);
- for(const [row,gains] of [[0,[.975,1.005,1.046]],[1,[1.015,1.006,.994]],[2,[1.056,.993,.969]]]){
+ const bytes=new Uint8Array(256*4*4);
+ for(const [row,gains] of [[0,[.975,1.005,1.046]],[1,[1.015,1.006,.994]],[2,[1.056,.993,.969]],[3,[1.004,1.,1.002]]]){
   for(let i=0;i<256;i++){
    const x=i/255,at=(row*256+i)*4;
    for(let k=0;k<3;k++)bytes[at+k]=Math.round(255*(x+(gains[k]-1)*x*(1-x)*1.9));
    bytes[at+3]=255;
   }
  }
- const t=new T.DataTexture(bytes,256,3);
+ const t=new T.DataTexture(bytes,256,4);
  t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t;
 }
 export const bounce74=/* glsl */`
@@ -134,13 +176,13 @@ export function maskBloom74(pass,texture){
 }
 export const lut74=/* glsl */`
  uniform sampler2D lut74;
- uniform float gradeDay74,gradeDusk74;
+ uniform float gradeDay74,gradeDusk74,gradeClear10;
  vec3 curve74(vec3 x,float row){
    vec3 u=(255.*clamp(x,0.,1.)+.5)/256.;
    return vec3(texture2D(lut74,vec2(u.r,row)).r,texture2D(lut74,vec2(u.g,row)).g,texture2D(lut74,vec2(u.b,row)).b);
  }
  vec3 grade74(vec3 display){
-   vec3 c=curve74(display,(.5+gradeDay74)/3.);
-   return mix(c,curve74(display,2.5/3.),gradeDusk74);
+   vec3 c=curve74(display,(.5+gradeDay74)/4.);
+   return mix(c,curve74(display,(2.5+gradeClear10)/4.),gradeDusk74);
  }
 `;

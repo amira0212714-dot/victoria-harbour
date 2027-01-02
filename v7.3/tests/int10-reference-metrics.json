@@ -1,0 +1,6 @@
+{
+  "referenceA":{"videoDuration":26.4,"screenWidth":2558,"screenHeight":1522,"frameSecond":4,"imageScaleWidth":1280,"displayRGB":{"upperSky":[161,138,147],"warmSky":[235,204,184],"horizon":[196,148,115],"road":[53,40,49],"foliage":[21,12,8],"carRear":[5,8,12]}},
+  "referenceB":{"videoDuration":24.8,"screenWidth":2552,"screenHeight":1530,"frameSecond":14,"imageScaleWidth":1280,"displayRGB":{"upperClearSky":[173,122,130],"residualWarmSky":[198,128,120],"cloudCore":[108,73,90],"road":[29,22,14],"pond":[48,30,30],"carRoof":[104,63,69],"foliage":[15,11,5]}},
+  "referenceMinimap":{"widthPx":404,"heightPx":225,"aspect":1.796,"screenWidthPx":2558,"leftPx":43,"leftFraction":0.01681,"widthFraction":0.158},
+  "limitations":"Recorded, compressed display output; not calibrated physical scene radiance. Reference visual relationships only. No original footage or assets embedded."
+}

@@ -130,7 +130,7 @@ vm.runInThisContext(fs.readFileSync(path.join(game,'assets/engine.js'),'utf8'));
  // actual model; ensure old world pose is transformed by the current camera.
  const outputPass=new OutputPass(),rt=()=>new T.WebGLRenderTarget(320,180),composer={renderTarget1:rt(),renderTarget2:rt()};
  const state={currViewProjMat:new T.Matrix4(),prevViewProjMat:new T.Matrix4(),prevViewProjValid:true,teleportResetFrames:0};
- const tEnv={THREE:T,composer,outputPass,globalUniforms:{uDaylight:{value:.8},uSunsetGlow:{value:0}},sceneDepthTexture:new T.DepthTexture(),
+ const tEnv={THREE:T,composer,outputPass,duskClear10:{value:0},globalUniforms:{uDaylight:{value:.8},uSunsetGlow:{value:0}},sceneDepthTexture:new T.DepthTexture(),
   renderer:{shadowMap:{enabled:true},domElement:{addEventListener(){}}},nextGenPostState:state,camera:cam,hkGTA:{drivingCar:car},
   playerState,dirSunMoonLight:wide,lut74,grade74,cinemaLensPass:{},sceneMsaaRT:{samples:4},motionBlurPass:{enabled:true}};
  const extracted=slice(src,'const hkTemporal=(()=>{','\n    })();\n')+'\n})();\nreturn hkTemporal;';

@@ -1,3 +1,4 @@
+import {RADAR_W,RADAR_H,bakeAtlas,createRadar,formatDistance} from './harbour-radar.mjs';
 import {loadHostedSu7,loadHostedCar,loadLocalCar} from '../vh-car-media.js';
 import {ROAD_FLEET,ROAD_BY_KIND,createRoadFleet} from './road-fleet.mjs';
 import {mapGroundBounds,constrainMapView,createMapVisibility,mapDeckPolygons,createMapSeaGeometry,mapDepthRange} from './map-view.mjs';
@@ -5,7 +6,7 @@ import {prepareSu7Model,updateSu7Lamps} from './su7-presentation.mjs';
 import {legacyCanopy74} from '../v6/night.js';
 import {afterHours74} from './interiors.js';
 import {createShelter74} from './shelter74.js';
-import {cascades74,frameBudget74,maskBloom74,bounce74,grade74,lut74} from './render74.js';
+import {cascades74,frameBudget74,maskBloom74,bounce74,grade74,lut74,duskWindow10,shapeLight10,probeFalloff10} from './render74.js';
 import {reflectionClimate74,createSky74,dome74,skyRead74,cloudField74,advance74,vault74,weatherSurface74} from './atmosphere.js';
 import {makeOptics,opticsFS} from './optics.js';
 import {promenade} from '../v7/shore74.js';
@@ -1255,10 +1256,10 @@ window.__hkMap5=window.__hkMap4;
       rt.texture.mapping=THREE.CubeUVReflectionMapping;
       const weights=new THREE.Vector3(), view=new THREE.OrthographicCamera(-1,1,1,-1,0,1), pass=new THREE.Scene();
       const mat=new THREE.ShaderMaterial({
-        uniforms:{night:{value:n},dusk:{value:e},day:{value:d},w:{value:weights}},
+        uniforms:{night:{value:n},dusk:{value:e},day:{value:d},w:{value:weights},broad10:{value:0},atlasHeight10:{value:n.image.height}},
         depthTest:false,depthWrite:false,toneMapped:false,
         vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-        fragmentShader:'uniform sampler2D night,dusk,day;uniform vec3 w;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(night,v).rgb*w.x+texture2D(dusk,v).rgb*w.y+texture2D(day,v).rgb*w.z,1.);}'
+        fragmentShader:probeFalloff10+'\nuniform sampler2D night,dusk,day;uniform vec3 w;varying vec2 v;void main(){vec3 probe=texture2D(night,v).rgb*w.x+texture2D(dusk,v).rgb*w.y+texture2D(day,v).rgb*w.z;gl_FragColor=vec4(probe*probeScale10(gl_FragCoord.xy),1.);}'
       });
       const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat);
       quad.frustumCulled=false; pass.add(quad);
@@ -1279,6 +1280,8 @@ window.__hkMap5=window.__hkMap4;
         hkFrameMeter.stage('ibl');
         const A=a/160,B=b/160;
         const gain=(1.52-.34*A-.17*B)*(1-.42*Math.max(0,c74/40-.24));
+        // Quantised off the existing stamp: never wake a sleeping probe pass.
+        mat.uniforms.broad10.value=(.145+.055*(1.-A))*THREE.MathUtils.smoothstep(B,.13,.74)*(1.-THREE.MathUtils.smoothstep(c74/40,.40,.80));
         weights.set((1.-A)*(1.-B),B,A*(1.-B)).multiplyScalar(gain);
         const prev=renderer.getRenderTarget();
         try{renderer.setRenderTarget(rt);renderer.render(pass,view);scene.environment=rt.texture;key=stamp74;}
@@ -1318,6 +1321,7 @@ window.__hkMap5=window.__hkMap4;
     // 2. 動態全局光照系統：8 盞實時 THREE.PointLight + 共享著色器光源陣列
     // ============================================================================
     // [v33 次世代全局光照系統] 天空半球漫射光 + 太陽/月光主方向光 + 城市霓虹暖金地面反彈補光！
+    const duskClear10={value:0};
     const ambientNight = new THREE.HemisphereLight(0x284b82, 0x1c1410, 0.58);
     scene.add(ambientNight);
     const dirSunMoonLight = new THREE.DirectionalLight(0xfff0d6, 2.45);
@@ -18133,7 +18137,7 @@ z:rand(-726,-695),
       let lastCarRoot08=null,lastRadius08=0,lastReach08=0;
       const uniforms=outputPass.uniforms;
       Object.assign(uniforms,{
-        lut74:{value:grade74(THREE)},gradeDay74:globalUniforms.uDaylight,gradeDusk74:globalUniforms.uSunsetGlow,
+        lut74:{value:grade74(THREE)},gradeDay74:globalUniforms.uDaylight,gradeDusk74:globalUniforms.uSunsetGlow,gradeClear10:duskClear10,
         hkPrev37:{value:null},hkDepth37:{value:sceneDepthTexture},hkPreviousClip:{value:transform},
         hkVertical34:{value:new THREE.Vector4()},hkProjection:{value:scale},hkHasPrevious:{value:0},hkCarView04:{value:new THREE.Vector4()},hkInvLens04:{value:new THREE.Vector2()},
         hkCarRay08:{value:new THREE.Vector4()},hkOldCarView08:{value:new THREE.Vector4()},hkOldCarRay08:{value:new THREE.Vector4()}
@@ -25458,11 +25462,7 @@ i4.protect(npc.pos,1.05);
           let deg = ((-camYawRad * 180.0 / Math.PI) % 360.0 + 360.0) % 360.0;
           const pxOffset = -(360.0 + deg) * 2.0 - 15.0;
           strip.style.transform = `translate3d(${pxOffset.toFixed(1)}px, 0, 0)`;
-          const nPin = document.getElementById('minimapNorthPin');
-          if (nPin) {
-            // 固定北向 (+Z)；玩家與鏡頭方向分別繪製。
-            nPin.style.left='50%';nPin.style.top='4px';
-          }
+
         };
       }
     })();
@@ -25471,7 +25471,11 @@ i4.protect(npc.pos,1.05);
     const minimapCanvas = document.getElementById('minimapCanvas');
     const mmCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
     let mmStaticCanvas = null;
-    const MM_SCALE = 1.40;
+    const makeRadarCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+    const hkRadar=createRadar(makeRadarCanvas,document.getElementById('hkRadarPlane'));
+    let radarCSSWidth=RADAR_W;
+    const radarTurn=document.getElementById('hkRadarTurn'),radarCue=document.getElementById('hkRadarCue'),radarLeg=document.getElementById('hkRadarLeg'),radarLength=document.getElementById('hkRadarLength');
+    const radarText=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t;};
     const {minX:MM_MIN_X,maxX:MM_MAX_X,minZ:MM_MIN_Z,maxZ:MM_MAX_Z}=hkMap.config.bounds;
     window.__invalidateStaticMinimap = () => { mmStaticCanvas = null; };
 
@@ -25555,118 +25559,30 @@ g.save();g.strokeStyle='#a4b1b2';g.lineWidth=5;g.beginPath();g.moveTo(1009,-817)
       });
     }
 
-    function ensureStaticMinimapBaked() {
-      if (mmStaticCanvas) return;
-      mmStaticCanvas = document.createElement('canvas');
-      mmStaticCanvas.width  = Math.ceil((MM_MAX_X - MM_MIN_X) * MM_SCALE);
-      mmStaticCanvas.height = Math.ceil((MM_MAX_Z - MM_MIN_Z) * MM_SCALE);
-      const g = mmStaticCanvas.getContext('2d');
-      g.scale(MM_SCALE, MM_SCALE);
-      g.translate(-MM_MIN_X, -MM_MIN_Z);
-      drawHKVectorBaseMap(g, false, 1.0);
+    function ensureStaticMinimapBaked(){
+      if(!mmStaticCanvas)mmStaticCanvas=bakeAtlas(makeRadarCanvas,{
+        bounds:hkMap.config.bounds,shores:[k3.d.poly,i4.d.poly],roads:[...k3.d.roads,...i4.d.roads],
+        parks:hkMap.config.mapParks,towers:[...k3.d.towers,...i4.d.towers.map(([x,z,w,d,h])=>[x,z-420,w,d,h])],
+        blocks:[...worldColliders,...centralColliders],decks:[...hkMap.banks.map(b=>b.pier.deck),
+          [hkSites5.byId[47].x-hkSites5.byId[47].w/2,hkSites5.byId[47].z-hkSites5.byId[47].d/2,hkSites5.byId[47].w,hkSites5.byId[47].d]],
+        sites:hkSites5.sites,boats:hkSites5.boats,stops:hkMetro,tram:hkTramStops.map(x=>[x,hkIsl.roads.tramZ]),boom:i4.boom,doors:window.__seamlessBuildingRegistry||[]
+      });
     }
-
-    function renderGTAMinimap() {
-      if (!mmCtx) return;
-      ensureStaticMinimapBaked();
-      const S = 320, half = S * 0.5;
-      const scale = 1.12; // 320px Retina 雷達：每公尺 1.12px，街道與建築邊角銳利清晰！
-      const mapX=clamp(playerState.pos.x,MM_MIN_X+half/scale,MM_MAX_X-half/scale);
-      const mapZ=clamp(playerState.pos.z,MM_MIN_Z+half/scale,MM_MAX_Z-half/scale);
-      mmCtx.clearRect(0, 0, S, S);
-
-      mmCtx.save();
-      mmCtx.translate(half, half);
-      mmCtx.scale(scale,-scale);
-      mmCtx.translate(-mapX, -mapZ);
-
-      {
-        const cropHalf = 195.0;
-        const wx0 = clamp(mapX - cropHalf, MM_MIN_X, MM_MAX_X - 10);
-        const wz0 = clamp(mapZ - cropHalf, MM_MIN_Z, MM_MAX_Z - 10);
-        const wx1 = clamp(mapX + cropHalf, wx0 + 10, MM_MAX_X);
-        const wz1 = clamp(mapZ + cropHalf, wz0 + 10, MM_MAX_Z);
-        const sx = (wx0 - MM_MIN_X) * MM_SCALE, sy = (wz0 - MM_MIN_Z) * MM_SCALE;
-        const sw = (wx1 - wx0) * MM_SCALE, sh = (wz1 - wz0) * MM_SCALE;
-        mmCtx.drawImage(mmStaticCanvas, sx, sy, sw, sh, wx0, wz0, wx1 - wx0, wz1 - wz0);
-      }
-
-      // 即時繪製 GPS 導航青藍流光路徑！
-      const gps = window.__hkGpsState;
-      if (gps && gps.active && !gps.waterMark && gps.waypoints && gps.waypoints.length > 0) {
-        mmCtx.strokeStyle = 'rgba(0, 245, 212, 0.32)';
-        mmCtx.lineWidth = 8.5;
-        mmCtx.lineCap = 'round'; mmCtx.lineJoin = 'round';
-        mmCtx.beginPath();
-        mmCtx.moveTo(playerState.pos.x, playerState.pos.z);
-        for (let i = gps.curWpIdx; i < gps.waypoints.length; i++) {
-          mmCtx.lineTo(gps.waypoints[i].x, gps.waypoints[i].z);
-        }
-        mmCtx.stroke();
-        mmCtx.strokeStyle = '#00f5d4';
-        mmCtx.lineWidth = 3.8;
-        mmCtx.stroke();
-
-        const dest = gps.waypoints[gps.waypoints.length - 1];
-        mmCtx.fillStyle = '#fde047';
-        mmCtx.beginPath(); mmCtx.arc(dest.x, dest.z, 5.2, 0, Math.PI * 2); mmCtx.fill();
-      }
-
-
-      if(gps?.active&&gps.waterMark){
-        mmCtx.fillStyle='#fde047';mmCtx.beginPath();mmCtx.arc(gps.destX,gps.destZ,5.2,0,Math.PI*2);mmCtx.fill();
-      }
-      if (window.__drawGarageMap34) window.__drawGarageMap34(mmCtx, false, 1.0);
-
-      mmCtx.fillStyle = '#52ffa8';
-      if (window.ferryFleet) {
-        for (let fi = 0; fi < window.ferryFleet.length; fi++) {
-          const ff = window.ferryFleet[fi];
-          mmCtx.fillRect(ff.pos.x - 4.0, ff.pos.z - 13.5, 8.0, 27.0);
-        }
-      }
-      mmCtx.fillStyle = '#38e4ff';
-      mmCtx.beginPath(); mmCtx.arc(yachtPhysics.pos.x, yachtPhysics.pos.z, 4.0, 0, Math.PI * 2); mmCtx.fill();
-
-      mmCtx.fillStyle = 'rgba(226, 238, 255, 0.80)';
-      for (let i = 0; i < 0; i++) {
-        if (!npcList[i].rig.root.visible) continue;
-        mmCtx.beginPath(); mmCtx.arc(npcList[i].pos.x, npcList[i].pos.z, 1.9, 0, Math.PI * 2); mmCtx.fill();
-      }
-
-      mmCtx.restore();
-
-      if (hkGTA.taxiMission) {
-        const tm = hkGTA.taxiMission;
-        const tx = tm.stage === 'pickup' ? tm.px : tm.dx;
-        const tz = tm.stage === 'pickup' ? tm.pz : tm.dz;
-        mmCtx.save();
-        mmCtx.translate(half, half);
-        mmCtx.scale(1,-1);
-        mmCtx.translate(-mapX * scale, -mapZ * scale);
-        mmCtx.fillStyle = tm.stage === 'pickup' ? '#fde047' : '#fb7185';
-        mmCtx.beginPath(); mmCtx.arc(tx * scale, tz * scale, 4.5, 0, Math.PI * 2); mmCtx.fill();
-        mmCtx.restore();
-      }
-      // 地圖邊界不露空白；玩家箭頭仍以真實世界座標投影。
-      mmCtx.save();
-      mmCtx.translate(half+(playerState.pos.x-mapX)*scale,half-(playerState.pos.z-mapZ)*scale);
-      mmCtx.scale(1,-1);
-      mmCtx.save();mmCtx.rotate(-tpsCamera.yaw);mmCtx.fillStyle='rgba(255,225,164,.2)';
-      mmCtx.beginPath();mmCtx.moveTo(0,0);mmCtx.arc(0,0,54,-Math.PI/2-.54,-Math.PI/2+.54);mmCtx.closePath();mmCtx.fill();mmCtx.restore();
-      mmCtx.rotate(-playerState.yaw);
-      mmCtx.fillStyle = '#ffd166';
-      mmCtx.strokeStyle = '#050811';
-      mmCtx.lineWidth = 2.6;
-      mmCtx.beginPath();
-      mmCtx.moveTo(0, -12.5);
-      mmCtx.lineTo(9.2, 10.5);
-      mmCtx.lineTo(0, 5.4);
-      mmCtx.lineTo(-9.2, 10.5);
-      mmCtx.closePath();
-      mmCtx.fill();
-      mmCtx.stroke();
-      mmCtx.restore();
+    function renderGTAMinimap(){
+      if(!mmCtx||document.body.classList.contains('hkmap'))return;
+      ensureStaticMinimapBaked();const drive=playerState.mode==='driving_car',car=drive&&hkGTA.drivingCar;
+      const vehicleYaw=Number.isFinite(car?.yaw)?car.yaw:playerState.yaw,heading=drive?vehicleYaw:tpsCamera.yaw;
+      const markers=(window.ferryFleet||[]).map(f=>({type:'ferry',x:f.pos.x,z:f.pos.z,yaw:f.yaw}));
+      markers.push({type:'boat',x:yachtPhysics.pos.x,z:yachtPhysics.pos.z});
+      const tm=hkGTA.taxiMission;if(tm){const pickup=tm.stage==='pickup';markers.push({type:'taxi',x:pickup?tm.px:tm.dx,z:pickup?tm.pz:tm.dz,col:pickup?'#f4cf80':'#e49db4'});}
+      const {route}=hkRadar.frame(mmCtx,mmStaticCanvas,hkMap.config.bounds,{
+        player:playerState.pos,drive,speed:car?.curSpd||0,heading,vehicleYaw,cssWidth:radarCSSWidth,gps:window.__hkGpsState,markers,
+        drawGarage:g=>window.__drawGarageMap34?.(g,false,1)
+      });
+      const cue=route?.turn;
+      if(radarTurn){if(radarTurn.hidden===!!cue)radarTurn.hidden=!cue;
+        if(cue){if(radarTurn.dataset.cue!==cue.kind)radarTurn.dataset.cue=cue.kind;radarText(radarCue,cue.text);radarText(radarLeg,formatDistance(cue.dist));}}
+      radarText(radarLength,route?formatDistance(route.total):'');
     }
 
     // ============================================================================
@@ -29821,10 +29737,15 @@ if(window.__hkMap){
         dirSunMoonLight.intensity=.72+hkGTA.lightningFlash*2.2;
         dirSunMoonLight.color.setRGB(.62,.76,1.);
       }
+      const solarHeight10=skySystem74.sun.value.y;
+      const dusk10=duskClear10.value=duskWindow10(solarHeight10,globalUniforms.uCloudCover.value);
+      const oldKey10=dirSunMoonLight.intensity;
+      shapeLight10(ambientNight,dirSunMoonLight,solarHeight10,dusk10,hkGTA.lightningFlash);
+      const glintScale10=dirSunMoonLight.intensity/Math.max(.0001,oldKey10);
       const sunDirVec=climate74.key;
       dirSunMoonLight.intensity*=climate74.strength*(.32+.68*overcastDim);
       waterMat.uniforms.uHarbourLight.value.copy(sunDirVec);
-      waterMat.uniforms.uHarbourPower74.value=climate74.strength*(.32+.68*overcastDim);
+      waterMat.uniforms.uHarbourPower74.value=glintScale10*climate74.strength*(.32+.68*overcastDim);
       const hi=renderer.shadowMap.enabled;
       const nearMix=hi ? .54 : 0;
       hkNearSun.intensity=dirSunMoonLight.intensity*nearMix;
@@ -29843,10 +29764,10 @@ if(window.__hkMap){
           window.__lampPoolMats[pi].visible = (poolOp > 0.02);
         }
       }
-      cityNeonBounceLight.intensity = THREE.MathUtils.lerp(0.34, 0.12, daylightVal);
+      cityNeonBounceLight.intensity = THREE.MathUtils.lerp(0.34, 0.12, daylightVal)*(1.-.48*dusk10);
 
       const shaded74=localCover74.covered(camera.position.x,camera.position.y,camera.position.z)||isHKWeatherSheltered(camera.position.x,camera.position.y,camera.position.z);
-      const exposure74=clamp(.93+.1*(1.-overcastDim)+.075*(1.-daylightVal)+.11*Number(shaded74)-.06*hkGTA.lightningFlash,.83,1.16);
+      const exposure74=clamp(.93+.1*(1.-overcastDim)+.075*(1.-daylightVal)+.11*Number(shaded74)-.036*dusk10-.06*hkGTA.lightningFlash,.83,1.16);
       renderer.toneMappingExposure+=(exposure74-renderer.toneMappingExposure)*(1.-Math.exp(-1.9*dt));
       // 同步更新尖沙咀鐘樓四面立體時針與分針角度（即時對應 24 小時遊戲時間，不再永遠停在九點！）
       if (window.__clockTowerHands) {
@@ -29867,7 +29788,7 @@ if(window.__hkMap){
       // 依時段動態切換全場景 IBL 環境反射全景圖（白晝藍天白雲 / 魔幻夕陽 / 深夜霓虹）並提高白晝泛光閾值杜絕爆閃！
       if (typeof bloomPass !== 'undefined') {
         bloomPass.threshold = supportsHalfFloat ? THREE.MathUtils.lerp(1.03,1.18,daylightVal) : .87;
-        bloomPass.strength = THREE.MathUtils.lerp(.20,.14,daylightVal);
+        bloomPass.strength = THREE.MathUtils.lerp(.20,.14,daylightVal)*(1.-.17*dusk10);
       }
 
       // 全港十字路口交通紅綠燈實時三色循環 (18 秒週期：NS 綠燈 -> NS 黃燈 -> EW 綠燈 -> EW 黃燈)
@@ -39840,8 +39761,6 @@ function syncStorefronts7(c,inMap){
 }
 const css=document.createElement('style');
 css.textContent=`#hkskymap .s{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;display:none;gap:8px;align-items:center;background:#000c;border-radius:30px;padding:6px 14px;white-space:nowrap}#hkskymap .s button{font-size:16px;letter-spacing:2px}
-.minimap-ring>*:not(canvas){display:none!important}.minimap-ring::after{content:"N";position:absolute;left:50%;top:3px;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;background:#111c;color:#fff;font:800 11px/16px sans-serif;text-align:center;pointer-events:none}
-.minimap-ring{border:2px solid rgba(255,255,255,.35)!important;box-shadow:0 2px 12px #000a!important;background:#333638!important}
 #hkskymap::backdrop{background:transparent}#hkskymap .z{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:flex;gap:8px}#hkskymap .z button{width:48px;height:48px;border-radius:50%;background:#0009;letter-spacing:0;padding:0}#hkskymap .z button:disabled{opacity:.38;cursor:default}
 body.hkmap>*:not(#hkskymap):not(#viewport),body.hkmap #viewport>*:not(canvas){opacity:0!important;pointer-events:none!important;transition:none!important}
 #hkskymap{position:fixed;inset:0;z-index:200;display:none;margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:transparent;touch-action:none;color:#fff;overflow:hidden}
@@ -40089,25 +40008,15 @@ const capLights=(()=>{
  };
 })();
 {const prev=scene.onBeforeRender;scene.onBeforeRender=function(...a){capLights();prev.apply(this,a);};}
-function paintMinimap(g){
- const R=(c,x,z,w,h)=>{g.fillStyle=c;g.fillRect(x,z,w,h);};
- R('#3b3f40',MM_MIN_X,MM_MIN_Z,MM_MAX_X-MM_MIN_X,MM_MAX_Z-MM_MIN_Z);
- R('#1d333d',...hkMap.waterRect);
-g.fillStyle='#3b3f40';i4.trace(g,i4.d.poly,true);g.fill();k3.trace(g,k3.d.poly,true);g.fill();for(const b of hkMap.banks)g.fillRect(...b.pier.deck);
-g.save();g.strokeStyle='#a4b1b2';g.lineWidth=5;g.beginPath();g.moveTo(1009,-817);g.lineTo(1399,-793);g.stroke();g.restore();
- for(const rect of hkMap.config.mapParks)R('#43503f',...rect);
- g.fillStyle='#525659';
- for(const [x,z,w,d] of k3.d.towers)g.fillRect(x-w*.5,z-d*.5,w,d);
- for(const [x,z,w,d] of i4.d.towers)g.fillRect(x-w*.5,z-d*.5-420,w,d);
- g.fillStyle=g.strokeStyle='#b9bec0';g.lineCap='round';
- hkMap.paintGrid(g,true);
- hkMap.paintDiagonals(g,true);
- hkSites5.map(g,true);
-}
 function styleMinimap(){
  if(styled)return;styled=true;ensureStaticMinimapBaked();
- paintMinimap(mmStaticCanvas.getContext('2d'));
- const c=mmCtx.canvas;c.width=c.height=480;mmCtx.setTransform(1.5,0,0,1.5,0,0);
+ // The 404x225 logical grid matches the wide HUD; a capped backing store supports HiDPI.
+ const resize=()=>{radarCSSWidth=minimapCanvas.clientWidth||RADAR_W;const w=Math.min(768,Math.max(224,Math.round(radarCSSWidth*Math.min(devicePixelRatio||1,2))));
+   if(minimapCanvas.width!==w||minimapCanvas.height!==Math.round(w*RADAR_H/RADAR_W)){
+    minimapCanvas.width=w;minimapCanvas.height=Math.round(w*RADAR_H/RADAR_W);
+   }};
+ resize();if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(minimapCanvas);
+ else addEventListener('resize',resize,{passive:true});
 }
 function open(){
  if(!window.__hkReady)return;
