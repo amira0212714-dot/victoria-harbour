@@ -43,3 +43,6 @@ tests/recover74.py 單獨執行遊戲的探針與混合程式。用瀏覽器 Web
 
 ## VEH-01 INT-05 新增兩台正規公路車
 保留玩家驗收的 INT-04 SU7；新增原始上傳 2021 Mercedes-AMG GT Black Series（後驅七速）及 2022 Porsche Cayenne Turbo GT（四驅八速）。三款正規車由載具選單選用；新車按需載入、個別保存。兩台新車由 Ddiaz Design 創作，玩家已確認僅作免費非商業遊戲，原模型及衍生車模採 CC BY-NC-SA 4.0；模型目錄內保留 CREDITS.md。測試與車型資料見 `source/veh-c/FLEET-ROAD.md` 與 GitHub 測試報告。
+
+## VEH-01 INT-11 開始介面與進場
+新增獨立首屏，原「維港風雲 · VICTORIA HARBOUR」字標及遊戲選單配色延續；實際品質及解析度設定可在預載時選擇。原低清靜態背景由自有地圖版畫及實際同一遊戲引擎的港景取代。開始後銜接真實載入進度與天星碼頭的平滑下降鏡頭，完整暖機後手動進場，不額外下載其他車輛。UI/鏡頭狀態及既有回歸通過；完整 WebGL2 遊戲及實機視覺尚待驗收。參見 GitHub `v7.3/tests/VEH-01-INT-11-report.md`。

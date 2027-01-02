@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-10",
- "inputStage": "VEH-01-INT-09",
+ "stage": "VEH-01-INT-11",
+ "inputStage": "VEH-01-INT-10",
  "published": false,
  "files": [
   {
@@ -231,9 +231,9 @@
   },
   {
    "path": "index.html",
-   "size": 185142,
-   "sha256": "4f945ca8b36de58d7c80072e5cdee143759cae3a2d3a307a2d69846f79168940",
-   "crc32": 3588279164
+   "size": 181839,
+   "sha256": "69603b6493958c3573eed94a50d9b75234d34be41694b46033925c51703678e5",
+   "crc32": 3768144714
   },
   {
    "path": "light/amg-presentation.mjs",
@@ -291,9 +291,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11809023,
-   "sha256": "c2253db5288f59f5cbb05c45d395c1d14b5b5c007523b18e615f58439eaa6a44",
-   "crc32": 3982146808
+   "size": 11817978,
+   "sha256": "d310203e69538521635788764a24f8d5758cbd39ab009618d85f0b00e5eb9af0",
+   "crc32": 2573493231
   },
   {
    "path": "light/gt3-presentation.mjs",
@@ -308,10 +308,28 @@
    "crc32": 4272719410
   },
   {
+   "path": "light/harbour-title-chart.svg",
+   "size": 84340,
+   "sha256": "170167a881d4f4018c85b9ce6c16fbc1a37571cc807a5de24545129591e3bbac",
+   "crc32": 2152632007
+  },
+  {
+   "path": "light/harbour-title.css",
+   "size": 11745,
+   "sha256": "37a57d27a470cde90c7c13a1f2bc568e5b7f3d95e040d47cad380ef167c11efc",
+   "crc32": 540890104
+  },
+  {
+   "path": "light/harbour-title.js",
+   "size": 10092,
+   "sha256": "4f3e7cbdaebe87b7a20cc1e66b16a3e2ed31c28f6c8f084f19f078b90e3a03bf",
+   "crc32": 488349040
+  },
+  {
    "path": "light/index.html",
-   "size": 185142,
-   "sha256": "4f945ca8b36de58d7c80072e5cdee143759cae3a2d3a307a2d69846f79168940",
-   "crc32": 3588279164
+   "size": 181839,
+   "sha256": "69603b6493958c3573eed94a50d9b75234d34be41694b46033925c51703678e5",
+   "crc32": 3768144714
   },
   {
    "path": "light/interiors.js",
@@ -3105,9 +3123,9 @@
   },
   {
    "path": "source/progress.md",
-   "size": 6193,
-   "sha256": "576b012e6dcda942ba1b1bdc7869abe4eaee97c661b8398bc07b81d28d94e984",
-   "crc32": 3085483521
+   "size": 6747,
+   "sha256": "549af434325ae6b2e0e49ae0652321e6e15501b48c5e3bc3c1aa8645d5d83f63",
+   "crc32": 2974181795
   },
   {
    "path": "source/veh-c/FLEET-ROAD.md",

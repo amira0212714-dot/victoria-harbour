@@ -25225,6 +25225,11 @@ i4.protect(npc.pos,1.05);
         }
       }
 
+      solvePlayerCamera11(dt,timeSec);
+    }
+
+    // Camera positioning is usable without advancing a character or game time.
+    function solvePlayerCamera11(dt,timeSec) {
       // 3. 第一人稱 (真全身/雙腳/動態影子可見 + 生理級自然步伐微晃) 與第三人稱越肩攝影機雙模式解算
       // 跳躍落地瞬間的膝蓋吸震微下沉彈簧（平滑收斂，絕不過大或生硬）
       tpsCamera.wasGrounded = playerState.grounded;
@@ -29606,11 +29611,13 @@ if(window.__hkMap){
     let prevSymState = false;
 
     let visualMinute74;
-    function updateHKWorldSystems(dt, nowSec) {
+    function updateHKWorldSystems(dt, nowSec, titleLightOnly=false) {
+      const wCfg = WEATHER_PRESETS[hkGTA.weather] || WEATHER_PRESETS.clear;
+      if(!titleLightOnly){
       if (hkGTA.photoCooldown > 0) hkGTA.photoCooldown = Math.max(0, hkGTA.photoCooldown - dt);
 
       // [Fix 104] 單一權威天氣與地表乾濕分離：天空降雨由天氣控制；若玩家手動套用「雨後積水／暴雨積水」道路主題，地表水坑與濕潤度保留並隨晴天緩慢自然蒸發，絕不被下一幀瞬間歸零！
-      const wCfg = WEATHER_PRESETS[hkGTA.weather] || WEATHER_PRESETS.clear;
+
       const targetRain = wCfg.rain;
       hkGTA.rainBlend += (targetRain - hkGTA.rainBlend) * Math.min(1.0, dt * 0.95);
       if (Math.abs(targetRain - hkGTA.rainBlend) < 0.001) hkGTA.rainBlend = targetRain;
@@ -29684,9 +29691,10 @@ if(window.__hkMap){
         }
       }
 
+      } // Ambient traffic, weather and transit do not advance on the title.
       // 2) 24 小時全天時段推進、白晝／黃昏／深夜真實大氣光照聯動與 20:00「幻彩詠香江」！
       const timeStepRate = hkGTA.timeFlowMode === 'paused' ? 0.0 : (hkGTA.timeFlowMode === 'fast' ? 18.0 : 0.85);
-      if(!check6)hkGTA.clockMin = (hkGTA.clockMin + dt * timeStepRate) % 1440;
+      if(!check6&&!titleLightOnly)hkGTA.clockMin = (hkGTA.clockMin + dt * timeStepRate) % 1440;
       const cm = hkGTA.clockMin;
       if (Math.floor(cm) !== hkGTA._lastClockMin) {
         hkGTA._lastClockMin = Math.floor(cm);
@@ -29791,6 +29799,7 @@ if(window.__hkMap){
         bloomPass.strength = THREE.MathUtils.lerp(.20,.14,daylightVal)*(1.-.17*dusk10);
       }
 
+      if(titleLightOnly)return; // the initial frozen frame needs only weather, sky and lighting
       // 全港十字路口交通紅綠燈實時三色循環 (18 秒週期：NS 綠燈 -> NS 黃燈 -> EW 綠燈 -> EW 黃燈)
       const sigCycle = hkDisplayedPhase = hkSignalPhase(hkGTA.simElapsedSec ?? nowSec);
       const sm = window.__hkTrafficSignalMats;
@@ -40139,9 +40148,151 @@ window.__hkMap={st,toggle(f){
  if(!st.on)return open();if(f===undefined&&performance.now()-born>600)st.dir=-1;}};
 return{st,open,frame,prewarm,preload};
 })();
+// INT-11: the real title vista uses the same scene, camera, post stack and
+// selected-quality settings as play. Never run the city simulation or fetch
+// other districts/vehicles on account of this presentation camera.
+const title11=(()=>{
+ const enabled=typeof window.__vhTitleEntered==='function'&&
+   !['view','test','inspect','check','before'].some(k=>p1Params.has(k));
+ if(!enabled)return null;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const state={entered:false,warmed:false,finishing:false,visible:false,
+   first:null,lastDraw:-Infinity,flightStart:null,flightAmount:1,amount:1,still:null,stillMotion:null,
+   worldTime:0,clockStart:null,lastAspect:0};
+ const diag=window.__vhEntrance11={phase:'assets',preloadPasses:0,exteriorFrames:0,entryFrames:0};
+ const eye=new THREE.Vector3(),high=new THREE.Vector3(),look=new THREE.Vector3(),target=new THREE.Vector3(),
+   offset=new THREE.Vector3(),groundQ=new THREE.Quaternion(),highQ=new THREE.Quaternion(),up=new THREE.Vector3();
+ let fov,near;
+ const remember=()=>{
+   solvePlayerCamera11(0,__simClockSec);
+   eye.copy(camera.position);groundQ.copy(camera.quaternion);up.copy(camera.up);
+   fov=camera.fov;near=camera.near;state.lastAspect=camera.aspect;
+   // Select one UNOBSTRUCTED segment backwards from the actual walk/seat eye.
+   // The ship channel is south of this plaza; a high three-quarter view takes
+   // in the water, pier and both banks without circling into an arbitrary roof.
+   // Alternate/reduced baselines apply when resuming next to a tall facade.
+   const along=tpsCamera.yaw||0,cs=Math.cos(along),sn=Math.sin(along);
+   let best=-1;const weights=[[60,80,68],[-54,74,66],[32,42,66],[-30,30,70],[0,0,68]];
+   for(const [x,z,y] of weights){
+     const dx=x*cs+z*sn,dz=-x*sn+z*cs;
+     const hit=clipCameraRayAgainstBuildings(eye.x,eye.y,eye.z,eye.x+dx,eye.y+y,eye.z+dz,.40);
+     const score=hit.y-eye.y+.08*Math.hypot(hit.x-eye.x,hit.z-eye.z);
+     if(score>best){best=score;high.set(hit.x,hit.y,hit.z);}
+     if(!hit.blocked)break;
+   }
+   // A resumed interior or enclosed cockpit may not admit a camera crane.
+   if(playerState.mode==='interior'||hkTube.car||best<1)high.copy(eye);
+   offset.copy(high).sub(eye);
+   target.set(-355,40,-700);
+   // Compose arbitrary saved districts on their own real street instead.
+   if(Math.hypot(playerState.pos.x+33,playerState.pos.z-54)>80)
+      target.copy(eye).add(new THREE.Vector3(0,0,-85).applyQuaternion(groundQ));
+   look.copy(target);
+   camera.position.copy(high);camera.up.set(0,1,0);camera.lookAt(look);highQ.copy(camera.quaternion);
+   if(offset.lengthSq()<1)highQ.copy(groundQ);
+ };
+ function restore(){
+   camera.position.copy(eye);camera.quaternion.copy(groundQ);camera.up.copy(up);camera.near=near;camera.fov=fov;
+   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ }
+ function pose(now){
+   if(state.first===null){
+     state.first=now;state.worldTime=globalUniforms.uTime.value;
+     // Spawn restoration is complete, including a resumed active car, but no
+     // inputs, clocks, payouts, firework events or vehicle AI should run yet.
+     playerRig.root.position.copy(playerState.pos);playerRig.root.rotation.y=playerState.yaw+Math.PI;
+     updateHKWorldSystems(0,__simClockSec,true);remember();
+     diag.phase='first-vista';
+   }
+   if(state.lastAspect!==camera.aspect){restore();window.__notifyCameraTeleportCut?.();remember();}
+   if(!state.warmed)state.amount=1;
+   else if(!window.__vhTitleEnterRequested){
+     if(state.clockStart===null)state.clockStart=now;
+     // Slow dolly on a fixed collision-tested rail, no full-city orbit.
+     state.amount=reduced.matches?1:.968+.032*Math.cos((now-state.clockStart)*.00013);
+     diag.phase='title';
+   }else{
+     if(state.flightStart===null){state.flightStart=now;state.flightAmount=state.amount;diag.phase='approach';}
+     const t=(reduced.matches||offset.lengthSq()<1)?1:Math.min(1,(now-state.flightStart)/2050);
+     // Quintic ease reaches the exact player eye with zero velocity, no hard cut.
+     state.amount=state.flightAmount*(1-t*t*t*(10+t*(-15+6*t)));
+     if(t>=1){
+       restore();globalUniforms.uTime.value=state.worldTime;
+       if(!state.finishing){state.finishing=true;window.__notifyCameraTeleportCut?.();hkTemporal.reset();hkCadence.reset();}
+       return;
+     }
+   }
+   const a=state.amount;
+   camera.position.copy(eye).addScaledVector(offset,a);
+   camera.up.set(0,1,0);camera.quaternion.slerpQuaternions(groundQ,highQ,a);
+   camera.fov=fov+(49-fov)*a;camera.near=near+(.52-near)*a;
+   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+   // A bounded oscillation breathes the existing water materials. The actual
+   // simulation clock is untouched and lands on its original phase on handoff.
+   if(state.clockStart!==null&&!reduced.matches)
+     globalUniforms.uTime.value=state.worldTime+a*(1-Math.cos((now-state.clockStart)*.00024))*2;
+ }
+ function snapshot(){
+   // Place ONE GPU-backed composited copy over the existing viewport while
+   // the real renderer compiles and scissor-draws eight spawn directions.
+   // No second renderer, dataURL encode/readback, network or WebGL context.
+   try{
+     const src=renderer.domElement,c=document.createElement('canvas'),scale=Math.min(1,1920/Math.max(src.width,src.height));
+     c.width=Math.max(1,Math.round(src.width*scale));c.height=Math.max(1,Math.round(src.height*scale));
+     const g=c.getContext('2d',{alpha:false});if(!g)return false;g.drawImage(src,0,0,c.width,c.height);
+     c.id='vhTitleWarmStill';c.setAttribute('aria-hidden','true');
+     c.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transform-origin:50% 50%;';
+     src.parentNode.appendChild(c);state.still=c;
+     if(!reduced.matches&&c.animate)state.stillMotion=c.animate(
+       [{transform:'scale(1)'},{transform:'scale(1.016)'}],{duration:13000,direction:'alternate',iterations:Infinity,easing:'ease-in-out'});
+     return true;
+   }catch{state.still?.remove();state.still=null;return false;}
+ }
+ function reveal(){
+   if(!state.visible){state.visible=true;window.__vhTitleCameraVisible?.();}
+ }
+ function presented(){
+   diag.exteriorFrames++;
+   if(!state.warmed){
+     if(snapshot())reveal();else state.visible=false;
+     restore();globalUniforms.uTime.value=state.worldTime;
+     hkCull(camera);hkTemporal.reset();hkCadence.reset();window.__notifyCameraTeleportCut?.();diag.phase='warming';
+     return;
+   }
+   if(state.still){state.stillMotion?.cancel();state.still.remove();state.still.width=state.still.height=1;state.still=null;state.stillMotion=null;}
+   reveal();
+   if(state.finishing){
+     state.entered=true;window.__hkReady=true;diag.phase='playing';diag.entryFrames++;
+     window.__vhTitleEntered();document.getElementById('bootScreen')?.classList.add('hidden');
+   }
+ }
+ function warmed(){
+   if(state.warmed||state.entered)return;
+   state.warmed=true;diag.preloadPasses++;state.lastDraw=-Infinity;
+   hkTemporal.reset();hkCadence.reset();window.__notifyCameraTeleportCut?.();
+   window.__vhTitleSceneReady?.();
+ }
+ function due(now){
+   if(!state.warmed)return true;
+   if(document.hidden&&!window.__vhTitleEnterRequested)return false;
+   // Yield the render budget when idle. An early start does not add an artificial
+   // hold; it begins its approach on the first safe frame after warm-up.
+   const min=window.__vhTitleEnterRequested?0:(isSoftwareOrBasicGpu?350:IS_MOBILE_HW?100:66.6);
+   const surface=renderer.domElement,quality=graphicsConfig.preset;
+   if(reduced.matches&&state.clockStart!==null&&!window.__vhTitleEnterRequested&&state.lastAspect===camera.aspect&&
+     state.drawW===surface.width&&state.drawH===surface.height&&state.drawQuality===quality)return false;
+   if(now-state.lastDraw<min)return false;
+   state.drawW=surface.width;state.drawH=surface.height;state.drawQuality=quality;
+   state.lastDraw=now;return true;
+ }
+ return Object.assign(state,{pose,restore,presented,warmedDone:warmed,due});
+})();
 function tick(now) {
+      if(window.__hkBootFailed)return;
       requestAnimationFrame(tick);
 if(window.__hkPreloading){prevTime=now;hkCadence.reset();hkFrameMeter.gap();return;}
+const showingTitle11=title11&&!title11.entered;
+if(showingTitle11&&!title11.due(now)){prevTime=now;return;}
 if(hkSkyMap.st.on){prevTime=now;hkCadence.reset();hkFrameMeter.gap();hkSkyMap.frame(now);return;}
 hkSkyMap.prewarm();
       if (hkGTA.paused || hkGTA._glLost) {hkCadence.reset();hkFrameMeter.gap();}
@@ -40162,11 +40313,11 @@ hkSkyMap.prewarm();
       }
 
       const tFrame0 = performance.now();
-      consumePendingMouseLook(tFrame0);
+      if(!showingTitle11)consumePendingMouseLook(tFrame0);
       // [Fix 134] 首幀與暖機幀排除載入耗時，避免將建城初始化時間混入穩態 FPS 統計
-      const frameWarming = !bootCleared || __warmupFramesLeft > 0;
+      const frameWarming = !!showingTitle11 || !bootCleared || __warmupFramesLeft > 0;
       const rawDt = frameWarming ? 0.0166 : Math.max(0.001, (now - prevTime) * 0.001);
-      if (__warmupFramesLeft > 0) __warmupFramesLeft--;
+      if (!showingTitle11 && __warmupFramesLeft > 0) __warmupFramesLeft--;
       prevTime = now;
 
       // [Fix 115 & 116] 允許最高 0.12s (約 8.3 FPS) 追趕模擬並以 <=0.033s 子步推進，解決低於 20 FPS 慢動作；所有世界動畫統一採用暫停不跳變的模擬時鐘 __simClockSec！
@@ -40175,7 +40326,8 @@ hkSkyMap.prewarm();
         const before=adaptive74.scale;
         if(adaptive74.add(rawDt)&&adaptive74.scale!==before)applyGraphicsQuality(graphicsConfig.preset,false);
       }
-      const dt = advanceHKFrame(rawDt);
+      const dt = showingTitle11?0:advanceHKFrame(rawDt);
+      if(showingTitle11)title11.pose(now);
       const nowSec = __simClockSec;
 
 
@@ -40206,11 +40358,13 @@ hkSkyMap.prewarm();
         camera.position.set(x,y,z);camera.lookAt(u,v,w);
         camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
       }
+      if(!showingTitle11){
       p1Street?.update(camera.position);
       p2Street?.update(camera.position);
       quarter6?.update(camera.position);
       tower6?.update(camera.position);
       streets6?.update(camera.position);districts6?.update(camera.position);
+      }
       localCover74.update(camera.position,globalUniforms.uDayNight.value,dt);
       skySystem74.render(camera.position,volumeQuality74());
       hkIBL(globalUniforms.uDaylight.value,globalUniforms.uSunsetGlow.value);
@@ -40305,7 +40459,7 @@ hkSkyMap.prewarm();
         }
 
         hkFrameMeter.stage('composite');
-        const focusPlayer=opticsControls.focus&&!p1Frame&&!tpsCamera.firstPerson&&!hkSwim.active()&&
+        const focusPlayer=!showingTitle11&&opticsControls.focus&&!p1Frame&&!tpsCamera.firstPerson&&!hkSwim.active()&&
           (playerState.mode==='outdoor'||playerState.mode==='interior')&&!hkGTA.ridingWheel&&
           playerRig.root.visible&&playerRig.headMesh.visible&&!(playerState.aimBlend>.07);
         harbourOptics.render(renderer,sceneMsaaRT,camera,skyDome.material.uniforms.uSunDir.value,
@@ -40326,7 +40480,7 @@ hkSkyMap.prewarm();
         nextGenCompositePass.uniforms.uEnabled.value = useNextGen ? 1.0 : 0.0;
         nextGenCompositePass.uniforms.indirect74.value = !p1Lite&&opticsControls.indirect&&useNextGen?1:0;
 
-        const mbActive = !portraitMode && !hkSwim.active() && useNextGen && nextGenPostState.motionBlurStrength > 0.01 && nextGenPostState.prevViewProjValid && nextGenPostState.teleportResetFrames <= 0;
+        const mbActive = !showingTitle11 && !portraitMode && !hkSwim.active() && useNextGen && nextGenPostState.motionBlurStrength > 0.01 && nextGenPostState.prevViewProjValid && nextGenPostState.teleportResetFrames <= 0;
         motionBlurPass.enabled = useNextGen;
         if (useNextGen) {
           // 依實際幀間隔 dt 自動正規化至 180° 電影快門角 (0.5 / 60Hz)，高刷螢幕 120Hz/144Hz 與 60Hz 快門速度感完全一致！
@@ -40401,13 +40555,16 @@ hkSkyMap.prewarm();
         }
       }
 
+      if(showingTitle11)title11.presented();
       if (!bootCleared) {
         bootCleared = true;
         window.__hkFirstFrameRendered = true;
         const done = () => {
           window.__hkPreloading=false;
+          if(title11){title11.warmedDone();return;}
           if (window.__hkReady) return;
           window.__hkReady = true;
+          window.__vhTitleEntered?.();
           document.getElementById('bootScreen')?.classList.add('hidden');
         };
         hkSkyMap.preload(window.__hkBootProgress).then(done,err=>{
@@ -40416,6 +40573,7 @@ hkSkyMap.prewarm();
         });
       }
       } catch (tickErr) {
+        if(showingTitle11){showBootFailure74(tickErr);return;}
         hkFrameMeter.gap();
         hkCadence.reset();hkMirror.dirty=true;
         if (now - __lastTickErrLogStamp > 2000) {

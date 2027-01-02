@@ -1007,7 +1007,7 @@
   </style>
 
   <!-- Three.js r162 官方模組與完整電影級後處理管線 -->
-  <script src="assets/engine.js"></script>
+  <script defer src="assets/engine.js"></script>
 <style>
 #touchControls.swimming :is(#touchCarBtn,#touchMeleeBtn,#touchBoatBtn,#touchSlideBtn,#touchFireBtn,#touchDodgeBtn){display:none!important}
 #touchControls:not(.driving) [data-drive-code],#touchControls.driving :is(#touchMeleeBtn,#touchBoatBtn,#touchSlideBtn,#touchFireBtn,#touchDodgeBtn,#touchSitBtn){display:none!important}
@@ -1501,35 +1501,14 @@ html body #hkMiniHud #gpsNavCancelBtn{pointer-events:auto;min-width:26px;min-hei
  html body #hkMiniHud #gpsNavCancelBtn{min-height:32px;min-width:32px}#hkMiniHud .hud-zone-title{max-width:100%;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}}
 @media(pointer:coarse) and (max-height:340px){html body #hkMiniHud{--rw:clamp(98px,31vh,114px)}#hkRadarTurn span{font-size:11px}#hkRadarTurn svg{min-height:23px}}
 </style>
+<link rel="stylesheet" href="light/harbour-title.css">
 </head>
-<body>
+<body data-vh-launch="active">
 
-<style id="hkBoot">
-#bootScreen{display:block;background:#050b18 url(assets/tex-189ffea1bc15c0.jpeg) 68% center/cover no-repeat}
-.hk-logo{position:absolute;top:max(5vh,env(safe-area-inset-top));left:max(4vw,env(safe-area-inset-left));font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}
-.hk-logo h1{margin:0;font-size:clamp(34px,6.4vw,96px);font-weight:900;letter-spacing:.08em;line-height:1.1;background:linear-gradient(175deg,#fff6dc 20%,#ffc65c 55%,#e8652a 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 12px #000c)}
-.hk-logo svg{display:block;width:100%;height:20px;fill:none;stroke:#6fe0d2;stroke-width:1.5}
-.hk-logo p{margin:2px 0 0;color:#dbe8fa;font-size:clamp(11px,1.3vw,18px);letter-spacing:.5em}
-.hk-load{position:absolute;left:max(4vw,env(safe-area-inset-left));bottom:max(6vh,env(safe-area-inset-bottom));width:min(440px,62vw);color:#eaf3ff;text-shadow:0 1px 6px #000}
-#bootPct{display:block;font:700 28px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;margin-bottom:8px}
-.hk-bar{height:6px;border-radius:6px;background:#ffffff26;overflow:hidden;position:relative;box-shadow:0 0 16px #ff9a3c55}
-.hk-bar i{position:absolute;inset:0;overflow:hidden;transform-origin:left;transform:scaleX(.08);transition:transform .5s ease;background:linear-gradient(90deg,#e8652a,#ffd166)}
-.hk-bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 30%,#ffffffd9 50%,transparent 70%);mix-blend-mode:overlay;animation:hkflow 1.4s linear infinite;will-change:transform}
-@keyframes hkflow{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-#bootScreen .boot-sub{text-align:left;padding:10px 0 0}
-@font-face{font-family:HKTitle;src:url(assets/tex-cda9688d559121.woff)}
-@font-face{font-family:HKText;src:url(assets/tex-76c3074c68689b.woff)}
-.hk-logo{position:absolute;top:max(6vh,env(safe-area-inset-top));left:max(4.5vw,env(safe-area-inset-left));color:#f3ede1;width:max-content}
-.hk-logo h1{margin:0;font:400 clamp(36px,5.6vw,88px)/1 HKTitle,serif;letter-spacing:.04em;transform:scaleY(.86);transform-origin:top}
-.hk-logo p{margin:0;padding-top:.7em;border-top:1px solid #f3ede180;font:clamp(10px,1.05vw,15px) HKText,serif;letter-spacing:.62em;display:flex;justify-content:space-between}
-.hk-load{font-family:HKText,serif}
-#bootPct{font:22px/1.2 HKText,serif}
-.hk-bar{box-shadow:none;height:3px}
-.hk-bar i{background:#e9a35b}
-#bootScreen .boot-sub{font:13px/1.6 HKText,serif}
-</style>
-  <div id="bootScreen" class="boot-screen">
-    <div class="hk-logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="110 187 1582 485" role="img" aria-label="維港風雲 · VICTORIA HARBOUR" style="width:min(clamp(184px,26vw,408px),86vw,98vh);height:auto;fill:currentColor;stroke:none;filter:drop-shadow(0 1px 1px #000c) drop-shadow(0 2px 5px #0009)"><path fill-rule="evenodd" d="M334.8 667.3 C333.9 667 332.8 665.9 332.4 664.7 C332 663.5 330.7 660.3 329.5 657.5 C327 652 324 645.2 320.6 637.5 C319.3 634.8 317.7 630.9 317 629 C314.9 623.6 312.1 620.1 309.4 619.4 C308.1 619.1 307 618.1 307 617.4 C307 616.2 309.1 616 318.7 616.2 C326.7 616.4 330.5 616.9 330.7 617.7 C331 618.4 330 619.2 328.6 619.6 C325.3 620.4 325.3 622.7 328.4 629.4 C329.7 632.2 332.2 637.9 333.9 642.1 C337.1 649.8 339.9 654.5 340 652.3 C340 651.6 341.4 648.1 343 644.5 C344.7 640.9 346 637.5 346 636.9 C346 636.4 346.9 634.2 347.9 632.2 C349 630.1 350.1 626.7 350.5 624.7 C351.2 621.1 351.1 620.8 348.1 619.7 C346.4 619.1 345 618 345 617.3 C345 616.3 347.4 616 354.5 616 C361.6 616 364 616.3 364 617.3 C364 618 362.5 619.1 360.7 619.8 C357.4 621 356.8 621.8 352.4 632.5 C351.5 634.7 349.9 638.5 348.8 641 C347.7 643.5 346.2 646.9 345.5 648.5 C344.8 650.2 342.7 655 340.9 659.3 C337.3 667.8 337.3 667.8 334.8 667.3 Z
+<div id="bootScreen" class="boot-screen title11" data-phase="title" role="region" aria-label="維港風雲開始介面">
+ <div class="chart11" aria-hidden="true"></div><div class="shade11" aria-hidden="true"></div>
+ <header class="folio11"><span><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 23C8 20 1 13 1 10a9 9 0 1 1 18 0c0 3-7 10-9 13zm0-9.7a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 1 0 0 7.2" fill-rule="evenodd"/></svg>香港<small lang="en">HONG KONG</small></span></header>
+ <main class="spread11"><div class="signature11"><div class="place11"><strong>山海之間</strong></div><h1 aria-label="維港風雲"><svg xmlns="http://www.w3.org/2000/svg" viewBox="110 187 1582 485" role="img" aria-label="維港風雲 · VICTORIA HARBOUR"><path fill-rule="evenodd" d="M334.8 667.3 C333.9 667 332.8 665.9 332.4 664.7 C332 663.5 330.7 660.3 329.5 657.5 C327 652 324 645.2 320.6 637.5 C319.3 634.8 317.7 630.9 317 629 C314.9 623.6 312.1 620.1 309.4 619.4 C308.1 619.1 307 618.1 307 617.4 C307 616.2 309.1 616 318.7 616.2 C326.7 616.4 330.5 616.9 330.7 617.7 C331 618.4 330 619.2 328.6 619.6 C325.3 620.4 325.3 622.7 328.4 629.4 C329.7 632.2 332.2 637.9 333.9 642.1 C337.1 649.8 339.9 654.5 340 652.3 C340 651.6 341.4 648.1 343 644.5 C344.7 640.9 346 637.5 346 636.9 C346 636.4 346.9 634.2 347.9 632.2 C349 630.1 350.1 626.7 350.5 624.7 C351.2 621.1 351.1 620.8 348.1 619.7 C346.4 619.1 345 618 345 617.3 C345 616.3 347.4 616 354.5 616 C361.6 616 364 616.3 364 617.3 C364 618 362.5 619.1 360.7 619.8 C357.4 621 356.8 621.8 352.4 632.5 C351.5 634.7 349.9 638.5 348.8 641 C347.7 643.5 346.2 646.9 345.5 648.5 C344.8 650.2 342.7 655 340.9 659.3 C337.3 667.8 337.3 667.8 334.8 667.3 Z
 M458.8 665.7 C451.4 662.8 447.4 659.1 444.4 652.4 C438.5 639.1 444.1 624.7 457.7 617.6 C461.4 615.7 477.1 615.3 481.6 617 C483.5 617.8 484.6 617.7 485.7 616.9 C488 615 489.2 617.2 489.7 624.3 C490.2 629.5 490 630.8 488.7 631.3 C487.6 631.7 486.5 630.6 484.8 627.2 C481.6 620.8 477.6 618.7 469.2 619.3 C463.5 619.7 462.5 620.1 459.6 623.3 C455.6 627.7 454 632.8 454 641.3 C454 654.9 461.1 664 471.8 664 C478 664 480.6 662.5 484.6 657 C486.6 654.3 488.6 652 489.1 652 C490.3 652 490.2 655.5 488.9 660 C487.8 663.5 487.2 664 481.4 665.9 C473.3 668.6 466 668.5 458.8 665.7 Z
 M608.7 666.1 C602 663.4 597.5 659.7 594.3 654.2 C591.8 650.1 591.5 648.5 591.6 641.5 C591.7 633 592.7 629.8 597.6 624.1 C606.8 613.1 628.5 612.7 638.8 623.3 C647.5 632.3 648.1 648.4 640 658.1 C633.3 666.4 618.6 670.1 608.7 666.1 Z
 M628 660.2 C636.2 651.5 635.7 629.4 627.1 621.6 C624.2 618.9 616.2 618.3 611.8 620.4 C605.2 623.6 601.1 635.4 603 645.9 C605.3 658.3 610.4 664 619.4 664 C623.8 664 624.7 663.6 628 660.2 Z
@@ -1573,13 +1552,18 @@ M1436.3 250.1 L1448 250 1448 238 L1448 226 1397.4 226 C1352.4 226 1337.9 226.6 1
 M1349.1 332.4 C1345.4 325.5 1345.3 324.6 1348.3 325.4 C1349.5 325.7 1361.5 326.3 1375 326.6 L1399.5 327.3 1405 320.9 C1408 317.4 1411.7 313.2 1413.3 311.7 L1416.1 308.9 1421.8 313.9 C1424.9 316.6 1430.6 321.8 1434.4 325.4 C1441 331.8 1441.2 332.1 1439.6 333.9 C1437.9 335.7 1435.6 335.9 1399.7 336.4 C1378.7 336.7 1359.4 337.2 1356.9 337.5 L1352.2 338.2 1349.1 332.4 Z
 M1510.6 332.5 C1509.2 329.3 1508.2 326.5 1508.4 326.1 C1508.7 325.7 1511.9 325.7 1515.7 326.1 C1519.4 326.6 1530.4 326.9 1540.1 326.9 L1557.6 327 1564.9 318.6 C1568.8 314 1572.7 309.7 1573.4 309.1 C1574.4 308.3 1577.2 310.3 1585.3 317.8 C1591.2 323.1 1596.7 328.5 1597.6 329.8 C1599.1 331.9 1599.1 332.3 1597.5 334 C1596 335.6 1593 335.8 1556.7 336.3 C1535.1 336.5 1516.5 337.1 1515.4 337.5 C1513.5 338.1 1512.9 337.4 1510.6 332.5 Z
 M1357.5 299.3 C1356.9 298.8 1355.9 296.7 1355.1 294.5 C1354.3 292.3 1353.5 290 1353.3 289.4 C1353 288.6 1359.3 288.4 1376.2 288.8 L1399.5 289.3 1405 282.9 C1413.7 272.7 1414.7 271.7 1415.8 272.1 C1418.1 273 1440 293.2 1440 294.5 C1440 295.3 1439.2 296.3 1438.3 296.9 C1437.3 297.4 1420.1 298 1400 298.3 C1379.9 298.6 1362.4 299.1 1361 299.4 C1359.6 299.8 1358 299.7 1357.5 299.3 Z
-M1511.2 294.1 L1508.2 288.2 1531.3 288.7 L1554.4 289.3 1563 280.1 L1571.5 271 1583.8 282.1 C1590.5 288.1 1596 293.8 1596 294.5 C1596 295.3 1595.2 296.3 1594.3 296.9 C1593.3 297.4 1575.6 298 1555 298.2 C1534.4 298.5 1516.8 299 1515.9 299.4 C1514.6 300 1513.6 298.8 1511.2 294.1 Z"/></svg></div>
-    <div class="hk-load">
-    <output id="bootPct">8%</output>
-    <div class="hk-bar" id="bootRing" role="progressbar" aria-label="載入進度"><i id="bootFill"></i></div>
-    <div class="boot-sub" id="bootSub">正在啟動遊戲引擎</div><div style="font-size:12px;opacity:.84;text-align:center;margin:6px auto">V7.4　維港兩岸與日夜光影　／　模型來源　香港特別行政區政府地政總署 Open3Dhk<br>香港特別行政區政府及有關機構擁有資料知識產權</div>
-    </div>
-  </div>
+M1511.2 294.1 L1508.2 288.2 1531.3 288.7 L1554.4 289.3 1563 280.1 L1571.5 271 1583.8 282.1 C1590.5 288.1 1596 293.8 1596 294.5 C1596 295.3 1595.2 296.3 1594.3 296.9 C1593.3 297.4 1575.6 298 1555 298.2 C1534.4 298.5 1516.8 299 1515.9 299.4 C1514.6 300 1513.6 298.8 1511.2 294.1 Z"/></svg></h1></div>
+ <nav class="actions11" id="launchActions11" aria-label="開始選單">
+ <button class="action11" type="button" id="launchStart11"><span>開始遊戲</span><small class="latin11" lang="en">START GAME</small></button>
+ <button class="action11" type="button" id="launchGraphicsBtn11" aria-controls="launchPanel11" aria-expanded="false"><span>畫面設定</span><small class="latin11" lang="en">GRAPHICS</small></button>
+ <button class="action11" type="button" id="launchControlsBtn11" aria-controls="launchPanel11" aria-expanded="false"><span>操作說明</span><small class="latin11" lang="en">CONTROLS</small></button>
+ </nav></main>
+ <section class="panel11" id="launchPanel11" aria-label="開始選單詳細內容" hidden><div class="panelhead11"><button type="button" id="launchBack11" class="close11">返回</button><span id="launchPanelCode11" class="panel-code11" lang="en"></span></div>
+ <div id="launchGraphics11" hidden><h2>畫面設定</h2><label class="setting11">畫質預設<select id="launchQuality11"><option value="" disabled>依裝置決定</option><option value="low">流暢</option><option value="medium">均衡</option><option value="high">高</option><option value="ultra">極致</option></select></label><label class="setting11">渲染解析度<select id="launchPixels11"><option value="auto">自動</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="1.75">175%</option><option value="native">螢幕原生</option></select></label><p id="launchSettingsNote11" role="status">與遊戲內「畫面」共用設定。</p></div>
+ <div id="launchControls11" hidden><h2>基本操作</h2><dl class="keys11"><div><dt>移動</dt><dd><kbd>W A S D</kbd></dd></div><div><dt>互動 ／ 上下車</dt><dd><kbd>E</kbd> ／ <kbd>F</kbd></dd></div><div><dt>切換視角 ／ 全港地圖</dt><dd><kbd>V</kbd> ／ <kbd>M</kbd></dd></div><div><dt>遊戲選單</dt><dd><kbd>Esc</kbd></dd></div></dl><p class="touchhelp11">觸控：左側搖桿移動，拖曳場景轉動視角，右側按鈕互動。</p><p>進入遊戲後，可在「選單 › 操作」調整按鍵與鏡頭。</p></div></section>
+ <div class="status11" id="launchStatus11" tabindex="-1"><span class="progress-label11"><span id="launchStage11">街景預載</span><output id="bootPct" aria-live="off">0%</output></span><div class="hk-bar" id="bootRing" role="progressbar" aria-label="街景準備進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bootFill"></i></div><div class="boot-sub" id="bootSub">正在啟動遊戲引擎</div></div>
+ <footer class="foot11"><a class="credit11" href="/p3/source.html" target="_blank" rel="noopener" title="模型來源：香港特別行政區政府地政總署 Open3Dhk。香港特別行政區政府及有關機構擁有資料知識產權。"><span lang="en">Open3Dhk</span>　／　香港地政總署</a><span class="keyhint11"><kbd>↑</kbd> <kbd>↓</kbd> 選擇　 <kbd>Enter</kbd> 確認</span></footer>
+ </div>
 
   <div id="viewport"></div>
   <div id="npcBubbleLayer"></div>
@@ -1798,63 +1782,7 @@ M1511.2 294.1 L1508.2 288.2 1531.3 288.7 L1554.4 289.3 1563 280.1 L1571.5 271 15
   </div>
 
 
-  <script>
-    // [v69 Fix 111 & 133] 分階段啟動診斷器（區分 CDN 模組下載 -> 城市建模 -> PBR 部署 -> 首幀真正可玩 __hkFirstFrameRendered）
-    window.__cinemaReady = false;
-    window.__hkFirstFrameRendered = false;
-    // Do not let Escape/movement reach the game while it is still creating the first complete view.
-    // Browser reload shortcuts and the focused retry button remain usable.
-    window.addEventListener('keydown', function (e) {
-      if (window.__hkReady || e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.code)) return;
-      if (e.target?.closest?.('#bootScreen button') && ['Enter','Space','Tab'].includes(e.code)) return;
-      if (e.code !== 'Tab') { e.stopImmediatePropagation();e.preventDefault(); }
-    }, true);
-    window.__hkBootStage = '1/4 正在載入 Three.js WebGL2 核心模組...';
-    window.__hkBootProgress = function (p, msg) {
-      var fill = document.getElementById('bootFill'), pct = document.getElementById('bootPct'), sub = document.getElementById('bootSub');
-      if (fill) fill.style.transform = 'scaleX(' + p / 100 + ')';
-      if (pct) pct.textContent = p + '%';
-      if (sub && msg) sub.textContent = msg;
-    };
-    window.__setHKBootStage = function (msg) {
-      window.__hkBootStage = msg;
-      window.__hkBootProgress(msg.charAt(0) === '2' ? 25 : msg.charAt(0) === '3' ? 45 : 15);
-      var sub = document.getElementById('bootSub');
-      if (sub) sub.textContent = msg;
-    };
-    window.addEventListener('error', function (ev) {
-      var sub = document.getElementById('bootSub');
-      var ring = document.getElementById('bootRing');
-      var boot = document.getElementById('bootScreen');
-      var errMsg = (ev && ev.message) ? ev.message : '未知執行期錯誤';
-      if (boot && !boot.classList.contains('hidden') && sub) {
-        if(/creating WebGL context|WebGL.*not supported/i.test(errMsg)){
-          window.__p2NoGraphics=true;
-          if (ring) ring.hidden=true;
-          document.getElementById('bootPct').hidden=true;
-          document.getElementById('bootPct').style.display='none';
-          sub.style.cssText='pointer-events:auto;line-height:1.7;background:#07141dde;padding:14px;border-radius:6px;color:#fff;white-space:normal';
-          sub.innerHTML='這個瀏覽器無法啟動 3D 畫面。<br>請用支援 WebGL 2 的瀏覽器開啟遊戲。<br><a style="display:inline-block;color:#a3ebdf;padding:10px 0" href="/p3/source.html">先看山海街區與前後對照 ↗</a>';
-          return;
-        }
-        sub.innerHTML = '啟動階段 [' + window.__hkBootStage + '] 發生錯誤：<br>' + errMsg + '<br><button onclick="location.reload()" style="margin-top:10px;padding:6px 14px;border-radius:8px;border:1px solid #ffd166;background:#10203a;color:#ffe8a3;cursor:pointer;">↻ 重新載入重試</button>';
-        if (ring) ring.style.display = 'none';
-      }
-    });
-    setTimeout(function () {
-      if (!window.__p2NoGraphics && !window.__hkFirstFrameRendered && !window.__hkBootFailed) {
-        var sub = document.getElementById('bootSub');
-        var ring = document.getElementById('bootRing');
-        if (sub) {
-          var reason = !window.__cinemaReady
-            ? '正在載入遊戲。若畫面長時間沒有變化，請用支援 WebGL 2 的瀏覽器開啟此網址。'
-            : ('正在完成大規模場景編譯（目前階段：' + window.__hkBootStage + '），軟體渲染環境可能需時較長...');
-          sub.innerHTML = reason + '<br><button onclick="location.reload()" style="margin-top:10px;padding:6px 14px;border-radius:8px;border:1px solid #ffd166;background:#10203a;color:#ffe8a3;cursor:pointer;">↻ 重新整理重試</button>';
-        }
-        if (!window.__cinemaReady && ring) ring.style.display = 'none';
-      }
-    }, 12000);
-  </script>
+  <script src="light/harbour-title.js"></script>
 
   <div id="p1-view" hidden style="pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:9%;padding:.6rem 1rem;background:#111d24de;color:#fff;font-size:14px;white-space:nowrap;z-index:20000;border-radius:2rem">光影版　固定視角　·　輕觸畫面開始走動</div><aside hidden id="p1-warning" style="position:fixed;z-index:99999;top:1rem;left:10vw;right:10vw;color:white;background:#132126;padding:12px;text-align:center">部分新模型未能載入，已保留原有建築。<button style="color:inherit;padding:5px;background:#37535b" onclick="location.reload()">重新載入</button></aside>
 <script src="/vh-media.js"></script>
