@@ -509,10 +509,44 @@ const k3barriers=[];
       }
       function walk(p,r,npc,drop,paid){
         if(drop)return;
-        if(!npc&&Math.abs(p.x+36)<=11&&p.z<=46){
-          p.x=Math.max(-47+r,Math.min(-25-r,p.x));p.z=Math.max(p.z,paid?.4+r:28.9);return;
-        }
+        // INT-16: the terminal is an actual deck, not an axis-aligned corridor
+        // extending inland to z=46. On the oblique TST shore, that old clamp
+        // moved a player sideways even on level open promenade. Keep the same
+        // coast and actual deck as the rendered scene and only protect their
+        // exposed perimeter; the Octopus barrier is on the deck at shore-9.5m.
+        if(!npc&&walkPier16(p,r,paid))return;
         protect(p,Math.max(.84,r+.38));
+      }
+      function walkPier16(p,r,paid){
+        const [x,z,w,l]=hkMap.kow.pier.deck,X=x+w,Z=z+l,gap=Math.max(.84,r+.38);
+        const nearGangway=Math.abs(p.z-(hkMap.kow.coast-24.5))<=1.2+gap&&p.x>=x-3.5-gap&&p.x<=X+3.5+gap;
+        if(!nearGangway&&(p.x<x-gap||p.x>X+gap||p.z<z-gap||p.z>Z+gap))return false;
+        const ramp=paid?hkMap.tstRamp16(p.x,p.z,gap):null;
+        const onDeck=(a,b)=>(a>=x&&a<=X&&b>=z&&b<=Z)||!!(ramp&&a>=ramp.x0&&a<=ramp.x1&&b>=ramp.z0&&b<=ramp.z1);
+        const gate=hkMap.kow.coast-9.5+r+.02; // actual turnstile mesh plane + capsule
+        const mustQueue=!paid&&p.z<gate&&onDeck(p.x,p.z)&&!inside(p.x,p.z);
+        if(mustQueue)p.z=gate;
+        if(inside(p.x,p.z)&&edge(p.x,p.z).dist>=gap)return true;
+        // The capsule can cross the open shoreline/deck seam. Only an exposed
+        // coast or deck edge should constrain it; no wall on shared interior.
+        let supported=true;
+        for(let j=0;j<16;j++){
+          const a=j*Math.PI/8,u=p.x+gap*Math.cos(a),v=p.z+gap*Math.sin(a);
+          if(!inside(u,v)&&!onDeck(u,v)){supported=false;break;}
+        }
+        if(supported&&(inside(p.x,p.z)||onDeck(p.x,p.z)))return true;
+        const land={x:p.x,z:p.z};protect(land,gap);
+        const deck={x:Math.max(x+r+.25,Math.min(X-r-.25,p.x)),
+          z:Math.max(paid?z+r+.25:gate,Math.min(Z-r,p.z))};
+        const d=q=>(q.x-p.x)**2+(q.z-p.z)**2;
+        // Pick the closest genuinely supported point. The extra quarter metre
+        // on the exposed sides matches the real inset railing, not the plaza.
+        let q=mustQueue||d(deck)<d(land)?deck:land;
+        if(ramp){
+          const step={x:Math.max(ramp.x0+r,Math.min(ramp.x1-r,p.x)),z:Math.max(ramp.z0+r+.08,Math.min(ramp.z1-r-.08,p.z))};
+          if(d(step)<d(q))q=step;
+        }
+        p.x=q.x;p.z=q.z;return true;
       }
       function constrain(p){
         const t=near(p.x,p.z),r=t.s.w/2-1.12;
@@ -933,12 +967,34 @@ isl.tunnel={x:309,z:-1071};isl.roads.tramZ=-1310;
       const at=z=>bank(z<config.collisionSplit);
       const nav=z=>bank(z<config.navigationSplit);
 const waterRect=[-2100,-2200,4200,3750];
+      // Outboard plank support comes from the current actual gangway transform,
+      // never from the much wider vessel avoidance box. When the boat retracts
+      // the ramp, normal terminal collision returns the walker to solid deck.
+      function tstRamp16(x,z,pad=0){
+        if(Math.abs(x-kow.pier.x)>16+pad||Math.abs(z-(kow.coast-24.5))>1.2+pad||typeof window==='undefined')return null;
+        for(const g of window.terminalGangways||[]){
+          if(g.shore!=='tst'||g.deployBlend<.98)continue;
+          const a=g.group.rotation.z,c=Math.cos(a),s=Math.sin(a),h=.07;
+          const u=g.worldX+c*(g.sideSign*1.35-1.425)-s*h,v=g.worldX+c*(g.sideSign*1.35+1.425)-s*h;
+          const x0=Math.min(u,v),x1=Math.max(u,v),z0=g.worldZ-1.2,z1=g.worldZ+1.2;
+          if(x>=x0-pad&&x<=x1+pad&&z>=z0-pad&&z<=z1+pad){
+            return {x0,x1,z0,z1,y:g.group.position.y+s*(x-g.worldX+s*h)/c+c*h};
+          }
+        }
+        return null;
+      }
       function isLand(x,z){
 if(k3.inside(x,z)||i4.inside(x,z)||i4.onBoom(x,z))return true;
-        if(z<=46&&z>=kow.pier.waterEnd&&Math.abs(x-kow.pier.x)<=kow.pier.waterHalfX)return true;
+        // Share the authored deck dimensions with collision and the aerial
+        // map. The vessel avoidance rectangle is deliberately wider and is
+        // not additional walkable floor.
+        const [px,pz,pw,pl]=kow.pier.deck;
+        if(x>=px&&x<=px+pw&&z>=pz&&z<=pz+pl)return true;
+        if(tstRamp16(x,z))return true;
         if(z>=isl.coast-4&&z<=isl.pier.waterEnd&&Math.abs(x-isl.pier.x)<=isl.pier.waterHalfX)return true;
         for(let i=0;i<marine.length;i++){
           const b=marine[i];
+          if(b.walkDeck===false)continue;
           if(x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ)return true;
         }
         return false;
@@ -993,7 +1049,7 @@ k3.draw(g);
 
       }
 const markerZ=(z,x=0)=>z;
-      return {config,kow,isl,banks,marine,bank,at,nav,waterRect,isLand,grass,wood,asphalt,roadSpan,junction,
+      return {config,kow,isl,banks,marine,bank,at,nav,waterRect,isLand,tstRamp16,grass,wood,asphalt,roadSpan,junction,
         roadAt,nearest,clampRoad,walkBounds,driveBounds,clearSwim,paintGrid,paintDiagonals,markerZ};
     })();
     const hkKow=hkMap.kow,hkIsl=hkMap.isl;
@@ -9555,7 +9611,7 @@ end3("mtr");
 
         // 註冊碼頭東西護堤海事防穿模碰撞箱
         marineObstacleAABBs.push(
-          { minX: centerX - pierW * 0.5 - 0.6, maxX: centerX + pierW * 0.5 + 0.6, minZ: Math.min(shoreZ, shoreZ + dirSeaZ * pierLen), maxZ: Math.max(shoreZ, shoreZ + dirSeaZ * pierLen), label: shore === 'tst' ? '尖沙咀天星客運總站' : '中環7號天星客運總站' }
+          { minX: centerX - pierW * 0.5 - 0.6, maxX: centerX + pierW * 0.5 + 0.6, minZ: Math.min(shoreZ, shoreZ + dirSeaZ * pierLen), maxZ: Math.max(shoreZ, shoreZ + dirSeaZ * pierLen), label: shore === 'tst' ? '尖沙咀天星客運總站' : '中環7號天星客運總站', walkDeck:shore!=='tst' }
         );
 
         // 1) 重型柚木＋防滑花崗岩雙層客運平台與水下混凝土橋椿群
@@ -9636,6 +9692,7 @@ end3("mtr");
         endGuard.rotation.z = Math.PI * 0.5;
         endGuard.position.set(0, 1.88, seaEndZ);
         termG.add(endGuard);
+        if(shore==='tst')addBoxCollider(centerX,midZ+seaEndZ,pierW-.6,.072,.02,'碼頭端護欄',1.166);
 
         // 東西兩側護欄（避開 dockZ = dirSeaZ * 5.5 的跳板開口）
         const dockZ = dirSeaZ * 5.5;
@@ -9654,6 +9711,9 @@ end3("mtr");
             rMid.rotation.x = Math.PI * 0.5;
             rMid.position.set(sideX, 1.42, (z0 + z1) * 0.5);
             termG.add(rTop, rMid);
+            // Match the two visible rail segments exactly; no collider across
+            // the 4.2 m boarding opening or beyond the rail into the plaza.
+            if(shore==='tst')addBoxCollider(centerX+sideX,midZ+(z0+z1)*.5,.096,len,.02,'碼頭側護欄',1.158);
           });
         });
 
@@ -14683,7 +14743,7 @@ uEdge4:{value:waterEdge4},vhDetail:{value:hkRipples},vhStrength:{value:0},
         oldVP33:{value:new THREE.Matrix4()}, oldMap33:{value:null},
         history33:{value:0}, bottom33:{value:0}, oldBottom33:{value:0},
         top33:{value:1},oldTop33:{value:1},bayReady:{value:0},
-        pixel33:{value:1/480},
+        pixel33:{value:1/480},seaMotion16:{value:new THREE.Vector3()},
         uHarbourLight: {value:new THREE.Vector3(0,1,0)},uHarbourPower74:{value:0},
         uReflectionMap: { value: reflectionRT.texture },
         uWaterQuality: { value: 2.0 }, // 0=低(無平面鏡像Pass), 1=中(單Tap輕量), 2=高(3-Tap標準), 3=極致(5-Tap全特效)
@@ -14763,6 +14823,7 @@ uniform sampler2D uEdge4;
         uniform mat4 oldVP33;
         uniform sampler2D oldMap33;
         uniform float history33,bottom33,oldBottom33,pixel33,top33,oldTop33,bayReady;
+        uniform vec3 seaMotion16;
         uniform vec3 uHarbourLight;
         uniform float uHarbourPower74;
         uniform sampler2D uReflectionMap;
@@ -14842,7 +14903,13 @@ uniform sampler2D uEdge4;
           float far32=smoothstep(.34,4.55,span32);
           float calm32=1.-smoothstep(.135,2.07,span32);
           float footprint33=max(min(max(length(dx33),length(dy33)),span32*1.25),span32*.78);
-          float filter33=clamp(log2(max(.001,footprint33)*205.),0.,10.);
+          // The camera traverses a larger patch of water per displayed frame
+          // when turning/driving or when FPS falls. Band-limit only the short
+          // wind ripples to that temporal footprint. A still camera keeps the
+          // original spatial mips and the geometry/long swell stays intact.
+          float temporalFoot16=min(2.4,.38*(seaMotion16.x+seaMotion16.y*camDist)/max(.32,abs(V.y))+.55*seaMotion16.z);
+          float temporalRough16=smoothstep(.06,1.10,temporalFoot16);
+          float filter33=clamp(log2(max(.001,max(footprint33,temporalFoot16))*205.),0.,10.);
 
           vec2 wind=vec2(.875,.484);
           mat2 drift=mat2(wind,vec2(-wind.y,wind.x));
@@ -15014,6 +15081,7 @@ float wall=coast14.r*7.97;
           totalWakeFoam=clamp(max(totalWakeFoam,froth+tideWash)*smoothstep(.16,.79,grain+.10),0.,.94);
           vec3 bounce=reflect(-V,N);
           float facetGlint=clamp(.43+.56*vWaveCrest+2.6*dot(N.xz,wind),.03,1.);
+          float glintFoot16=max(far32,.84*temporalRough16);
           vec3 skyRay=normalize(vec3(bounce.x,max(.014,bounce.y),bounce.z));
           vec3 refl=harbourSky(skyRay,1.55+2.*distRatio);
           // Restore the banks where planar capture is absent. Keep the moving
@@ -15044,12 +15112,20 @@ float wall=coast14.r*7.97;
             vec4 now33=sampleBay33(uReflectionMap,uMirrorVP,surface,shift,bottom33,top33,far32);
             vec3 planar=now33.rgb;
             float cover=now33.a;
-            if(history33>0. && cover>0.){
+            if(history33>0.){
               vec4 before33=sampleBay33(oldMap33,oldVP33,surface,shift,oldBottom33,oldTop33,far32);
+              // Both captures use their own projection & valid raster rows.
+              // Never turn the old map off just because the current guard
+              // band is clipped during a continuous pan. Union the coverage
+              // and fade the old sample in real elapsed time. A bounded
+              // contrast term avoids a strong double silhouette without
+              // restoring the old all-or-nothing contrast switch.
               float contrast7=length(planar-before33.rgb);
-              float match7=1.-smoothstep(.065,.34,contrast7);
-              float t33=before33.a*cover*history33*(.53+.47*far32)*match7;
-              planar=mix(planar,before33.rgb,t33);
+              float match16=1.-.30*smoothstep(.14,.65,contrast7)*smoothstep(.05,.8,cover);
+              float oldW16=before33.a*history33*match16;
+              float newW16=cover*(1.-oldW16);
+              cover=oldW16+newW16;
+              planar=(planar*newW16+before33.rgb*oldW16)/max(1.e-5,cover);
             }
             refl=mix(refl,planar,cover*(.96-.105*far32)*(1.-uWetEye)*bayReady);
           }
@@ -15073,7 +15149,7 @@ float wall=coast14.r*7.97;
               float ndoth = max(dot(N, H), 0.0001);
               float ndotl = max(dot(N, L), 0.0);
               float dBroad = D_GGX(ndoth, 0.24) * 0.045;
-              float dSharp = D_GGX(ndoth, mix(.065,.22,far32)) * (0.038-.028*far32);
+              float dSharp = D_GGX(ndoth, mix(.065,.22,glintFoot16)) * (0.038-.028*glintFoot16);
               float att = 1.0 / (1.0 + dL * dL * 0.00068);
               specTotal += uLightCol[i] * att * ndotl * (dBroad + dSharp);
             }
@@ -15107,7 +15183,7 @@ float wall=coast14.r*7.97;
           }
 
           float shine=max(0.,dot(bounce,uHarbourLight));
-          float dayGlint=(pow(shine,68.)*.19+pow(shine,610.)*(1.8-1.57*far32));
+          float dayGlint=(pow(shine,68.)*.19+pow(shine,mix(610.,156.,temporalRough16))*(1.8-1.57*glintFoot16));
           waterCol+=mix(vec3(.52,.70,1.),vec3(1.,.87,.71),smoothstep(.0,.19,solar74.y))*dayGlint*uHarbourPower74*(.06+.94*uDaylight)*(1.-.85*uCloudCover);
           vec3 foamCol=mix(vec3(.061,.10,.125),vec3(.64,.73,.75),uDaylight)+refl*.18+specTotal*.18;
           waterCol=mix(waterCol,foamCol,totalWakeFoam);
@@ -21955,6 +22031,8 @@ for(const dir of [-1,1])sign(-36,y+3.42,78+dir*.246,11.9,.92,'天星碼頭   •
         }
       }
       let bestY = hkRoadY(x,z);
+      const ramp16=hkMap.tstRamp16(x,z);
+      if(ramp16&&currentY>=ramp16.y-.36)bestY=Math.max(bestY,ramp16.y);
       // 2) 檢查無縫建築內部的「實體斜坡扶手電梯與步梯」(Sloped Escalators & Stairs)
       const ramps = window.__seamlessRamps || [];
       for (let i = 0; i < ramps.length; i++) {
@@ -25713,7 +25791,7 @@ g.save();g.strokeStyle='#a4b1b2';g.lineWidth=5;g.beginPath();g.moveTo(1009,-817)
       const tm=hkGTA.taxiMission;if(tm){const pickup=tm.stage==='pickup';markers.push({type:'taxi',x:pickup?tm.px:tm.dx,z:pickup?tm.pz:tm.dz,col:pickup?'#f4cf80':'#e49db4'});}
       const {route}=hkRadar.frame(mmCtx,mmStaticCanvas,hkMap.config.bounds,{
         player:playerState.pos,drive,speed:car?.curSpd||0,heading,vehicleYaw,cssWidth:radarCSSWidth,gps:window.__hkGpsState,markers,
-        drawGarage:g=>window.__drawGarageMap34?.(g,false,1)
+        drawGarage:window.__drawGarageMap34
       });
       const cue=route?.turn;
       if(radarTurn){if(radarTurn.hidden===!!cue)radarTurn.hidden=!cue;
@@ -26220,20 +26298,54 @@ const targetYaw=sail4(f,spdNow,1);
     renderer.domElement.addEventListener('webglcontextrestored',bayFeedback72.reset);
 
     const mirrorClimate74=reflectionClimate74(skySystem74.sun.value,globalUniforms);
-    let hkMirrorAge=100;
+    let hkMirrorAge=100,lastBayMs16=-Infinity,bayFadeMs16=0;
+    // Track actual displayed-camera steps, not the last mirror capture: a
+    // longer interval between frames increases the temporal footprint. The
+    // peak envelope prevents a slow/fast alternating frame cadence from
+    // toggling ripple mips. Reuse matrices/vector storage, no new passes.
+    function createSeaMotion16(T){
+      const p=new T.Vector3(),d=new T.Vector3(),u=new T.Vector3();
+      let last=NaN,move=0,turn=0,dt=0;
+      return function(pos,dir,up,ms,cut,out){
+        const elapsed=(ms-last)*.001;
+        if(cut||!Number.isFinite(elapsed)||elapsed<=0||elapsed>.25){
+          move=turn=dt=0;
+        }else{
+          const step=p.distanceTo(pos),dot=Math.min(d.dot(dir),u.dot(up));
+          const angle=Math.acos(Math.max(-1,Math.min(1,dot)));
+          if(step>4||angle>.30){move=turn=dt=0;}
+          else{
+            const decay=Math.exp(-elapsed*10);
+            move=Math.max(step,move*decay);
+            turn=Math.max(angle,turn*decay);
+            dt=Math.max(Math.min(.12,elapsed),dt*decay);
+          }
+        }
+        p.copy(pos);d.copy(dir);u.copy(up);last=ms;out.set(move,turn,dt);
+      }
+    }
+    const seaMotion16=createSeaMotion16(THREE);
+    function mirrorHistory16(age,fade){
+      if(!Number.isFinite(age)||age<0||fade<=0)return 0;
+      const t=Math.max(0,Math.min(1,age/fade));
+      return .90*(1-t*t*(3-2*t));
+    }
     hkMirror.lastUp=new THREE.Vector3();
     hkMirror.lastLens=new THREE.Matrix4();
     function bayReset(){
       bayFeedback72.invalidate();
       hkMirror.dirty=true;hkMirror.wasVisible=false;hkMirror.blend=false;
+      lastBayMs16=-Infinity;bayFadeMs16=0;
       waterMat.uniforms.bayReady.value=waterMat.uniforms.history33.value=0;
     }
     renderer.domElement.addEventListener('webglcontextrestored',bayReset);
     document.addEventListener('visibilitychange',bayReset);
     function planHKMirror() {
       camera.updateMatrixWorld();
+      const now=performance.now();
       hkMirror.dir.setFromMatrixColumn(camera.matrixWorld,2).normalize().negate();
       hkMirror.up.setFromMatrixColumn(camera.matrixWorld,1).normalize();
+      seaMotion16(camera.position,hkMirror.dir,hkMirror.up,now,nextGenPostState.teleportResetFrames>0,waterMat.uniforms.seaMotion16.value);
       hkMirror.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       hkMirror.frustum.setFromProjectionMatrix(hkMirror.vp);
       hkMirror.inFrame=waterMesh.visible&&hkWaterInView(hkMirror.frustum);
@@ -26263,17 +26375,23 @@ const targetYaw=sail4(f,spdNow,1);
         hkCadence.enabled&&hkMirror.shore72>12&&wet===0&&hkGTA.timeFlowMode!=='fast';
       const stable=!must&&!cut&&!beyondGuard&&move<.04&&zoom<.001&&pan<.001&&sunDelta<.01&&
         nextGenPostState.teleportResetFrames<=0;
-      const refresh=bayFeedback72.plan(eligible,due,stable,hkMirrorAge,performance.now());
+      const refresh=bayFeedback72.plan(eligible,due,stable,hkMirrorAge,now);
       hkCadence.plan(refresh,visible);
-      hkMirror.keep=visible&&hkMirrorAge<=rate&&!must&&!cut&&!beyondGuard&&move<Math.min(.04,.0025*depth*depth)&&
-        zoom<.02&&pan<.02&&sunDelta<.012&&wet<.01;
+      // A continuous camera pan/drive is NOT a cut. The old mirror is still
+      // reprojectable per pixel even outside the small cadence guard. Reject
+      // only invalid/discontinuous captures (resize, re-entry, teleport,
+      // abrupt weather/lens/pose changes, submersion, or long GPU stalls).
+      hkMirror.keep=visible&&hkMirror.wasVisible&&!hkMirror.dirty&&!cut&&
+        hkMirror.weather===hkGTA.weather&&zoom<.04&&pan<.04&&sunDelta<.045&&wet<.01&&
+        nextGenPostState.teleportResetFrames<=0&&now-lastBayMs16<260;
       if(!visible||!hkMirror.keep)hkMirror.blend=false;
       hkMirror.wasVisible=visible;
       return refresh;
     }
     function updateHKMirror(refresh) {
-      const u=waterMat.uniforms;
-      u.pixel33.value=2./Math.max(1,renderer.domElement.height*camera.projectionMatrix.elements[5]);
+      const u=waterMat.uniforms,now=performance.now();
+      const rasterHeight=graphicsConfig.pipelineMode==='direct'?renderer.domElement.height:sceneMsaaRT.height;
+      u.pixel33.value=2./Math.max(1,rasterHeight*camera.projectionMatrix.elements[5]);
       if(refresh){
         const previous=reflectionRT;
         if(!prevMirror33)prevMirror33=previous.clone();
@@ -26292,6 +26410,10 @@ const targetYaw=sail4(f,spdNow,1);
         u.uReflectionMap.value=reflectionRT.texture;
         u.uMirrorVP.value.multiplyMatrices(reflectionCam.projectionMatrix,reflectionCam.matrixWorldInverse);
         hkMirror.blend=hkMirror.keep;
+        // Actual capture spacing, including adaptive cadence/low FPS, gives a
+        // continuous transition without waiting for extra render work.
+        bayFadeMs16=hkMirror.keep?Math.max(24,Math.min(180,now-lastBayMs16)):0;
+        lastBayMs16=now;
         hkMirror.day=globalUniforms.uDaylight.value;hkMirror.weather=hkGTA.weather;
         mirrorClimate74.captured();
         hkMirror.lastPos.copy(camera.position);hkMirror.lastDir.copy(hkMirror.dir);hkMirror.lastUp.copy(hkMirror.up);
@@ -26300,8 +26422,7 @@ const targetYaw=sail4(f,spdNow,1);
       }
       u.bayReady.value=hkMirror.wasVisible&&!hkMirror.dirty?
         THREE.MathUtils.smoothstep(camera.position.y,.025,.16)*(1-THREE.MathUtils.smoothstep(hkSubmerged.params.x,.12,.5)):0;
-      u.history33.value=hkMirror.blend&&hkMirror.keep?
-        .52*Math.max(0,1-(hkMirrorAge+.35)/Math.max(2,graphicsConfig.reflInterval)):0;
+      u.history33.value=hkMirror.blend&&hkMirror.keep?mirrorHistory16(now-lastBayMs16,bayFadeMs16):0;
     }
     // A reflected sample is above the virtual eye. At distance d its vertical
     // direction is <= h/hypot(h,d), plus bounded wave distortion. Account for
@@ -39631,9 +39752,10 @@ hkSkyMap.prewarm();
       gpgpuPyro.flushPendingUploads();
 
       frameParity = (frameParity + 1) % 12;
-      if ((frameParity % 3 === 1) || !bootCleared) {
-        renderGTAMinimap();
-      }
+      // INT16: use the very same live render cadence as the game. The map
+      // tile is cached and composited; do not reduce radar to 1/3 FPS or render
+      // the hidden HUD during the expensive arrival warm-up.
+      if(!showingTitle11&&window.__hkReady)renderGTAMinimap();
       const tJsDone = performance.now();
       if(bootFrame14)arrival12.stamps.firstFrameJsDone=tJsDone;
       if(turnTrial)hkFrameMeter.turn(now,frameWarming);
@@ -40145,6 +40267,9 @@ hkSkyMap.prewarm();
     prepareCityShaders(true);markArrival12('initialShaderPreparationDone');
     if(title11){
       title11.prepareForWarm();
+      // INT16: prime the accepted spawn's cached radar tile once here. The
+      // first controllable frame should not wait for its initial raster.
+      renderGTAMinimap();
       // Freeze the accepted spawn scene and illuminate it exactly as the game
       // does before its first render. The 2D overview owns loading; do not
       // burn a duplicate full-screen aerial + snapshot before prewarm.

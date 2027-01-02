@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-15",
- "inputStage": "VEH-01-INT-14",
+ "stage": "VEH-01-INT-16",
+ "inputStage": "VEH-01-INT-15",
  "published": false,
  "files": [
   {
@@ -309,9 +309,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11773517,
-   "sha256": "39a0fb46fd14f33032d43aa8c4d4e6b66c7c06e3b11aadf26866e2d61f7f3a5c",
-   "crc32": 245508000
+   "size": 11781310,
+   "sha256": "007dc313997f3a5601fd80c60ccb4f35859ea0861cb54be9246c7d5e7c2fe7ce",
+   "crc32": 2107384983
   },
   {
    "path": "light/gt3-presentation.mjs",
@@ -321,9 +321,9 @@
   },
   {
    "path": "light/harbour-radar.mjs",
-   "size": 12549,
-   "sha256": "28a7ef3b5a49d44a8af4e75e4027c6726e03db66361d68bd04fde4193f1b5aea",
-   "crc32": 4272719410
+   "size": 16683,
+   "sha256": "5b7d49f21567d46c13e16a18c20d3aa676e428fae8a04a98a1550d73925f5261",
+   "crc32": 460082424
   },
   {
    "path": "light/harbour-shore13.avif",
@@ -3171,9 +3171,9 @@
   },
   {
    "path": "source/progress.md",
-   "size": 9520,
-   "sha256": "22657962f19ae1bc4a214a6e8434754dc02d7df00ac85ffa1b170b40994be4b2",
-   "crc32": 2774786751
+   "size": 10178,
+   "sha256": "4585d488d08c15c182868ea9bd60bfb917bf20b39471bade7fa45cd6be4c0f54",
+   "crc32": 2913036886
   },
   {
    "path": "source/veh-c/FLEET-ROAD.md",

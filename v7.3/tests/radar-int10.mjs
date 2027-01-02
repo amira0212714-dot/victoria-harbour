@@ -45,13 +45,13 @@ const west=r.frame(ctx,atlas,b,{...state,gps:null,heading:Math.PI/2});assert(a.n
 // Production browser-plane path: check its CSS 4x4 homography numerically against the
 // same Three-tested projection at three real CSS widths and verify stationary cache reuse.
 const plane=createCanvas(1,1),ps={setProperty(k,v){this[k]=v;}};plane.style=ps;
-const domRadar=createRadar(createCanvas,plane);let planeChecks=0,cacheDraws=0;
+const domRadar=createRadar(createCanvas,plane);let planeChecks=0,cacheDraws=0;const drawGarage=()=>cacheDraws++;
 for(const width of [115,163.8,404.2]){
- const cfg={...state,cssWidth:width,heading:.84,vehicleYaw:.84,drawGarage:()=>cacheDraws++};
+ const cfg={...state,cssWidth:width,heading:.84,vehicleYaw:.84,drawGarage};
  const result=domRadar.frame(ctx,atlas,b,cfg),v=result.view;
- const m=new T.Matrix4().fromArray(plane.style.transform.slice(9,-1).split(',').map(Number)),far=v.far+2,mid=plane.width*.5;
+ const m=new T.Matrix4().fromArray(plane.style.transform.slice(9,-1).split(',').map(Number)),patch=result.planePatch;
  for(const [dx,dz]of [[0,0],[18,29],[-9,13],[11,-4]]){
-  const u=mid+(dx*v.rx+dz*v.rz)*v.scale,y=far-(dx*v.fx+dz*v.fz)*v.scale;
+  const u=(v.cx+dx-patch.x0)*patch.sx,y=(v.cz+dz-patch.z0)*patch.sz;
   const t=new T.Vector4(u,y,0,1).applyMatrix4(m),q=v.at(v.cx+dx,v.cz+dz);
   assert(Math.abs(t.x/t.w-q.x*width/W)<1e-7&&Math.abs(t.y/t.w-q.y*width/W)<1e-7);planeChecks++;
  }

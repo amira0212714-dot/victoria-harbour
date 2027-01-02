@@ -1,0 +1,4 @@
+game K: 50 zones; gap 0.00000000, outside 0.00000000, pairwise overlap 0.00000000 m2; 1307 footprint records
+game H: 50 zones; gap 0.00000000, outside 0.00000000, pairwise overlap 0.00000000 m2; 1452 footprint records
+real K: 50 zones; gap 0.00000000, outside 0.00000000, pairwise overlap 0.00000000 m2; 5000 footprint records
+real H: 50 zones; gap 0.00000000, outside 0.00000000, pairwise overlap 0.00000000 m2; 12579 footprint records
