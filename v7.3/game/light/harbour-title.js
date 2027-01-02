@@ -66,15 +66,15 @@
  W.__vhTitleEnterRequested=bypass;
  W.__vhTitleRequestEnter=()=>{
   if(!active||failed||W.__vhTitleEnterRequested)return false;
-  W.__vhTitleEnterRequested=true;setWaiting();return true;
+  W.__vhTitleEnterRequested=true;setWaiting();beginLoad();return true;
  };
  start.addEventListener('click',W.__vhTitleRequestEnter);
  W.__vhTitleSceneReady=()=>{
-  if(!active||failed||ready)return;
+  if(!active||failed||ready||!W.__vhTitleEnterRequested)return;
   ready=true;root.dataset.ready='yes';applyPending();
   maxProgress=100;pct.textContent='100%';ring.setAttribute('aria-valuenow','100');fill.style.transform='scaleX(1)';label.textContent=W.__vhTitleEnterRequested?arrivalLabel():'街景就緒';sub.textContent='準備完成';
  };
- W.__vhTitleCameraVisible=()=>{if(active&&!failed&&!rendered){rendered=true;root.classList.add('live11')}};
+ W.__vhTitleCameraVisible=()=>{if(active&&!failed&&!rendered&&W.__vhTitleEnterRequested){rendered=true;root.classList.add('live11')}};
  function entered(){
   if(!active||(!bypass&&(!W.__vhTitleEnterRequested||!ready))||failed)return;
   active=false;root.classList.add('hidden');root.inert=true;root.setAttribute('aria-hidden','true');delete body.dataset.vhLaunch;observer.disconnect();bodyWatch.disconnect();for(const n of blocked)n.inert=false;blocked.clear();
@@ -82,14 +82,14 @@
  }
  W.__vhTitleEntered=entered;
  function fail(message,graphics){
-  if(!active||failed)return;failed=true;W.__hkBootFailed=true;closePanel(false);
+  if(!active||failed)return;failed=true;W.__hkBootFailed=true;root.classList.remove('live11');closePanel(false);
   root.dataset.phase='failed';delete root.dataset.ready;$('launchActions11').inert=true;ring.hidden=true;pct.hidden=true;
   if(message){sub.replaceChildren(D.createTextNode(message),D.createElement('br'));if(graphics){const a=D.createElement('a');a.href='/p3/source.html';a.textContent='查看街區與資料來源';sub.append(a,D.createTextNode('　'));}const b=D.createElement('button');b.type='button';b.textContent='重新載入';b.onclick=()=>location.reload();sub.append(b);}
   sub.setAttribute('role','alert');focus(sub.querySelector('button,a')||status);
  }
- W.__cinemaReady=false;W.__hkFirstFrameRendered=false;W.__hkBootStage='1/4 正在載入 Three.js WebGL2 核心模組';
+ W.__cinemaReady=false;W.__hkFirstFrameRendered=false;W.__hkBootStage='等待開始遊戲';
  W.__hkBootProgress=(p,msg)=>{
-  if(!active||failed||ready)return;lastProgress=Date.now();
+  if(!active||failed||ready||!W.__vhTitleEnterRequested)return;lastProgress=Date.now();
   if(Number.isFinite(+p)){maxProgress=Math.max(maxProgress,Math.min(99,Math.round(+p)));pct.textContent=maxProgress+'%';fill.style.transform='scaleX('+maxProgress/100+')';ring.setAttribute('aria-valuenow',String(maxProgress));}
   if(msg&&sub.textContent!==msg)sub.textContent=msg;
  };
@@ -117,7 +117,21 @@
   }
   setTimeout(checkSlow,12000);
  }
- setTimeout(checkSlow,25000);
+ // After consent only: install the media resolver and load classic engine
+ // before evaluating the city module (which expects the engine global).
+ let loading=false;
+ function script(src,type){return new Promise((resolve,reject)=>{
+    const el=D.createElement('script');if(type)el.type=type;el.onload=resolve;el.onerror=()=>reject(new Error(src));el.src=src;D.head.appendChild(el);
+ });}
+ async function beginLoad(){
+   if(loading||!W.__vhTitleEnterRequested||!active||failed)return;loading=true;lastProgress=Date.now();
+   sub.textContent='正在開啟遊戲引擎';W.__hkBootStage=sub.textContent;
+   setTimeout(checkSlow,25000);
+   try{
+     await Promise.all([script('/vh-media.js'),script('/assets/engine.js')]);
+     if(!failed){W.__hkBootProgress(5,'正在讀取街景程式');await script('/light/game.js','module');}
+   }catch(e){fail('無法下載必要遊戲模組。請檢查連線後重試。',false)}
+ }
  function navKey(e){
   if(!active||e.ctrlKey||e.metaKey||e.altKey||/^F\d+$/.test(e.code))return;
   const t=D.activeElement,targetIn=root.contains(t),list=nodes();
@@ -143,5 +157,5 @@
  // Stop title input at the overlay rather than allowing document/game listeners
  // to interpret a click on the menu as a shot, look delta, or camera zoom.
  for(const e of ['click','dblclick','pointerdown','pointerup','pointermove','mousedown','mouseup','mousemove','touchstart','touchend','touchmove','wheel','contextmenu'])root.addEventListener(e,v=>v.stopPropagation(),{passive:true});
- if(bypass)setWaiting();else focus(start);
+ if(bypass){setWaiting();beginLoad()}else focus(start);
 })();

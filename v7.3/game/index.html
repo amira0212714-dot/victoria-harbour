@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-<head><base href="/"><link rel="modulepreload" href="/light/banks.js"><link rel="modulepreload" href="/light/central.js"><link rel="modulepreload" href="/p1/lib/mesh.js">
+<head><base href="/">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>維港風雲 · 山海之間｜光影版</title>
@@ -1007,7 +1007,7 @@
   </style>
 
   <!-- Three.js r162 官方模組與完整電影級後處理管線 -->
-  <script defer src="assets/engine.js"></script>
+
 <style>
 #touchControls.swimming :is(#touchCarBtn,#touchMeleeBtn,#touchBoatBtn,#touchSlideBtn,#touchFireBtn,#touchDodgeBtn){display:none!important}
 #touchControls:not(.driving) [data-drive-code],#touchControls.driving :is(#touchMeleeBtn,#touchBoatBtn,#touchSlideBtn,#touchFireBtn,#touchDodgeBtn,#touchSitBtn){display:none!important}
@@ -1506,7 +1506,7 @@ html body #hkMiniHud #gpsNavCancelBtn{pointer-events:auto;min-width:26px;min-hei
 <body data-vh-launch="active">
 
 <div id="bootScreen" class="boot-screen title11" data-phase="title" role="region" aria-label="維港風雲開始介面">
- <div class="chart11" aria-hidden="true"></div><div class="shade11" aria-hidden="true"></div>
+ <div class="plate12" aria-hidden="true"><div class="frame12"><div class="print12"><img class="skyline12" src="light/harbour-evening12.webp" width="2160" height="1440" alt="" fetchpriority="high" draggable="false"><div class="water12"><i></i><i></i></div><div class="mist12"></div><i class="ferry12"></i></div></div></div><div class="shade11" aria-hidden="true"></div>
  <header class="folio11"><span><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 23C8 20 1 13 1 10a9 9 0 1 1 18 0c0 3-7 10-9 13zm0-9.7a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 1 0 0 7.2" fill-rule="evenodd"/></svg>香港<small lang="en">HONG KONG</small></span></header>
  <main class="spread11"><div class="signature11"><div class="place11"><strong>山海之間</strong></div><h1 aria-label="維港風雲"><svg xmlns="http://www.w3.org/2000/svg" viewBox="110 187 1582 485" role="img" aria-label="維港風雲 · VICTORIA HARBOUR"><path fill-rule="evenodd" d="M334.8 667.3 C333.9 667 332.8 665.9 332.4 664.7 C332 663.5 330.7 660.3 329.5 657.5 C327 652 324 645.2 320.6 637.5 C319.3 634.8 317.7 630.9 317 629 C314.9 623.6 312.1 620.1 309.4 619.4 C308.1 619.1 307 618.1 307 617.4 C307 616.2 309.1 616 318.7 616.2 C326.7 616.4 330.5 616.9 330.7 617.7 C331 618.4 330 619.2 328.6 619.6 C325.3 620.4 325.3 622.7 328.4 629.4 C329.7 632.2 332.2 637.9 333.9 642.1 C337.1 649.8 339.9 654.5 340 652.3 C340 651.6 341.4 648.1 343 644.5 C344.7 640.9 346 637.5 346 636.9 C346 636.4 346.9 634.2 347.9 632.2 C349 630.1 350.1 626.7 350.5 624.7 C351.2 621.1 351.1 620.8 348.1 619.7 C346.4 619.1 345 618 345 617.3 C345 616.3 347.4 616 354.5 616 C361.6 616 364 616.3 364 617.3 C364 618 362.5 619.1 360.7 619.8 C357.4 621 356.8 621.8 352.4 632.5 C351.5 634.7 349.9 638.5 348.8 641 C347.7 643.5 346.2 646.9 345.5 648.5 C344.8 650.2 342.7 655 340.9 659.3 C337.3 667.8 337.3 667.8 334.8 667.3 Z
 M458.8 665.7 C451.4 662.8 447.4 659.1 444.4 652.4 C438.5 639.1 444.1 624.7 457.7 617.6 C461.4 615.7 477.1 615.3 481.6 617 C483.5 617.8 484.6 617.7 485.7 616.9 C488 615 489.2 617.2 489.7 624.3 C490.2 629.5 490 630.8 488.7 631.3 C487.6 631.7 486.5 630.6 484.8 627.2 C481.6 620.8 477.6 618.7 469.2 619.3 C463.5 619.7 462.5 620.1 459.6 623.3 C455.6 627.7 454 632.8 454 641.3 C454 654.9 461.1 664 471.8 664 C478 664 480.6 662.5 484.6 657 C486.6 654.3 488.6 652 489.1 652 C490.3 652 490.2 655.5 488.9 660 C487.8 663.5 487.2 664 481.4 665.9 C473.3 668.6 466 668.5 458.8 665.7 Z
@@ -1561,8 +1561,8 @@ M1511.2 294.1 L1508.2 288.2 1531.3 288.7 L1554.4 289.3 1563 280.1 L1571.5 271 15
  <section class="panel11" id="launchPanel11" aria-label="開始選單詳細內容" hidden><div class="panelhead11"><button type="button" id="launchBack11" class="close11">返回</button><span id="launchPanelCode11" class="panel-code11" lang="en"></span></div>
  <div id="launchGraphics11" hidden><h2>畫面設定</h2><label class="setting11">畫質預設<select id="launchQuality11"><option value="" disabled>依裝置決定</option><option value="low">流暢</option><option value="medium">均衡</option><option value="high">高</option><option value="ultra">極致</option></select></label><label class="setting11">渲染解析度<select id="launchPixels11"><option value="auto">自動</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="1.75">175%</option><option value="native">螢幕原生</option></select></label><p id="launchSettingsNote11" role="status">與遊戲內「畫面」共用設定。</p></div>
  <div id="launchControls11" hidden><h2>基本操作</h2><dl class="keys11"><div><dt>移動</dt><dd><kbd>W A S D</kbd></dd></div><div><dt>互動 ／ 上下車</dt><dd><kbd>E</kbd> ／ <kbd>F</kbd></dd></div><div><dt>切換視角 ／ 全港地圖</dt><dd><kbd>V</kbd> ／ <kbd>M</kbd></dd></div><div><dt>遊戲選單</dt><dd><kbd>Esc</kbd></dd></div></dl><p class="touchhelp11">觸控：左側搖桿移動，拖曳場景轉動視角，右側按鈕互動。</p><p>進入遊戲後，可在「選單 › 操作」調整按鍵與鏡頭。</p></div></section>
- <div class="status11" id="launchStatus11" tabindex="-1"><span class="progress-label11"><span id="launchStage11">街景預載</span><output id="bootPct" aria-live="off">0%</output></span><div class="hk-bar" id="bootRing" role="progressbar" aria-label="街景準備進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bootFill"></i></div><div class="boot-sub" id="bootSub">正在啟動遊戲引擎</div></div>
- <footer class="foot11"><a class="credit11" href="/p3/source.html" target="_blank" rel="noopener" title="模型來源：香港特別行政區政府地政總署 Open3Dhk。香港特別行政區政府及有關機構擁有資料知識產權。"><span lang="en">Open3Dhk</span>　／　香港地政總署</a><span class="keyhint11"><kbd>↑</kbd> <kbd>↓</kbd> 選擇　 <kbd>Enter</kbd> 確認</span></footer>
+ <div class="status11" id="launchStatus11" tabindex="-1"><span class="progress-label11"><span id="launchStage11">載入中</span><output id="bootPct" aria-live="off">0%</output></span><div class="hk-bar" id="bootRing" role="progressbar" aria-label="街景準備進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bootFill"></i></div><div class="boot-sub" id="bootSub">等待開始遊戲</div></div>
+ <footer class="foot11"><span class="credits12"><a class="credit11" href="/p3/source.html" target="_blank" rel="noopener" title="模型來源：香港特別行政區政府地政總署 Open3Dhk。香港特別行政區政府及有關機構擁有資料知識產權。"><span lang="en">Open3Dhk</span>　／　香港地政總署</a><a class="credit11 photoCredit12" href="https://commons.wikimedia.org/wiki/File:Hong_Kong,_Part_3_-_HongKong8643.jpg" target="_blank" rel="noopener" title="首頁背景攝影：lumoplank，CC0 1.0。裁切、色彩調整與水面動效。">攝影　lumoplank</a></span><span class="keyhint11"><kbd>↑</kbd> <kbd>↓</kbd> 選擇　 <kbd>Enter</kbd> 確認</span></footer>
  </div>
 
   <div id="viewport"></div>
@@ -1785,7 +1785,7 @@ M1511.2 294.1 L1508.2 288.2 1531.3 288.7 L1554.4 289.3 1563 280.1 L1571.5 271 15
   <script src="light/harbour-title.js"></script>
 
   <div id="p1-view" hidden style="pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:9%;padding:.6rem 1rem;background:#111d24de;color:#fff;font-size:14px;white-space:nowrap;z-index:20000;border-radius:2rem">光影版　固定視角　·　輕觸畫面開始走動</div><aside hidden id="p1-warning" style="position:fixed;z-index:99999;top:1rem;left:10vw;right:10vw;color:white;background:#132126;padding:12px;text-align:center">部分新模型未能載入，已保留原有建築。<button style="color:inherit;padding:5px;background:#37535b" onclick="location.reload()">重新載入</button></aside>
-<script src="/vh-media.js"></script>
-<script type="module" src="light/game.js"></script>
+
+
 </body>
 </html>

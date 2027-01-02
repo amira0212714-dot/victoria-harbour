@@ -18,6 +18,16 @@ import {installCentral} from '../v6/centralTower.js';
 import {inspection,install as installQuarter,skylight as loadSky6} from '../v6/quarter.js';
 import {makeRoadCar,resetRoadCar,advanceRoadCar,roadContact,indexRoadSurfaces,roadViewYaw} from '../source/veh-c/su7-road.mjs';
 
+// INT-12: the shell imports this module only after an explicit Start (or diagnostic bypass).
+// Static imports have already resolved at module entry. Durations are monotonic and local,
+// not a claim about network speed, persistent cache hits, or a particular user's hardware.
+const arrival12=window.__hkArrivalTimings12={moduleAt:performance.now(),stages:[],stamps:{},gpu:{},status:'loading'};
+const markArrival12=name=>{arrival12.stamps[name]=performance.now();};
+async function timedArrival12(name,fn){
+ const start=performance.now();try{return await fn();}
+ finally{arrival12.stages.push({name,start,ms:performance.now()-start});}
+}
+
 function hkSignLayers(w, h, title, sub, vertical) {
   const make = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const orm = make(), hard = make(), bump = make();
@@ -18301,7 +18311,7 @@ function hkArrival(){
     }
     const hkArrivalStatus74=window.__hkArrival74={phase:'building',requested:{...hkOpening},warmViews:0};
     function showBootFailure74(error){
-      hkArrivalStatus74.phase='failed';hkArrivalStatus74.error=String(error);
+      hkArrivalStatus74.phase='failed';hkArrivalStatus74.error=String(error);arrival12.status='failed';markArrival12('failed');
       window.__hkBootFailed=true;window.__hkReady=false;window.__hkPreloading=true;
       hkRuntime.preload74='failed';
       const ring=document.getElementById('bootRing'),sub=document.getElementById('bootSub');
@@ -39171,8 +39181,13 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       renderer.domElement.addEventListener('webglcontextrestored',bind);
     }
 
-    function prepareCityShaders() {
+    function prepareCityShaders(deferHardware=false) {
     for(const group of scene.children) if(/hkGTACoreV68|hkGarage34/i.test(group.name)) hkShadowAssets(group);
+
+      // The first aerial frame immediately compiles what is visible. Don't
+      // traverse/compile the entire hidden city until the ground/litter pass
+      // and original street textures are final. Keep the software actor path.
+      if(deferHardware&&!isSoftwareOrBasicGpu){hkRuntime.warmup='visible-only';return;}
 
       const prevTone = renderer.toneMapping, prevTarget = renderer.getRenderTarget();
       try {
@@ -39904,17 +39919,32 @@ async function preload(report){
  warm=3;window.__hkPreloading=true;capLights();
  hkArrivalStatus74.phase='warming';
  const next=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+ const gpuEpoch12=hkGTA.restoreCount74||0;
  const contextReady=async()=>{
   const begin=performance.now();
   while(hkGTA._glLost||renderer.getContext().isContextLost()){
    if(performance.now()-begin>20000)throw Error('WebGL context 尚未恢復');
    await next();
   }
+  if(hkModernBoot74&&(hkGTA.restoreCount74||0)!==gpuEpoch12)throw Error('預備途中顯示裝置已重置，請重試以完整預備街景');
+ };
+ const metrics=window.__hkArrivalTimings12||(window.__hkArrivalTimings12={stages:[],gpu:{}});
+ const gpu=metrics.gpu;
+ Object.assign(gpu,{textureInits:0,stableTextureRevisitsSkipped:0,explicitSceneCompiles:0,headingDraws:0,fences:0,polls:0,yields:0});
+ // Budget cooperative CPU work rather than unconditionally wasting one refresh per
+ // handful of small textures. Waiting for the GPU uses real fences, not a guess.
+ const uploaded=new Map();
+ let lastYield=performance.now();
+ const yieldBoot=async(force=false)=>{if(force||performance.now()-lastYield>=7){gpu.yields++;await next();lastYield=performance.now();}};
+ const uploadOne=t=>{
+   if(uploaded.has(t)&&uploaded.get(t)===t.version){gpu.stableTextureRevisitsSkipped++;return;}
+   renderer.initTexture(t);uploaded.set(t,t.version);gpu.textureInits++;
  };
  const step=async(p,msg,fn)=>{
-  report(p,msg);await next();await contextReady();
+  const start=performance.now();report(p,msg);await yieldBoot(p===58);await contextReady();
   if(!hkModernBoot74&&hkGTA.restoreCount74&&(p===65||p===72||p>=91))return;
-  try{await fn();await contextReady();}catch(e){console.warn('[HK preload]',msg,e);if(hkModernBoot74)throw e;}};
+  try{await fn();await contextReady();}catch(e){console.warn('[HK preload]',msg,e);if(hkModernBoot74)throw e;}
+  finally{metrics.stages.push({name:msg,p,start,ms:performance.now()-start});}};
 
  const mapView=fn=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pose(40,0,-320,Math.max(4880,4910/cam.aspect),1.56,0);cam.updateMatrixWorld();cam.layers.mask=camera.layers.mask;swapWater();try{return fn();}finally{restoreWater();}};
  const warmView31=(c,target)=>{
@@ -39938,10 +39968,15 @@ async function preload(report){
    const gl=renderer.getContext();
    if(!gl.fenceSync||gl.isContextLost())return;
    const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-   if(!fence)return;
+   if(!fence)return;gpu.fences++;
    try{
      gl.flush();
-     while(!gl.isContextLost()&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)await next();
+     while(!gl.isContextLost()){
+       const r=gl.clientWaitSync(fence,0,0);
+       if(r===gl.TIMEOUT_EXPIRED){gpu.polls++;await next();continue;}
+       if(gl.WAIT_FAILED!==undefined&&r===gl.WAIT_FAILED)throw Error('GPU 預備確認失敗');
+       break;
+     }
    }finally{if(!gl.isContextLost())gl.deleteSync(fence);}
  }
  await step(58,'正在更新招牌',()=>fitSigns());
@@ -39955,14 +39990,14 @@ async function preload(report){
    hkScanGround(); hkLitter(camera.position);
    const upload=[...new Set(maps)].filter(t=>t.image?.width);
    for(let i=0;i<upload.length;i++){
-     renderer.initTexture(upload[i]);
-     if((i+1)%6===0)await next();
+     uploadOne(upload[i]);await yieldBoot();
    }
  });
  await step(65,'正在編譯遊戲畫面',()=>{
-  // The actor pass already ran before the first frame.
+  // Compile all materials once, after hkScanGround/hkLitter can update them.
+  // Software uses its actor pass and the actual camera/map/8-direction draws.
   if(isSoftwareOrBasicGpu)return;
-  prepareCityShaders();
+  gpu.explicitSceneCompiles++;
   const rt=renderer.getRenderTarget(),tone=renderer.toneMapping;
   try{if(graphicsConfig.pipelineMode!=='direct'){renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(sceneMsaaRT);}renderer.compile(scene,camera);}
   finally{renderer.toneMapping=tone;renderer.setRenderTarget(rt);}
@@ -39974,7 +40009,7 @@ async function preload(report){
  // map draw still request the full materials of everything they render.
  const list=preloadTextures74(scene,camera,isSoftwareOrBasicGpu);
  hkRuntime.preloadTextures=list.length;
- for(let i=0;i<list.length;i+=8)await step(78+Math.round(i/list.length*12),'正在載入街景貼圖',()=>list.slice(i,i+8).forEach(t=>renderer.initTexture(t)));
+ for(let i=0;i<list.length;i+=8)await step(78+Math.round(i/list.length*12),'正在載入街景貼圖',async()=>{for(let j=i;j<Math.min(i+8,list.length);j++){uploadOne(list[j]);await yieldBoot();}});
  await step(91,'正在載入四周建築與車輛',async()=>{
    await drain31();
    if(isSoftwareOrBasicGpu&&graphicsConfig.pipelineMode==='direct')return;
@@ -39991,7 +40026,9 @@ async function preload(report){
   for(let i=0;i<8;i++){
    await step(96+Math.floor(i/3),'正在預載四周街景 '+(i+1)+'/8',async()=>{
     camera.quaternion.copy(rotation);camera.rotateOnWorldAxis(up,i*Math.PI/4);camera.updateMatrixWorld(true);
-    hkCull(camera);syncStorefronts7(camera,false);warmView31(camera,null);await drain31();
+    hkCull(camera);syncStorefronts7(camera,false);warmView31(camera,null);gpu.headingDraws++;
+    // GPU ordering retains every real draw; at most two headings are queued.
+    if((i&1)===1)await drain31();
     if(renderer.getContext().isContextLost())throw Error('預載視角時 WebGL 中斷');
     hkArrivalStatus74.warmViews=i+1;
    });
@@ -40000,7 +40037,7 @@ async function preload(report){
   camera.quaternion.copy(rotation);camera.updateMatrixWorld(true);hkCull(camera);syncStorefronts7(camera,false);
  }
  if(hkModernBoot74&&hkArrivalStatus74.warmViews!==8)throw Error('街景預載視角未全部完成');
- report(100,'準備完成');await next();
+ report(100,'準備完成');
  hkArrivalStatus74.phase='ready';if(hkRuntime.preload74==='assets-ready')hkRuntime.preload74='ready';window.__hkPreloading=false;
 }
 const capLights=(()=>{
@@ -40148,17 +40185,15 @@ window.__hkMap={st,toggle(f){
  if(!st.on)return open();if(f===undefined&&performance.now()-born>600)st.dir=-1;}};
 return{st,open,frame,prewarm,preload};
 })();
-// INT-11: the real title vista uses the same scene, camera, post stack and
-// selected-quality settings as play. Never run the city simulation or fetch
-// other districts/vehicles on account of this presentation camera.
+// INT-12 arrival, not a title background. The shell is a separate light 2-D
+// presentation. This camera is used only after Start and the asset integrity gate.
 const title11=(()=>{
- const enabled=typeof window.__vhTitleEntered==='function'&&
+ const enabled=window.__vhTitleEnterRequested===true&&typeof window.__vhTitleEntered==='function'&&
    !['view','test','inspect','check','before'].some(k=>p1Params.has(k));
  if(!enabled)return null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const state={entered:false,warmed:false,finishing:false,visible:false,
-   first:null,lastDraw:-Infinity,flightStart:null,flightAmount:1,amount:1,still:null,stillMotion:null,
-   worldTime:0,clockStart:null,lastAspect:0};
+   first:null,flightStart:null,flightAmount:1,amount:1,still:null,worldTime:0,lastAspect:0};
  const diag=window.__vhEntrance11={phase:'assets',preloadPasses:0,exteriorFrames:0,entryFrames:0};
  const eye=new THREE.Vector3(),high=new THREE.Vector3(),look=new THREE.Vector3(),target=new THREE.Vector3(),
    offset=new THREE.Vector3(),groundQ=new THREE.Quaternion(),highQ=new THREE.Quaternion(),up=new THREE.Vector3();
@@ -40167,12 +40202,13 @@ const title11=(()=>{
    solvePlayerCamera11(0,__simClockSec);
    eye.copy(camera.position);groundQ.copy(camera.quaternion);up.copy(camera.up);
    fov=camera.fov;near=camera.near;state.lastAspect=camera.aspect;
-   // Select one UNOBSTRUCTED segment backwards from the actual walk/seat eye.
-   // The ship channel is south of this plaza; a high three-quarter view takes
-   // in the water, pier and both banks without circling into an arbitrary roof.
-   // Alternate/reduced baselines apply when resuming next to a tall facade.
-   const along=tpsCamera.yaw||0,cs=Math.cos(along),sn=Math.sin(along);
-   let best=-1;const weights=[[60,80,68],[-54,74,66],[32,42,66],[-30,30,70],[0,0,68]];
+   // Traverse the water toward the Kowloon shoreline on a collision-tested
+   // diagonal. The player-facing direction is irrelevant to the ferry shot.
+   // Resumed/district entries use a shorter local rail, never teleport to TST.
+   const ferry=Math.hypot(playerState.pos.x+33,playerState.pos.z-54)<=80;
+   const along=ferry?0:(tpsCamera.yaw||0),cs=Math.cos(along),sn=Math.sin(along);
+   let best=-1;const weights=ferry?[[155,-435,340],[-225,-350,305],[70,-220,310],[-65,-160,230],[0,0,155]]:
+     [[75,110,115],[-70,110,115],[0,0,96]];
    for(const [x,z,y] of weights){
      const dx=x*cs+z*sn,dz=-x*sn+z*cs;
      const hit=clipCameraRayAgainstBuildings(eye.x,eye.y,eye.z,eye.x+dx,eye.y+y,eye.z+dz,.40);
@@ -40183,10 +40219,11 @@ const title11=(()=>{
    // A resumed interior or enclosed cockpit may not admit a camera crane.
    if(playerState.mode==='interior'||hkTube.car||best<1)high.copy(eye);
    offset.copy(high).sub(eye);
-   target.set(-355,40,-700);
+   target.set(-65,5,70);
    // Compose arbitrary saved districts on their own real street instead.
    if(Math.hypot(playerState.pos.x+33,playerState.pos.z-54)>80)
       target.copy(eye).add(new THREE.Vector3(0,0,-85).applyQuaternion(groundQ));
+   diag.rail={from:high.toArray(),to:eye.toArray(),length:Math.sqrt(offset.lengthSq())};
    look.copy(target);
    camera.position.copy(high);camera.up.set(0,1,0);camera.lookAt(look);highQ.copy(camera.quaternion);
    if(offset.lengthSq()<1)highQ.copy(groundQ);
@@ -40206,14 +40243,13 @@ const title11=(()=>{
    }
    if(state.lastAspect!==camera.aspect){restore();window.__notifyCameraTeleportCut?.();remember();}
    if(!state.warmed)state.amount=1;
-   else if(!window.__vhTitleEnterRequested){
-     if(state.clockStart===null)state.clockStart=now;
-     // Slow dolly on a fixed collision-tested rail, no full-city orbit.
-     state.amount=reduced.matches?1:.968+.032*Math.cos((now-state.clockStart)*.00013);
-     diag.phase='title';
-   }else{
-     if(state.flightStart===null){state.flightStart=now;state.flightAmount=state.amount;diag.phase='approach';}
-     const t=(reduced.matches||offset.lengthSq()<1)?1:Math.min(1,(now-state.flightStart)/2050);
+   else{
+     if(state.flightStart===null){state.flightStart=now;state.flightAmount=state.amount;diag.phase='approach';window.__hkArrivalTimings12&&(window.__hkArrivalTimings12.stamps.approach=performance.now());}
+     // Only a freely moving camera consumes flight time. Small/blocked rails
+     // shorten proportionally; reduced motion goes directly to the exact eye.
+     const duration=Math.min(6200,Math.max(1200,Math.sqrt(offset.lengthSq())*12));
+     diag.flightDurationMs=(reduced.matches||offset.lengthSq()<1)?0:duration;
+     const t=diag.flightDurationMs===0?1:Math.min(1,(now-state.flightStart)/duration);
      // Quintic ease reaches the exact player eye with zero velocity, no hard cut.
      state.amount=state.flightAmount*(1-t*t*t*(10+t*(-15+6*t)));
      if(t>=1){
@@ -40227,10 +40263,7 @@ const title11=(()=>{
    camera.up.set(0,1,0);camera.quaternion.slerpQuaternions(groundQ,highQ,a);
    camera.fov=fov+(49-fov)*a;camera.near=near+(.52-near)*a;
    camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-   // A bounded oscillation breathes the existing water materials. The actual
-   // simulation clock is untouched and lands on its original phase on handoff.
-   if(state.clockStart!==null&&!reduced.matches)
-     globalUniforms.uTime.value=state.worldTime+a*(1-Math.cos((now-state.clockStart)*.00024))*2;
+   // Keep the harbour clock and simulation exactly frozen up to handoff.
  }
  function snapshot(){
    // Place ONE GPU-backed composited copy over the existing viewport while
@@ -40243,13 +40276,12 @@ const title11=(()=>{
      c.id='vhTitleWarmStill';c.setAttribute('aria-hidden','true');
      c.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transform-origin:50% 50%;';
      src.parentNode.appendChild(c);state.still=c;
-     if(!reduced.matches&&c.animate)state.stillMotion=c.animate(
-       [{transform:'scale(1)'},{transform:'scale(1.016)'}],{duration:13000,direction:'alternate',iterations:Infinity,easing:'ease-in-out'});
+     // A faithful frozen first frame while the real camera warms eight street headings.
      return true;
    }catch{state.still?.remove();state.still=null;return false;}
  }
  function reveal(){
-   if(!state.visible){state.visible=true;window.__vhTitleCameraVisible?.();}
+   if(!state.visible){state.visible=true;window.__hkArrivalTimings12&&(window.__hkArrivalTimings12.stamps.aerialVisible=performance.now());window.__vhTitleCameraVisible?.();}
  }
  function presented(){
    diag.exteriorFrames++;
@@ -40259,32 +40291,21 @@ const title11=(()=>{
      hkCull(camera);hkTemporal.reset();hkCadence.reset();window.__notifyCameraTeleportCut?.();diag.phase='warming';
      return;
    }
-   if(state.still){state.stillMotion?.cancel();state.still.remove();state.still.width=state.still.height=1;state.still=null;state.stillMotion=null;}
+   if(state.still){state.still.remove();state.still.width=state.still.height=1;state.still=null;}
    reveal();
    if(state.finishing){
      state.entered=true;window.__hkReady=true;diag.phase='playing';diag.entryFrames++;
+     if(window.__hkArrivalTimings12){window.__hkArrivalTimings12.status='playing';window.__hkArrivalTimings12.stamps.entered=performance.now();}
      window.__vhTitleEntered();document.getElementById('bootScreen')?.classList.add('hidden');
    }
  }
  function warmed(){
    if(state.warmed||state.entered)return;
-   state.warmed=true;diag.preloadPasses++;state.lastDraw=-Infinity;
+   state.warmed=true;diag.preloadPasses++;
    hkTemporal.reset();hkCadence.reset();window.__notifyCameraTeleportCut?.();
    window.__vhTitleSceneReady?.();
  }
- function due(now){
-   if(!state.warmed)return true;
-   if(document.hidden&&!window.__vhTitleEnterRequested)return false;
-   // Yield the render budget when idle. An early start does not add an artificial
-   // hold; it begins its approach on the first safe frame after warm-up.
-   const min=window.__vhTitleEnterRequested?0:(isSoftwareOrBasicGpu?350:IS_MOBILE_HW?100:66.6);
-   const surface=renderer.domElement,quality=graphicsConfig.preset;
-   if(reduced.matches&&state.clockStart!==null&&!window.__vhTitleEnterRequested&&state.lastAspect===camera.aspect&&
-     state.drawW===surface.width&&state.drawH===surface.height&&state.drawQuality===quality)return false;
-   if(now-state.lastDraw<min)return false;
-   state.drawW=surface.width;state.drawH=surface.height;state.drawQuality=quality;
-   state.lastDraw=now;return true;
- }
+ function due(now){return window.__vhTitleEnterRequested===true&&!document.hidden;}
  return Object.assign(state,{pose,restore,presented,warmedDone:warmed,due});
 })();
 function tick(now) {
@@ -40764,8 +40785,8 @@ hkSkyMap.prewarm();
     }, 'auto');
 
     window.__hkBootProgress?.(55,"正在載入正式 SU7 Ultra 車模");
-    await su7FleetReady;
-    initializeHKGameplaySystems();
+    await timedArrival12('首輛車就緒',()=>su7FleetReady);
+    markArrival12('systemsStart');initializeHKGameplaySystems();markArrival12('systemsReady');
     try{
     // Apply explicit resume *before* choosing the asset working set. A regular
     // new entrance ignores the saved position (inventory and parked cars survive).
@@ -40778,7 +40799,7 @@ hkSkyMap.prewarm();
       window.__notifyCameraTeleportCut?.();
     }
     hkResumeProgress();
-    await hkResumeVehicleBoot;
+    await timedArrival12('還原存檔車輛',()=>hkResumeVehicleBoot);
     hkArrivalStatus74.spawn=playerState.pos.toArray();
     hkArrivalStatus74.source=p1Params.get('resume')==='1'?'resume':hkDefaultFerry74?'star-ferry':'view';
     hkArrivalStatus74.phase='assets';
@@ -40792,7 +40813,7 @@ hkSkyMap.prewarm();
     if(hkModernBoot74&&!p1Loader)throw Error('新版中環建築資料未能載入');
     if(p1Loader){
       p1Street=p1Loader.mount({scene,renderer,hkIsl,ground:GROUND_Y,globals:globalUniforms,maps:hkPack31.maps});
-      await p1Street.preload(p1Frame?new THREE.Vector3(...p1Frame.slice(0,3)):playerState.pos);
+      await timedArrival12('中環街道',()=>p1Street.preload(p1Frame?new THREE.Vector3(...p1Frame.slice(0,3)):playerState.pos));
       Object.assign(hkMap.config.teleports.central_boc,p2Entries.boc);
       hkMap.config.teleports.p1_east={x:-261,z:-1304,yaw:2.9,name:'金鐘 ・ 樣板區東段'};
     }
@@ -40800,27 +40821,27 @@ hkSkyMap.prewarm();
     if(p2Loader){
       p2Street=p2Loader.mount({scene,renderer,sharedK:p1Street?.loadK,hkIsl,ground:GROUND_Y,globals:globalUniforms,maps:hkPack31.maps});
       const startEye=p1Frame?new THREE.Vector3(...p1Frame.slice(0,3)):playerState.pos;
-      await p2Street.preload(startEye);
+      await timedArrival12('出生區街道',()=>p2Street.preload(startEye));
       quarter6=installQuarter({T:THREE,GLTFLoader,scene,renderer,city:p2Street,deck:window.__harbourGroundSlabs[2],
         legacy:legacyClock6,ripples:hkRipples,mobile:IS_MOBILE_HW,globals:globalUniforms,wet:window.__injectWetUrbanReflectionShader});
       tower6=installCentral({T:THREE,GLTFLoader,scene,renderer,city:p2Street,central:p1Street,probes:hkProbes,deck:window.__harbourGroundSlabs[0],
         mobile:IS_MOBILE_HW,globals:globalUniforms,wet:window.__injectWetUrbanReflectionShader});
       // Both anchors own independent dependencies. Their individual fetches have
       // timeouts and fallback handling. Never let a timer win the ready barrier.
-      await Promise.all([hkModernBoot74?quarter6?.preload(startEye):quarter6?.update(startEye),tower6?.update(startEye)]);
+      await timedArrival12('鐘樓與中銀',()=>Promise.all([hkModernBoot74?quarter6?.preload(startEye):quarter6?.update(startEye),tower6?.update(startEye)]));
       streets6=installStreets({T:THREE,scene,GLTFLoader,renderer,city:p2Street,probes:hkProbes,legacy:oldStreet6,
         mobile:IS_MOBILE_HW,globals:globalUniforms,shore:oldQuay6});
       const walk=hkModernBoot74?streets6.preload(startEye):streets6.update(startEye);
-      if(walk)await walk;
+      if(walk)await timedArrival12('碼頭長廊',()=>walk);
       districts6=installDistricts({T:THREE,GLTFLoader,scene,renderer,city:p2Street,central:p1Street,probes:hkProbes,
         mobile:IS_MOBILE_HW,globals:globalUniforms,legacy:gridLegacy6,floors:floors6,water:waterMat.uniforms,
         slabs:window.__harbourGroundSlabs,sidewalks74,wet:window.__injectWetUrbanReflectionShader});
       const districtEye=p1Frame?new THREE.Vector3(...p1Frame.slice(0,3)):startEye;
-      await districts6.preload(districtEye,true);
+      await timedArrival12('兩岸街區及遠景',()=>districts6.preload(districtEye,true));
       const pre=window.__district6?.preflight74, zones=window.__harbour7?.preload74;
       window.__hkBootProgress?.(57,'正在解碼及上傳街景外牆材質');
-      const bankStreet=await p2Street.preload(districtEye);
-      const photos=await p2Street.preloadPhotos74?.(districtEye);
+      const bankStreet=await timedArrival12('兩岸街道複核',()=>p2Street.preload(districtEye));
+      const photos=await timedArrival12('近景外牆解碼與上傳',()=>p2Street.preloadPhotos74?.(districtEye));
       if(pre)pre.photos=photos;
       const districts=window.__district6,street=window.__street6,tower=window.__boc06,clock=window.__vh06;
       const missing=[];
@@ -40839,8 +40860,9 @@ hkSkyMap.prewarm();
         if(hkModernBoot74)throw Error('尚未載入：'+missing.join('、'));
       }else hkRuntime.preload74='assets-ready';
     }else if(hkModernBoot74)throw Error('新版兩岸地圖未能載入');
-    setupHarbourRendering();
-    prepareCityShaders();
+    markArrival12('assetsVerified');
+    setupHarbourRendering();markArrival12('rendererReady');
+    prepareCityShaders(true);markArrival12('initialShaderPreparationDone');
     requestAnimationFrame(tick);
     }catch(error){showBootFailure74(error);}
   

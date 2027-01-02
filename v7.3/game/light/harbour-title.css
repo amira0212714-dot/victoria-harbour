@@ -5,12 +5,32 @@ body[data-vh-launch] #viewport{pointer-events:none!important}
 #bootScreen.title11{--paper:#faf8f2;--vermilion:#fc543d;--quiet:#bec8c8;--line:#dee3df60;--edge:max(5.6vw,env(safe-area-inset-left),env(safe-area-inset-right),20px);--lower:max(6.2vh,env(safe-area-inset-bottom),18px);--ease:cubic-bezier(.2,.79,.26,1);inset:0;z-index:2147482000!important;display:block;isolation:isolate;overflow:hidden;background:transparent!important;color:var(--paper);text-align:left;letter-spacing:normal;font:400 clamp(15px,1.1vw,20px)/1.45 "PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",system-ui,sans-serif;font-variant-numeric:tabular-nums;touch-action:manipulation;cursor:auto;transition:opacity .23s var(--ease),visibility 0s .23s}
 #bootScreen.title11.hidden{opacity:0;visibility:hidden;pointer-events:none!important}
 .title11 [hidden]{display:none!important}
-.title11 .chart11,.title11 .shade11{position:absolute;inset:0;pointer-events:none}
-.title11 .chart11{background:#243a36;z-index:-3;overflow:hidden;opacity:1;transition:opacity .85s var(--ease)}
-.chart11:before{content:"";position:absolute;inset:-5%;background:#243a36 url(harbour-title-chart.svg) 51% 49%/cover no-repeat;transform-origin:58% 45%;animation:chartDrift11 36s ease-in-out infinite alternate}
-@keyframes chartDrift11{from{transform:scale(1.01) translate3d(-1.15%,.5%,0)}to{transform:scale(1.085) translate3d(1.15%,-.5%,0)}}
-.title11.live11 .chart11{opacity:0;visibility:hidden;transition:opacity .85s var(--ease),visibility 0s .85s}
-.title11.live11 .chart11:before,.title11.hidden .chart11:before{animation-play-state:paused}
+
+/* Independent photographic title plate. All moving pieces are sampled from
+   the same locally shipped image: no canvas, video stream, game or main loop. */
+.title11 .plate12,.title11 .shade11{position:absolute;inset:0;pointer-events:none}
+.title11 .plate12{z-index:-3;background:#3f3643;overflow:hidden;opacity:1;transition:opacity .45s var(--ease)}
+.title11 .frame12{position:absolute;left:50%;top:50%;width:max(100%,150vh);width:max(100%,150dvh);aspect-ratio:3/2;transform:translate(-50%,-50%);overflow:hidden}
+.title11 .print12,.title11 .skyline12{position:absolute;inset:0;width:100%;height:100%}
+.title11 .print12{transform-origin:57% 53%;animation:harbourDolly12 43s ease-in-out infinite alternate}
+.title11 .skyline12{object-fit:cover;pointer-events:none}
+@keyframes harbourDolly12{from{transform:scale(1.025) translate(-.3%,.25%)}to{transform:scale(1.082) translate(1.05%,-.3%)}}
+/* Isolate the photographed sea BELOW the wharves: no stretching towers.
+   Two feathered bands drift out of phase behind the menu, no animated filters. */
+.title11 .water12{position:absolute;inset:72.6% 0 0;overflow:hidden;mask-image:linear-gradient(transparent,#000 12%)}
+.title11 .water12 i{position:absolute;inset:0;background:url(harbour-evening12.webp) 50% bottom/100% 364.965% no-repeat;transform-origin:50% 0;animation:harbourRipple12 4.8s ease-in-out infinite alternate}
+.title11 .water12 i+i{mask-image:linear-gradient(transparent 3%,#000 64%);animation:harbourRipple12 3.15s -.8s ease-in-out infinite alternate-reverse}
+@keyframes harbourRipple12{from{transform:scale(1.006,1.007) translate(-.07%,0)}to{transform:scale(1.012,1.029) translate(.12%,.14%)}}
+.title11 .mist12{position:absolute;inset:0 0 66%;background:radial-gradient(ellipse at 64% 17%,#ffe1bc18,transparent 42%);animation:harbourHaze12 19s ease-in-out infinite alternate}
+@keyframes harbourHaze12{from{transform:translateX(-4%);opacity:.28}to{transform:translateX(4%);opacity:.83}}
+/* Tiny paired ferry navigation lights sit just below the distant wharf. */
+.title11 .ferry12{position:absolute;left:56%;top:74%;width:4px;height:1px;border-radius:50%;background:#fbefb6;box-shadow:-3px 0 1px #e35a40,4px 0 2px #fff0c3;animation:harbourFerry12 28s linear infinite}
+@keyframes harbourFerry12{0%{opacity:0;transform:translateX(0)}12%,85%{opacity:.78}100%{opacity:0;transform:translateX(-4vw)}}
+.title11.live11[data-phase=waiting] .plate12{opacity:0;visibility:hidden;transition:opacity .45s var(--ease),visibility 0s .45s}
+.title11:not([data-phase=title]) .print12,.title11:not([data-phase=title]) .print12 *{animation-play-state:paused}
+.title11[data-phase=title] .status11{display:none}
+.title11 .credits12{display:flex;align-items:center;flex-wrap:wrap;column-gap:1.2em;row-gap:3px}
+.title11 .photoCredit12{letter-spacing:.055em;text-transform:none}
 .title11 .shade11{z-index:-1;background:linear-gradient(0deg,#07100ff2 0%,#06100eb0 13%,#08100e30 43%,#05100c0c 68%,#08100c91 100%),linear-gradient(90deg,#0b151156 0%,transparent 52%,#11191591 100%);transition:opacity .45s}
 .title11 .folio11,.title11 .foot11{position:absolute;left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between}
 .title11 .folio11{top:max(5.5vh,env(safe-area-inset-top),16px);letter-spacing:.11em}
@@ -76,7 +96,7 @@ body[data-vh-launch] #viewport{pointer-events:none!important}
  .title11 .actions11{width:min(100%,445px)}.title11 .action11{min-height:48px}.title11 .action11:first-child{min-height:62px}
  .title11 .panel11{bottom:calc(var(--lower) + 45px);width:calc(100% - var(--edge)*2);max-height:67vh}
  .title11[data-panel] .signature11{visibility:hidden}.title11 .folio11 small{display:none}
- .title11 .chart11:before{background-position:52% 50%}
+ .title11 .frame12{left:47%}
 }
 @media(max-height:520px) and (orientation:landscape){
  #bootScreen.title11{--lower:max(10px,env(safe-area-inset-bottom));--edge:max(4vw,env(safe-area-inset-left),env(safe-area-inset-right),14px)}
@@ -86,6 +106,7 @@ body[data-vh-launch] #viewport{pointer-events:none!important}
  .title11 .foot11{padding-top:6px}.title11 .signature11 svg{width:min(37vw,410px)}
 }
 @media(max-height:610px) and (orientation:portrait){.title11 .spread11{gap:12px}.title11 .signature11 svg{width:55vw}.title11 .place11{margin-bottom:6px}.title11 .folio11{display:none}}
+#bootScreen.title11.hidden .print12 *{animation:none!important}
 @media(prefers-reduced-motion:reduce){#bootScreen.title11 *,#bootScreen.title11:before,#bootScreen.title11 *:before{animation:none!important;transition:none!important}}
 
 .title11 .credit11{color:inherit;text-decoration:none}.title11 .credit11:hover{text-decoration:underline;text-underline-offset:.24em}
