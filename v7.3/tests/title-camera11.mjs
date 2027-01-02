@@ -27,6 +27,7 @@ function setup({reduced=false,mobile=false,snapshotOK=true,box=false,params='',t
    camera,playerRig:{root:new THREE.Group(),neck:new THREE.Group()},hkTube:{car:false},hkModeKey:()=>driving?'car:su7':'outdoor',hkModeZoom:(k,d)=>d,hkZoomByMode:new Map(),
    cameraFeedbackCfg:{bobIntensity:1,fovIntensity:1},hkSwim:{active:()=>false},hkAvatarApplyVisibility(){},isDraggingLook:false,
    hkSeatEye:()=>({x:eye.x+.1,y:eye.y+1.08,z:eye.z+.35}), __simClockSec:0,
+   primeArrivalActor15:()=>events.push('prime-actor'),primeArrivalCrowd15:()=>events.push('prime-crowd'),
    updateHKWorldSystems:(dt,t,lightOnly)=>{assert.equal(dt,0);assert.equal(t,0);assert.equal(lightOnly,true);events.push('seed-light')},
    hkTemporal:{reset:()=>events.push('taa-reset')},hkCadence:{reset(){}},hkCull(){},graphicsConfig:{preset:'high'},
    IS_MOBILE_HW:mobile,isSoftwareOrBasicGpu:false,globalUniforms:{uTime:{value:9}}});
@@ -61,13 +62,24 @@ for(const mobile of [false,true])for(const reduced of [false,true])for(const hid
  range(camera.near,expected.n);range(camera.fov,expected.f);
  assert.deepEqual(events.filter(x=>x==='entered'),['entered']);assert.equal(events.filter(x=>x==='visible').length,1);caseCt++;
 }
-// Warm boot path never renders an expensive first aerial or copies it.
-const warm14=setup({warmVisit:true}),c14=warm14.c;
-c14.prepareForWarm();assert(!warm14.window.__hkReady);assert.equal(c14.visible,false);
-range(c14.entered?1:0,0);range(warm14.camera.position.distanceTo(warm14.expected.p),0);
-c14.warmedDone();c14.pose(1200);assert(c14.finishing);assert(!c14.entered);
-assert.equal(warm14.window.__vhEntrance11.flightDurationMs,0);
-c14.presented();assert(c14.entered);assert(!warm14.events.includes('copy-in'));
+// A verified first aerial frame is required for BOTH warm and cold arrivals.
+// A 75s first-frame stall and a later 10s pause must not skip the rail.
+for(const warmVisit of [false,true]){
+ const f=setup({warmVisit}),c15=f.c;
+ c15.prepareForWarm();assert(!f.window.__hkReady);assert.equal(c15.visible,false);
+ range(f.camera.position.distanceTo(f.expected.p),0);
+ c15.warmedDone();c15.pose(1200);assert(!c15.finishing);assert(!c15.entered);
+ assert.equal(f.window.__vhEntrance11.flightDurationMs,6200);
+ const high=f.camera.position.clone();assert(high.y>f.expected.p.y+50);assert.equal(c15.flightStart,null);
+ c15.pose(76200);range(f.camera.position.distanceTo(high),0);assert.equal(c15.flightStart,null);
+ c15.presented();assert(c15.visible);assert(!c15.entered);
+ let now=76217;c15.pose(now);range(f.camera.position.distanceTo(high),0);
+ now+=10000;c15.pose(now);assert(f.camera.position.distanceTo(high)<5);assert(!c15.finishing);
+ for(let i=0;i<400&&!c15.entered;i++){now+=16.7;c15.pose(now);assert(!f.window.__hkReady);c15.presented();}
+ assert(c15.entered);range(f.camera.position.distanceTo(f.expected.p),0);
+ assert.equal(f.window.__vhEntrance11.preloadPasses,1);assert(!f.events.includes('copy-in'));
+ assert.equal(f.events.filter(v=>v==='prime-actor').length,2);assert.equal(f.events.filter(v=>v==='prime-crowd').length,1);
+}
 assert.equal(setup({requested:false}).c,null);
 for(const key of ['view','inspect','test','before','check'])assert.equal(setup({params:key+'=1'}).c,null);
 const tick=cut('function tick(now)','// 14. 點擊海面');

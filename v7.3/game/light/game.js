@@ -1,3 +1,4 @@
+import {createPerformance15,performancePanel15} from './performance15.mjs';
 import {bake13,planes13} from './pbr-kernel13.mjs';
 import {makeBaker13} from './pbr-worker13.mjs';
 import {RADAR_W,RADAR_H,bakeAtlas,createRadar,formatDistance} from './harbour-radar.mjs';
@@ -1028,7 +1029,7 @@ window.__hkMap5=window.__hkMap4;
     }
 
     const state = {
-      autoPlay: true,
+      autoPlay: false, // 匯演由玩家開啟；進入遊戲不自動施放煙花
       frequency: 1.0,
       shellMode: 'random',
       camMode: 0
@@ -20398,6 +20399,57 @@ function hkArrival(){
       if(rig?.root?.userData?.hkPlayerVisual)hkAvatarTick(speed,isSprinting,airBlend,dt,sitBlend,loco);
     }
 
+    // The frozen entrance never runs updatePlayerAndNPCs (which is responsible
+    // for normal animation). Sample that SAME authored rig explicitly at the
+    // accepted spawn, without advancing the physics clock, footwear contacts,
+    // NPCs, input, fireworks or any gameplay timers.
+    function primeArrivalActor15(timeSec){
+      const rig=playerRig,p=playerState;
+      rig.root.position.copy(p.pos);rig.root.rotation.y=p.yaw+Math.PI;
+      rig.gait35={x:p.pos.x,z:p.pos.z};rig.prevYaw=null;rig.lookYaw36=rig.root.rotation.y;
+      rig.look36=0;rig.contacts35=[{},{}];
+      const shadow=rig.shadowDisc;
+      shadow.position.y=.065;
+      shadow.scale.set(1,1,1);
+      if(p.mode==='outdoor'&&p.pos.z<hkSlopeEnd){
+        const {x,z}=p.pos;
+        const n=new THREE.Vector3(hkRoadY(x-.1,z)-hkRoadY(x+.1,z),.2,hkRoadY(x,z-.1)-hkRoadY(x,z+.1)).normalize();
+        n.applyAxisAngle(new THREE.Vector3(0,1,0),-rig.root.rotation.y);
+        shadow.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),n);shadow.userData.camSlope=true;
+      }else{shadow.quaternion.identity();shadow.userData.camSlope=false;}
+      // Restore seated/crouched blend if that is the authoritative state.
+      // A resumed vehicle's intentionally hidden player must stay hidden.
+      rig.blendSit=clamp(p.sitBlend||0,0,1);
+      rig.blendCrouch=clamp(p.crouchBlend||0,0,1)*(1-rig.blendSit);
+      animateCharacterRig(rig,p.speed,p.isSprinting,p.airBlend,p.animPhase,timeSec,0,p.sitBlend,p.accelTilt,p.turnVel,p);
+      rig.root.updateMatrixWorld(true);
+      rig.skeleton?.update();
+      window.__hkEntrancePose15={crowdSampled:window.__hkEntrancePose15?.crowdSampled||0,sampled:true,mode:p.mode,visible:rig.root.visible,phase:p.animPhase,worldClock:timeSec,
+        bones:rig.bones.length,finite:rig.bones.every(b=>b.quaternion.toArray().every(Number.isFinite))};
+    }
+
+    function primeArrivalCrowd15(timeSec){
+      let count=0;
+      for(let i=0;i<npcList.length;i++){
+        const n=npcList[i],rig=n?.rig;
+        // The new shore-slot pool is intentionally invisible until its
+        // normal gameplay scheduler assigns positions. Do not spawn it here.
+        // Ferry passengers, guard meshes and furnished interiors already
+        // sample their own authored poses at construction.
+        if(!rig?.root?.visible||rig._staticFrozen||!n.pos)continue;
+        rig.root.position.copy(n.pos);
+        if(n.pos.z<-900&&n.pos.y>=GROUND_Y-.1)rig.root.position.y=Math.max(n.pos.y,hkRoadY(n.pos.x,n.pos.z));
+        rig.root.rotation.y=(n.yaw||0)+Math.PI;
+        rig.prevYaw=null;
+        // Freeze a representative authored idle at each existing position;
+        // the first normal tick can then smoothly advance the gait.
+        animateCharacterRig(rig,0,false,0,n.phase||0,timeSec+i,0,0,0,0,n.loco);
+        rig.root.updateMatrixWorld(true);rig.skeleton?.update();
+        count++;
+      }
+      window.__hkEntrancePose15.crowdSampled=count;
+    }
+
     const npcList = [];
     const npcOutfits = [
       { archetype: 'male',    role: 'citizen',    _variantSeed: 0 },
@@ -26746,6 +26798,7 @@ if(v.x!==sx||v.z!==sz){pos.x+=v.x-sx;pos.z+=v.z-sz;sx=v.x;sz=v.z;yachtPhysics.sp
 
     }
     function saveHKGameProgress() {
+      if(window.__hkBenchmarkActive15)return false; // no persistence writes during the measurement
       if(!hkReady || !window.__hkReady || check6 || (opticsPreview&&(portraitMode||p1Frame)) || window.__hkPaintBusy?.())return;
       try {
         const safeOutdoor = (playerState.mode === 'outdoor' && playerState.grounded && !isPointOverVictoriaHarbourWater(playerState.pos.x, playerState.pos.z));
@@ -38823,6 +38876,37 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       return {begin,stage,renderMain,record,gap,stop,start,turn};
     })();
 
+    // Repeatable measurement in the production frame loop, without teleporting
+    // the player or replacing any scene/model, physics, shader or quality setting.
+    let perfPanel15;
+    const perfMetadata15=()=>({
+      build:'INT15',gpu:detectedGpuName,softwareGpu:isSoftwareOrBasicGpu,
+      mobile:IS_MOBILE_HW,viewport:[innerWidth,innerHeight],devicePixelRatio,
+      userAgent:navigator.userAgent,position:playerState.pos.toArray(),camera:camera.position.toArray(),
+      rotation:camera.quaternion.toArray(),mode:playerState.mode,
+      weather:hkGTA.weather,clockMin:hkGTA.clockMin,
+      preset:graphicsConfig.preset,pipeline:graphicsConfig.pipelineMode,
+      resolution:hkScale.current,pixels:[renderer.domElement.width,renderer.domElement.height],
+      dpr:renderer.getPixelRatio(),post:nextGenPostState.enabled,msaa:sceneMsaaRT.samples,
+      shadows:renderer.shadowMap.enabled
+    });
+    const perf15=createPerformance15({renderer,camera,meta:perfMetadata15,
+       safeShift:(x,y,z)=>hkKowFree(x,z,.4,Math.max(1.75,y-GROUND_Y+.3)),
+       changed:s=>{window.__hkBenchmarkActive15=s.active;perfPanel15?.change(s)},finished:r=>{
+         window.__hkBenchmark15=r;clearAllHeldInputs();
+         window.__notifyCameraTeleportCut?.();hkMirror.dirty=true;
+       }});
+    const activePad15=()=>Array.from(navigator.getGamepads?.()||[]).some(p=>p&&(Array.from(p.axes).some(x=>Math.abs(x)>.17)||Array.from(p.buttons).some(x=>x.pressed)));
+    perfPanel15=performancePanel15({
+      benchmark:perf15,
+      canStart:()=>!window.__hkReady||window.__hkPreloading||document.hidden||hkGTA._glLost?'請先完成遊戲載入。':
+        turnTrial||p1Frame||portraitMode?'請回到正常遊戲畫面。':
+        hkGTA.drivingCar||playerState.mode!=='outdoor'||!playerState.grounded||playerState.activeAction||hkGTA.ridingWheel||hkSwim.active()?'請先離開載具／室內並站在戶外地面。':
+        activePad15()?'請放開手掣控制器再開始。':null,
+      startPlay:()=>{hkFrameMeter.stop();clearAllHeldInputs();toggleGTAPauseMenu(false)},
+      finishPlay:()=>{clearAllHeldInputs()},
+    });
+    renderer.domElement.addEventListener('webglcontextlost',()=>perf15.abort('context-lost'));
     /* === 立體地圖：鏡頭升空轉場 === */
 const hkSkyMap=(()=>{
 const DUR=2.4,cam=new THREE.PerspectiveCamera(42,1,1,14000);
@@ -39331,7 +39415,7 @@ const title11=(()=>{
  if(!enabled)return null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const state={entered:false,warmed:false,finishing:false,visible:false,
-   first:null,flightStart:null,flightAmount:1,amount:1,still:null,worldTime:0,lastAspect:0};
+   first:null,flightStart:null,flightLast:null,flightElapsed:0,flightAmount:1,amount:1,still:null,worldTime:0,lastAspect:0};
  const diag=window.__vhEntrance11={phase:'assets',preloadPasses:0,exteriorFrames:0,entryFrames:0};
  const eye=new THREE.Vector3(),high=new THREE.Vector3(),look=new THREE.Vector3(),target=new THREE.Vector3(),
    offset=new THREE.Vector3(),groundQ=new THREE.Quaternion(),highQ=new THREE.Quaternion(),up=new THREE.Vector3();
@@ -39377,6 +39461,9 @@ const title11=(()=>{
      // inputs, clocks, payouts, firework events or vehicle AI should run yet.
      playerRig.root.position.copy(playerState.pos);playerRig.root.rotation.y=playerState.yaw+Math.PI;
      updateHKWorldSystems(0,__simClockSec,true);remember();
+     // Prepare the actual pose and near-camera detail before the prewarm or
+     // first visible aerial frame, then the rail only moves the camera.
+     restore();primeArrivalActor15(__simClockSec);primeArrivalCrowd15(__simClockSec);
      diag.phase='first-vista';
    }
  }
@@ -39384,23 +39471,34 @@ const title11=(()=>{
  function pose(now){
    prepare(now);
    if(state.lastAspect!==camera.aspect){restore();window.__notifyCameraTeleportCut?.();remember();}
-   if(!state.warmed)state.amount=1;
+   const duration=Math.min(6200,Math.max(1200,Math.sqrt(offset.lengthSq())*12));
+   const noMotion=reduced.matches||offset.lengthSq()<1;
+   const reused=boot13.pbr.disk>0&&boot13.pbr.generated===0&&boot13.pbr.repaired===0;
+   diag.flightDurationMs=noMotion?0:duration;
+   diag.warmVisit=reused;
+   // Show the verified high view first on EVERY entry (including a cache hit).
+   // Start measuring flight only after the first full aerial frame was actually
+   // submitted/confirmed. Slow compilation or an inactive tab cannot silently
+   // consume the entire transition. Clamp a single frame's time contribution
+   // so a stall cannot teleport the camera from the harbour to the ground.
+   if(!state.warmed||(!state.visible&&!noMotion))state.amount=1;
    else{
-     if(state.flightStart===null){state.flightStart=now;state.flightAmount=state.amount;diag.phase='approach';window.__hkArrivalTimings12&&(window.__hkArrivalTimings12.stamps.approach=performance.now());}
-     // Only a freely moving camera consumes flight time. Small/blocked rails
-     // shorten proportionally; reduced motion goes directly to the exact eye.
-     const duration=Math.min(6200,Math.max(1200,Math.sqrt(offset.lengthSq())*12));
-     // A repeated visit needs no mandatory six-second fly-through: the overview
-     // has already shown a geographic loading transition. Never shorten the GPU gate.
-     const reused=boot13.pbr.disk>0&&boot13.pbr.generated===0&&boot13.pbr.repaired===0;
-     diag.flightDurationMs=(reduced.matches||offset.lengthSq()<1||reused)?0:duration;
-     diag.warmVisit=reused;
-     const t=diag.flightDurationMs===0?1:Math.min(1,(now-state.flightStart)/duration);
+     if(state.flightStart===null){
+       state.flightStart=state.flightLast=now;state.flightAmount=state.amount;diag.phase='approach';
+       window.__hkArrivalTimings12&&(window.__hkArrivalTimings12.stamps.approach=performance.now());
+     }else{
+       state.flightElapsed+=Math.min(100,Math.max(0,now-state.flightLast));
+       state.flightLast=now;
+     }
+     const t=noMotion?1:Math.min(1,state.flightElapsed/duration);
      // Quintic ease reaches the exact player eye with zero velocity, no hard cut.
      state.amount=state.flightAmount*(1-t*t*t*(10+t*(-15+6*t)));
      if(t>=1){
        restore();globalUniforms.uTime.value=state.worldTime;
-       if(!state.finishing){state.finishing=true;window.__notifyCameraTeleportCut?.();hkTemporal.reset();hkCadence.reset();}
+       if(!state.finishing){
+         state.finishing=true;primeArrivalActor15(__simClockSec);
+         window.__notifyCameraTeleportCut?.();hkTemporal.reset();hkCadence.reset();
+       }
        return;
      }
    }
@@ -39456,7 +39554,7 @@ const title11=(()=>{
  function due(now){return window.__vhTitleEnterRequested===true&&!document.hidden;}
  return Object.assign(state,{pose,restore,presented,warmedDone:warmed,due,prepareForWarm});
 })();
-async function settleFirstPlayable14(callback){
+async function settleFirstPlayable14(callback,firstAerial=false){
  const gl=renderer.getContext(),epoch=hkGTA.restoreCount74||0,start=performance.now();
  window.__hkPreloading=true;
  try{
@@ -39476,8 +39574,8 @@ async function settleFirstPlayable14(callback){
        }
      }finally{if(!gl.isContextLost())gl.deleteSync(fence);}
    }else gl.finish?.();
-   arrival12.stamps.firstPlayableGpuDone=performance.now();
-   arrival12.stages.push({name:'完整遊戲畫面 GPU 確認',start,ms:performance.now()-start});
+   arrival12.stamps[firstAerial?'firstAerialGpuDone':'firstPlayableGpuDone']=performance.now();
+   arrival12.stages.push({name:firstAerial?'首個空中畫面 GPU 確認':'完整遊戲畫面 GPU 確認',start,ms:performance.now()-start});
    window.__hkPreloading=false;callback();
  }catch(e){showBootFailure74(e);}
 }
@@ -39487,9 +39585,10 @@ function tick(now) {
 if(window.__hkPreloading){prevTime=now;hkCadence.reset();hkFrameMeter.gap();return;}
 const showingTitle11=title11&&!title11.entered;
 if(showingTitle11&&!title11.due(now)){prevTime=now;return;}
-if(hkSkyMap.st.on){prevTime=now;hkCadence.reset();hkFrameMeter.gap();hkSkyMap.frame(now);return;}
+if(hkSkyMap.st.on){if(perf15.active)perf15.abort('map-interrupted');prevTime=now;hkCadence.reset();hkFrameMeter.gap();hkSkyMap.frame(now);return;}
 hkSkyMap.prewarm();
       if (hkGTA.paused || hkGTA._glLost) {hkCadence.reset();hkFrameMeter.gap();}
+      if(perf15.active&&(hkGTA.paused||hkGTA._glLost||document.hidden||hkSkyMap.st.on))perf15.abort('scene-interrupted');
       if (hkGTA._glLost) {
         prevTime = now;
         return;
@@ -39506,6 +39605,7 @@ hkSkyMap.prewarm();
         return;
       }
 
+      if(perf15.active&&activePad15()){perf15.abort('controller-input');}
       const tFrame0 = performance.now(),bootFrame14=!bootCleared;
       if(!showingTitle11)consumePendingMouseLook(tFrame0);
       // [Fix 134] 首幀與暖機幀排除載入耗時，避免將建城初始化時間混入穩態 FPS 統計
@@ -39553,6 +39653,7 @@ hkSkyMap.prewarm();
         camera.position.set(x,y,z);camera.lookAt(u,v,w);
         camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
       }
+      if(perf15.active&&!frameWarming)perf15.before(now,tFrame0);
       if(!showingTitle11){
       p1Street?.update(camera.position);
       p2Street?.update(camera.position);
@@ -39704,6 +39805,7 @@ hkSkyMap.prewarm();
       hkRevealFrame();
       check6?.draw(renderer.domElement);
       const tPostDone = performance.now();
+      if(perf15.active)perf15.after(true);
       if(bootFrame14){
         arrival12.stamps.firstFrameDrawDone=tPostDone;
         arrival12.gpu.firstFrame={jsMs:tJsDone-tFrame0,reflectionMs:tReflDone-tJsDone,mainMs:tMainDone-tReflDone,postMs:tPostDone-tMainDone,programs:renderer.info.programs?.length??0};
@@ -39757,6 +39859,7 @@ hkSkyMap.prewarm();
 
       if(showingTitle11){
         if(title11.finishing)settleFirstPlayable14(()=>title11.presented());
+        else if(title11.warmed&&!title11.visible)settleFirstPlayable14(()=>title11.presented(),true);
         else title11.presented();
       }
       if (!bootCleared) {
@@ -39776,6 +39879,7 @@ hkSkyMap.prewarm();
         });
       }
       } catch (tickErr) {
+        if(perf15.active){perf15.after(false);perf15.abort('render-error');}
         if(showingTitle11){showBootFailure74(tickErr);return;}
         hkFrameMeter.gap();
         hkCadence.reset();hkMirror.dirty=true;
@@ -39898,6 +40002,9 @@ hkSkyMap.prewarm();
         if (notify) showToast('▶ 自動匯演編排已開啟');
       }
     }
+    // The normal HUD and its ARIA/text state must match the actual default.
+    // The user may still enable the original automatic show independently.
+    setAutoMode(state.autoPlay,false);
     bindControl(autoSwitch, () => setAutoMode(!state.autoPlay, true));
 
     // 發射密度控制
@@ -39950,21 +40057,8 @@ hkSkyMap.prewarm();
       hkResizeTimer=setTimeout(resizeHarbour,110);
     });
 
-    // 開場序幕：尖沙咀對岸海面雙發幻彩菊花芯 + 中央巨型錦冠子母彈迎賓
-    scheduleTask(0.18, () => {
-      const tNow = globalUniforms.uTime.value;
-      [1, 3, 4, 6].forEach((idx) => fireHarbourMine(idx, [1.62, 1.05, 0.30], tNow));
-      launchShellFromBarge(2, -135, 118, -255, 'chrysanthemum', 1.08);
-      launchShellFromBarge(5,  135, 118, -255, 'chrysanthemum', 1.08);
-    }, 'auto');
-
-    scheduleTask(0.72, () => {
-      const tNow = globalUniforms.uTime.value;
-      fireHarbourMine(3, [1.68, 1.12, 0.34], tNow);
-      fireHarbourMine(4, [1.68, 1.12, 0.34], tNow);
-      launchShellFromBarge(3, -38, 148, -252, 'brocade', 1.18);
-      launchShellFromBarge(4,  38, 148, -252, 'brocade', 1.18);
-    }, 'auto');
+    // No welcome salvo is scheduled. Manual, remote, finale and explicitly
+    // enabled automatic shows retain their existing simulation and timing.
 
     await milestone13(55,'正在載入正式 SU7 Ultra 車模');
     window.__hkBootProgress?.(55,"正在載入正式 SU7 Ultra 車模");

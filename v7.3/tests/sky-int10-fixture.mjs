@@ -13,7 +13,10 @@ let fs74;const r={extensions:{has:()=>true},domElement:{addEventListener(){}},ge
  const row={};for(const [name,{value:v}] of Object.entries(u))if(typeof v==='number')row[name]=v;else if(v?.toArray)row[name]=v.toArray();
  Object.assign(row,Object.fromEntries(names.map(k=>[k,g[k].value])));cases.push(row);
  }};
-for(const [time,c] of [[340,.22],[720,.22],[1065,.22],[1097,.22],[1097,.62],[1113,.22],[1140,.22],[1320,.22],[1097,.94]]){
+const climateSamples=process.argv.includes('--int15')
+ ? [...Array.from({length:24},(_,i)=>[i*60,.22]),[720,.06],[720,.62],[720,.94],[1320,.06],[1320,.62],[1320,.94],[1065,.22],[1097,.22],[1113,.22]]
+ : [[340,.22],[720,.22],[1065,.22],[1097,.22],[1097,.62],[1113,.22],[1140,.22],[1320,.22],[1097,.94]];
+for(const [time,c] of climateSamples){
  for(const [lite,q] of [[false,'high'],[true,'low']]){
   const sky=createSky74(T,r,g,new T.Texture(),lite);g.uCloudCover.value=c;sky.climate(time,0,c>.9?'rain':'clear');sky.render(eye,q);
   Object.assign(cases.at(-1),{minutes:time,quality:q,exposure:time===1065?.92:.95});

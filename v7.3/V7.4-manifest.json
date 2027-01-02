@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-14",
- "inputStage": "VEH-01-INT-13",
+ "stage": "VEH-01-INT-15",
+ "inputStage": "VEH-01-INT-14",
  "published": false,
  "files": [
   {
@@ -231,9 +231,9 @@
   },
   {
    "path": "index.html",
-   "size": 182816,
-   "sha256": "d26d29859177876d33b8847b9a386616613c87dc1b3e0a20794f7d25e4891eaf",
-   "crc32": 2000282041
+   "size": 182919,
+   "sha256": "45abc30f0e010a4d751b51797d334327ead7cae128cbc48d4f9885cd7cf7907d",
+   "crc32": 957912018
   },
   {
    "path": "light/amg-presentation.mjs",
@@ -261,9 +261,9 @@
   },
   {
    "path": "light/atmosphere.js",
-   "size": 14346,
-   "sha256": "96ddad8528a1b66d42103401956650627096ee0cfdb7c0dc54bcd66961c0e048",
-   "crc32": 3818019320
+   "size": 16945,
+   "sha256": "d8ab5c4ed54f6e98f502b5f882225c9e7f9fa8045e5aafeccde40403facc0b41",
+   "crc32": 1110456685
   },
   {
    "path": "light/banks.js",
@@ -309,9 +309,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11767315,
-   "sha256": "d72630f0aa44874640a6b08dd4064038bfc848d905bc2a1b7f75e6e5bb7bdb13",
-   "crc32": 3364038723
+   "size": 11773517,
+   "sha256": "39a0fb46fd14f33032d43aa8c4d4e6b66c7c06e3b11aadf26866e2d61f7f3a5c",
+   "crc32": 245508000
   },
   {
    "path": "light/gt3-presentation.mjs",
@@ -340,14 +340,20 @@
   {
    "path": "light/harbour-title.js",
    "size": 20466,
-   "sha256": "42f6f7e13da5b82a5f5e7cd98a4ec3ac1b7ec868c7ea228e3667049401987bbd",
-   "crc32": 435292330
+   "sha256": "0debec0386d25671bfde5886d56402285f45008d2abb82d15d2568512a695e6b",
+   "crc32": 2176355782
+  },
+  {
+   "path": "light/harbour-ui15.css",
+   "size": 17782,
+   "sha256": "a913e755578f322cbcedab682955f0a40db6485ab7a3b727a822947fb91633e4",
+   "crc32": 507011535
   },
   {
    "path": "light/index.html",
-   "size": 182816,
-   "sha256": "d26d29859177876d33b8847b9a386616613c87dc1b3e0a20794f7d25e4891eaf",
-   "crc32": 2000282041
+   "size": 182919,
+   "sha256": "45abc30f0e010a4d751b51797d334327ead7cae128cbc48d4f9885cd7cf7907d",
+   "crc32": 957912018
   },
   {
    "path": "light/interiors.js",
@@ -390,6 +396,12 @@
    "size": 2222,
    "sha256": "9ace6090e633301cb6e2448fdc0bd5832ea0f494db942da0a5f7eba5464659bb",
    "crc32": 3232891813
+  },
+  {
+   "path": "light/performance15.mjs",
+   "size": 12302,
+   "sha256": "bee9e18823408786d2d32e4e067b039dbd66e485a397c561cdb1a17fd2373130",
+   "crc32": 4075686966
   },
   {
    "path": "light/phantom-presentation.mjs",
@@ -3159,9 +3171,9 @@
   },
   {
    "path": "source/progress.md",
-   "size": 8725,
-   "sha256": "f224d116012c19ec162c59773627f97c9180b81a71a29667f87e241f7a696e6c",
-   "crc32": 2568806491
+   "size": 9520,
+   "sha256": "22657962f19ae1bc4a214a6e8434754dc02d7df00ac85ffa1b170b40994be4b2",
+   "crc32": 2774786751
   },
   {
    "path": "source/veh-c/FLEET-ROAD.md",

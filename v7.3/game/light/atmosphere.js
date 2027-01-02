@@ -116,9 +116,18 @@ void main(){
  vec3 d=vec3(cos(a.y)*cos(a.x),sin(a.y),cos(a.y)*sin(a.x));
  float h=max(.0,d.y),s=max(.0,dot(d,solar74)),m=max(.0,dot(d,-solar74));
  float over=smoothstep(.43,.99,cover74);
+ // Open-air daylight: optical path length compresses the white humid
+ // aerosol belt toward the horizon, while blue molecular scattering has
+ // a longer vertical gradient. The scattering phase differs between
+ // solar, cross-sun and antisolar viewpoints, not a flat blue tint.
+ float daylight15=smoothstep(.285,.53,solar74.y)*(1.-over);
  float rayleigh=1.-exp(-3.55*h);
- vec3 air=mix(horizon74,top74,rayleigh);
- air+=vec3(.69,.53,.32)*pow(s,10.)*(.15*day74+.52*dusk74);
+ float path15=(1.-exp(-6.0*h))*(.67+.33*h);
+ vec3 air=mix(horizon74,top74,mix(rayleigh,path15,daylight15));
+ float mu15=dot(d,solar74);
+ air*=mix(1.,.84+.26*mu15*mu15,daylight15*smoothstep(.11,.59,h));
+ air+=daylight15*vec3(.095,.132,.185)*pow(s,3.)*exp(-h*6.);
+ air+=vec3(.69,.53,.32)*pow(s,10.)*(.15*day74*(1.-.76*daylight15)+.52*dusk74);
  air+=dusk74*vec3(.68,.18,.029)*exp(-h*6.)*pow(s,2.);
  // Low sun should illuminate a *direction*, not dye the whole hemisphere.
  // The air above the warm belt is mauve while the opposite side stays cool.
@@ -158,7 +167,8 @@ void main(){
    }
    // Thin veils must not recolour all of the open sky at dusk: keep
    // low-frequency haze distinct from the sharply resolved lower cloud deck.
-   float veil10=1.-twilight10*mix(.89,.55,smoothstep(.28,.88,cover74));
+   float veil10=(1.-twilight10*mix(.89,.55,smoothstep(.28,.88,cover74)))*
+                 mix(1.,.42+.48*over,daylight15);
    sky=mix(sky,sunlit,(cirrus+mid*(1.-cirrus))*smoothstep(.014,.27,h)*veil10);
    // Small alternating steps through a 430 m thick layer. The mobile
    // path evaluates the baked channels at one height without ray marching.
@@ -191,16 +201,46 @@ void main(){
  gl_FragColor=vec4(mix(sky,texture2D(history74,coord74).rgb,retained74),1.);
 }
 `;
-export const dome74=skyRead74+/* glsl */`
+export const dome74=skyRead74+cloudField74+/* glsl */`
  varying vec3 vWorldPos;
  uniform float uDaylight,uCloudCover;
- uniform vec3 uSkyBounce,solar74;
+ uniform vec3 uSkyBounce;
  float grain74(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+ float starHash15(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ // Urban naked-eye stars. Equal-solid-angle bins are only the deterministic
+ // search structure: one independently jittered spherical point in ~1% of bins.
+ // Stars remain fixed in the sky as the camera turns; no visible lattice,
+ // screen-space noise field, white square pixels or automatic clear-sky galaxy.
+ float urbanStars15(vec3 d,float pixel){
+  float night=smoothstep(.20,.40,-solar74.y)*(1.-uDaylight);
+  float clearNight=1.-smoothstep(.24,.72,uCloudCover);
+  if(night*clearNight<.003 || d.y<.20)return 0.;
+  vec2 a=vec2(fract(atan(d.z,d.x)*.159154943+.5),min(d.y,.999999))*vec2(96.,42.);
+  vec2 cell=floor(a);
+  float choose=starHash15(cell+vec2(12.7,47.3));
+  if(choose>=.012)return 0.;
+  vec2 uv=(cell+.14+.72*vec2(starHash15(cell+vec2(29.,1.7)),starHash15(cell+vec2(51.3,16.8))))/vec2(96.,42.);
+  float az=(uv.x-.5)*6.283185307;
+  float radial=sqrt(max(.0,1.-uv.y*uv.y));
+  vec3 center=vec3(cos(az)*radial,uv.y,sin(az)*radial);
+  float lum=starHash15(cell+vec2(4.3,71.2)),r=mix(.00064,.00146,lum*lum);
+  float aa=max(.00026,pixel*.48),delta=length(center-d);
+  float point=1.-smoothstep(max(.0,r-aa),r+aa,delta);
+  if(point<.001)return 0.;
+  // Sample the actual moving local cloud field only at an occupied point,
+  // and dim against both city glow and the moon's glare.
+  vec2 p=cameraPosition.xz+d.xz*(865./sqrt(.0064+d.y*d.y));
+  float cloud=base74(p)+.44*(cover74-.48);
+  float open=1.-smoothstep(.43,.62,cloud);
+  float glare=1.-.92*smoothstep(.956,.999,dot(d,-solar74));
+  float pollution=smoothstep(.24,.79,d.y);
+  return point*min(1.,r*r/max(.00000001,aa*aa))*mix(.017,.19,pow(lum,2.2))*night*clearNight*open*glare*pollution;
+ }
  void main(){
   vec3 dir=normalize(vWorldPos-cameraPosition);
   vec3 c=sky74(dir);
-  float stars=smoothstep(.998,.9997,grain74(floor(dir.xz*602.+vec2(dir.y*258.))));
-  c+=vec3(.45,.61,.91)*stars*smoothstep(.075,.20,-solar74.y)*(1.-uDaylight)*(1.-uCloudCover)*smoothstep(.08,.56,dir.y);
+  float pixel=length(fwidth(dir));
+  c+=vec3(.88,.94,1.0)*urbanStars15(dir,pixel);
   c+=uSkyBounce*.094*(1.-uDaylight)*(1.-smoothstep(.04,.56,dir.y));
   gl_FragColor=vec4(c+(grain74(gl_FragCoord.xy)-.5)*.0019,1.);
   #include <tonemapping_fragment>
@@ -244,11 +284,16 @@ export function createSky74(T,renderer,g,noise,lite){
   breeze74.value=wind;gust74.value+=dt*(1+.12*(wind-1));
   wave.value=1+.19*storm+.12*(wind-1);
   drift.value.x+=dt*.00095*wind;drift.value.y+=dt*.00038*wind;
-  clear.setRGB(.025,.045,.093).lerp(warm.setRGB(.354,.588,.866),day);
+  // Keep the fog's horizon coherent with the same daylight vault sampled
+  // by glass, ocean and street probes. Preserve the INT10 twilight swatches.
+  const daylightDepth=ease(.285,.53,solar.y)*(1.-storm);
+  clear.setRGB(.025,.045,.093).lerp(warm.setRGB(.354,.588,.866),day)
+    .lerp(warm.setRGB(.235,.405,.72),daylightDepth);
   const amber=ease(.18,.36,solar.y)*(1-ease(.36,.68,solar.y))*ease(.35,.84,-solar.x)*(1.-storm);
   horizon.copy(clear).lerp(warm.setRGB(.79,.5,.29),.42*amber).lerp(warm.setRGB(.71,.278,.143),dusk*.77)
     .lerp(warm.setRGB(.029+.245*day,.037+.283*day,.061+.336*day),storm*.89);
   top.setRGB(.004,.012,.039).lerp(warm.setRGB(.025,.167,.575),day)
+    .lerp(warm.setRGB(.009,.069,.335),daylightDepth)
     .lerp(warm.setRGB(.195,.272,.51),.24*amber).lerp(warm.setRGB(.105,.083,.219),dusk*.77)
     .lerp(warm.setRGB(.012+.142*day,.02+.18*day,.037+.227*day),storm*.9);
   // Same average horizon is consumed by fog, water aerial perspective and

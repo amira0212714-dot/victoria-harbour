@@ -22,7 +22,7 @@ async def main():
    await pg.wait_for_timeout(1100)
    if shots: await pg.screenshot(path=str(pathlib.Path(shots)/f'int13-title-{ww}.png'))
    print(ww,'first screen requests',reqs, 'state',await pg.evaluate("({gl:__WebGLCount,progress: getComputedStyle(launchStatus11).display,animated:getComputedStyle(document.querySelector('.print13')).animationName,photo:document.querySelector('.shore13').naturalWidth,quality:localStorage.getItem('hk.harbour.p3.graphics.quality.v1')})"))
-   assert set(reqs)=={"/" if ww==1366 else "/light/index.html","/light/harbour-title.css","/light/harbour-shore13.avif","/light/harbour-title.js"}; assert len(reqs)==4;assert await pg.evaluate('!__WebGLCount && !__vhTitleEnterRequested && getComputedStyle(launchStatus11).display==="none"')
+   assert set(reqs)=={"/" if ww==1366 else "/light/index.html","/light/harbour-title.css","/light/harbour-ui15.css","/light/harbour-shore13.avif","/light/harbour-title.js"}; assert len(reqs)==5;assert await pg.evaluate('!__WebGLCount && !__vhTitleEnterRequested && getComputedStyle(launchStatus11).display==="none"')
    # Keep order test deterministic; actual gameplay is tested separately.
    for s in ['assets/engine.js','vh-media.js','light/game.js']:
     await pg.route('**/'+s,lambda route: route.fulfill(content_type='text/javascript',body='window.__seen=(window.__seen||[]).concat(document.currentScript?.src||"module");'))

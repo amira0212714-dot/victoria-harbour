@@ -1,0 +1,159 @@
+/* City edition / 山海之間. Reuse the title's paper, ink, cinnabar, editorial
+   serifs and restrained rules. Strictly visual: no game-loop callback, canvas,
+   map coordinates, control geometry, input handlers or extra artwork changed. */
+:root{
+ --vh-paper:#faf8f2;--vh-ink:#101817;--vh-muted:#bcc8c4;
+ --vh-dim:#d2dbd4;--vh-red:#fc543d;--vh-rule:#e1eae44a;
+ --vh-panel:#14201ff2;--vh-float:#0e1b1bd9;
+ --vh-sans:"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",system-ui,sans-serif;
+ --vh-song:"Songti TC","Noto Serif CJK TC","Noto Serif TC","PMingLiU",serif;
+ --vh-ease:cubic-bezier(.18,.78,.18,1);
+}
+/* Modal shell. The scene is frozen by syncModalPauseState() / tick() before
+   this paint. Gaussian CSS blur is NOT applied to the live framebuffer,
+   animated 3D map, camera, HUD, or a moving image. On low/coarse/mobile use
+   the same editorial composition with a denser ink veil instead. */
+#escMenuModal{
+ --iv:var(--vh-paper);--ink:var(--vh-ink);--ash:var(--vh-muted);--red:var(--vh-red);--rule:var(--vh-rule);
+ font-family:var(--vh-sans);
+ background:linear-gradient(180deg,#060d11bb,#0a161b15 38%,transparent 44%,#0c181c68 66%,#111c1cf5 95%),linear-gradient(80deg,#0c171c73,transparent 55%);
+ transition:opacity .24s var(--vh-ease),visibility 0s .24s;
+}
+#escMenuModal.open{transition:opacity .24s var(--vh-ease)}
+#escMenuModal:before{background:linear-gradient(105deg,#111b1bee,#172423dc 82%,#142322ec);transition:opacity .24s var(--vh-ease)}
+#escMenuModal .brand32{filter:none;transform-origin:left top;transition:opacity .19s var(--vh-ease),transform .25s var(--vh-ease)}
+#escMenuModal .sky33{font-family:var(--vh-sans)}
+#escMenuModal .stamp32,#escMenuModal .tag33{font-family:Arial,var(--vh-sans);letter-spacing:.18em}
+#escMenuModal #zone32,#escMenuModal h2{font-family:var(--vh-song)}
+#escMenuModal nav{border-top:1px solid var(--vh-rule)}
+#escMenuModal .item32{font-weight:500;transition:color .16s,background-color .2s}
+#escMenuModal .item32 svg{transition:transform .23s var(--vh-ease)}
+#escMenuModal .item32:is(:focus-visible,[aria-expanded=true]) svg{transform:translateY(-3px)}
+#escMenuModal .back32 svg{color:var(--vh-red);transition:transform .24s var(--vh-ease)}
+#escMenuModal .back32:is(:hover,:focus-visible) svg{transform:translateX(-4px)}
+#escMenuModal .sheet32 header{border-bottom:1px solid var(--vh-rule);padding-bottom:clamp(7px,1.5vh,19px)}
+#escMenuModal h2{font-weight:550}
+#escMenuModal h3{font:550 1.08em/1.5 var(--vh-song);letter-spacing:.095em}
+#escMenuModal h3:before{content:"";width:16px;height:2px;background:var(--vh-red);margin-right:11px;align-self:center;flex:none}
+#escMenuModal h3{justify-content:flex-start}#escMenuModal h3 output{margin-left:auto}
+#escMenuModal .body32{scrollbar-color:#b4c6be77 transparent}
+#escMenuModal .row32,#escMenuModal .action32,#escMenuModal [data-hk-tp]{border-color:var(--vh-rule)}
+#escMenuModal .grid32 button{background:#d8e7dd0f}
+#escMenuModal .grid32 button.active,#escMenuModal .kb-bind-btn.listening{background:#dfeae027;box-shadow:inset 0 -2px var(--vh-red)}
+#escMenuModal .primary32{background:var(--vh-paper);color:var(--vh-ink)}
+#escMenuModal select{background:#273633;border-radius:0;color:var(--vh-paper)}
+#escMenuModal .toggle32{background:#52625f}
+#escMenuModal .toggle32.on{background:#cf4737}
+#escMenuModal .tag33{color:var(--vh-muted)}
+#escMenuModal :is(.action32,.back32,.item32):focus-visible{outline:0!important;box-shadow:inset 0 -2px var(--vh-red)}
+#escMenuModal [data-perf-benchmark15]{margin-top:12px}
+#escMenuModal [data-perf-benchmark15] :is(textarea,pre){max-width:100%;color:var(--vh-paper);background:#101817e6;padding:8px;font:12px/1.55 var(--vh-sans);border:1px solid var(--vh-rule);border-radius:0;white-space:pre-wrap;user-select:text}
+@media (min-width:1101px) and (min-height:601px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ /* Activated only when the actual selected graphics mode is high/ultra.
+    Never use in the pause menu's live arrival/opening state, or the map. */
+ body.vhPaused #escMenuModal.open.sub32:has([data-hk-quality=high].active,[data-hk-quality=ultra].active){backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+ body.vhPaused #escMenuModal.open.sub32:has([data-hk-quality=high].active,[data-hk-quality=ultra].active):before{background:linear-gradient(105deg,#111b1bc9,#172423b7 82%,#142322d5)}
+}
+@media(max-height:540px){#escMenuModal .sheet32 header{border-bottom:0;padding-bottom:0}#escMenuModal h3:before{width:12px;margin-right:7px}}
+/* Always-live HUD. No frosted glass: translucent locally composited fills.
+   Existing positions, actual map imagery, status visibility and geometry untouched. */
+html body :is(#escOpenBtn,#gtaWeaponPill,#quickToolsToggleBtn,#gpsNavCancelBtn,#toastBanner,#interactPrompt,#cantonSub,#lockPrompt,#taxiMissionBanner,#fpsBadge,#hkStatus71,#carSignalHud,#maybachVipHudBar,#elevatorControlHud,#quickToolsDrawer,#hkRadarTurn) {
+ font-family:var(--vh-sans);border-radius:2px!important;text-shadow:none;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html body :is(#toastBanner,#interactPrompt,#cantonSub,#lockPrompt,#taxiMissionBanner){color:var(--vh-paper);background:var(--vh-float)!important;border:0!important;border-inline-start:2px solid var(--vh-red)!important;font-weight:500;letter-spacing:.034em}
+html body #cantonSub{border-inline-start-color:var(--vh-muted)!important}
+html body #lockPrompt{border-inline-start-color:#e7ebdf!important}
+html body .key-cap{border:0;border-bottom:1px solid #e0e6dd87;border-radius:0;background:none;color:var(--vh-paper);font:550 .88em/1.4 Arial,var(--vh-sans);text-shadow:none;box-shadow:none}
+html body :is(#gtaWeaponPill,#quickToolsToggleBtn,#escOpenBtn){color:var(--vh-paper);background:#14221fcf!important;border:1px solid #d8e7dd30!important}
+html body :is(#escOpenBtn,#gtaWeaponPill,#gpsNavCancelBtn,#quickToolsToggleBtn):focus-visible{outline:2px solid var(--vh-red);outline-offset:2px}
+html body #gtaWeaponPill.armed{border-bottom:2px solid var(--vh-red)!important}
+html body #gtaCash{color:var(--vh-paper)!important;font-family:Arial,var(--vh-sans);font-variant-numeric:tabular-nums;font-weight:550;letter-spacing:.025em;text-shadow:0 1px 4px #0009}
+html body .gta-top-pill{font-family:var(--vh-sans);color:var(--vh-dim);font-weight:500}
+html body .gear-tag{background:var(--vh-float);border-color:#d8e8db32;color:var(--vh-paper);border-radius:2px;box-shadow:none}
+html body #hkStatus71{color:var(--vh-paper)!important;background:var(--vh-float)!important}
+html body .status-badges{color:var(--vh-paper)}
+html body .status-badges :is(.buff-pill,.theme-pill,.loco-state-pill,.gpu-diag-pill){color:var(--vh-paper);background:var(--vh-float);border-color:var(--vh-rule);border-radius:2px;box-shadow:none}
+html body #fpsBadge#fpsBadge#fpsBadge{background:#12201fc7!important;color:#edf4e8!important;border-radius:2px!important;border:0!important;box-shadow:none!important}
+html body .canton-bubble{color:var(--vh-paper);background:var(--vh-float);border-color:var(--vh-rule);border-radius:2px;box-shadow:none;font-family:var(--vh-sans)}
+html body .canton-bubble:after{border-top-color:var(--vh-float)}
+/* Keep every authored compass/navigation color, scale and glyph. */
+html body #hkMiniHud #gpsNavCancelBtn{background:#14201fba!important;border-radius:2px!important}
+html body #hkRadarTurn{background:var(--vh-float);border-color:#e5eadd42;color:var(--vh-paper)}
+html body #hkRadarTurn span{font-family:var(--vh-sans);font-weight:550}
+html body #hkRadarTurn small{font-family:var(--vh-sans);color:var(--vh-dim)}
+html body #hkMiniHud .hud-zone-title{font-family:var(--vh-song);color:var(--vh-paper)}
+html body .car-model-tag{font-family:var(--vh-sans);font-weight:550;letter-spacing:.11em}
+html body .car-speedo{background:var(--vh-float);border-color:var(--vh-rule);border-radius:2px;box-shadow:none;font-family:Arial,var(--vh-sans)}
+html body .car-speedo .spd-num{color:var(--vh-paper)!important;font-weight:500;letter-spacing:-.045em;text-shadow:none}
+html body .car-speedo .spd-gear{color:var(--vh-paper);background:#25352e;border-radius:1px;border-bottom:2px solid var(--vh-red)}
+html body #carSignalHud,html body #maybachVipHudBar{background:var(--vh-float)!important;border-color:var(--vh-rule)!important}
+html body #maybachVipHudBar button{color:var(--vh-paper)!important;border:0!important;border-bottom:1px solid var(--vh-rule)!important;border-radius:0!important;background:#e5efe213!important}
+html body .joy-zone{border-color:#f2f5e45c;box-shadow:none}
+html body .joy-knob{background:#eceee36b;border-color:#f5f4e97c;box-shadow:none}
+html body .action-pad .act-btn{font-family:var(--vh-sans);background:#152321ba;border-color:#e4ede75c;color:var(--vh-paper);box-shadow:none}
+html body .action-pad .act-btn:active{border-color:var(--vh-red);background:#bd5146bd}
+html body .action-pad .act-btn.available{border-color:#fce8e0;background:#303f37b5}
+html body .action-pad .act-btn:disabled{opacity:.38}
+html body #quickToolsDrawer.open{background:var(--vh-panel)!important;box-shadow:none;border:1px solid var(--vh-rule)}
+html body #quickToolsDrawer button{border-radius:1px!important;font-family:var(--vh-sans);background:#e5eee510;border-color:var(--vh-rule);color:var(--vh-paper);box-shadow:none}
+html body #elevatorControlHud{background:var(--vh-panel)!important;border:1px solid var(--vh-rule)!important;border-top:2px solid var(--vh-red)!important}
+html body #elevHudTitle{font-family:var(--vh-song)!important;color:var(--vh-paper)!important;font-weight:600!important}
+html body #elevHudFloorLED{background:#24342f!important;color:var(--vh-paper)!important;border:0!important;border-radius:0!important;font-family:Arial,var(--vh-sans)!important}
+html body #elevHudStatus{color:var(--vh-muted)!important;font-weight:500!important}
+html body #elevHudBtns button{border:0!important;border-bottom:1px solid var(--vh-rule)!important;color:var(--vh-paper)!important;background:#e8f0e012!important;border-radius:0!important;box-shadow:none!important;font-family:var(--vh-sans)!important}
+/* Actual 3-D map moves in renderer; never blur it or the controls behind it. */
+html #hkskymap :is(nav,.z,.s){background:var(--vh-panel);border-color:var(--vh-rule);border-radius:1px;box-shadow:none;font-family:var(--vh-sans);backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html #hkskymap :is(nav,.z,.s) button{color:var(--vh-paper);border:0;border-bottom:1px solid transparent;border-radius:0}
+html #hkskymap [data-a=x],html #hkskymap .s [data-a=go]{background:var(--vh-paper);color:var(--vh-ink);border-bottom:2px solid var(--vh-red)}
+html #hkskymap :is(nav,.z,.s) button:is(:hover,:focus-visible){background:#e4ece52e;color:var(--vh-paper);border-bottom-color:var(--vh-red)}
+html #hkskymap b{font-family:var(--vh-sans)}
+/* Fallback vector map, existing controls, legend, all building destinations. */
+html body #fullMapModal{background:#0d181bdc;backdrop-filter:none!important}
+html body #fullMapModal .fullmap-card{background:#182725;border:1px solid var(--vh-rule);border-radius:0;box-shadow:none}
+html body #fullMapModal .fullmap-header{background:#141e1f;border-bottom:1px solid var(--vh-rule)}
+html body #fullMapModal .fullmap-header button{box-shadow:none;background:#dfe9df10;color:var(--vh-paper)!important;border:0;border-bottom:1px solid var(--vh-rule);border-radius:0;font-family:var(--vh-sans)}
+html body #fullMapModal .fullmap-header :is(.active,#fmCloseBtn){background:var(--vh-paper);color:var(--vh-ink)!important;border-bottom:2px solid var(--vh-red)}
+html body #fmBuildingDirectory{background:#182523!important;border-color:var(--vh-rule)!important}
+html body #fmBuildingDirectory>div:first-child{color:var(--vh-paper)!important;border-color:var(--vh-rule)!important}
+html body #fmEnterableList button{font-family:var(--vh-sans);border-radius:1px!important;box-shadow:none!important}
+html body #fullMapModal .fullmap-legend{border-radius:1px!important;background:var(--vh-panel);border-color:var(--vh-rule);box-shadow:none}
+/* Real modal generated at the MTR stop. The surrounding game freezes. */
+html body #hkMetroDialog[open]{width:min(420px,89vw)!important;max-height:76dvh!important;background:var(--vh-panel)!important;color:var(--vh-paper)!important;border:1px solid var(--vh-rule)!important;border-top:2px solid var(--vh-red)!important;border-radius:0!important;box-shadow:none!important;padding:clamp(16px,2.3vw,31px);font:550 clamp(17px,1.4vw,25px)/1.55 var(--vh-song)}
+#hkMetroDialog::backdrop{background:#101d1cb9}
+html body #hkMetroDialog button{margin:8px 0 0!important;background:#e5ede411!important;color:var(--vh-paper)!important;font:500 15px/1.6 var(--vh-sans);border:0!important;border-bottom:1px solid var(--vh-rule)!important;border-radius:0!important;box-shadow:none!important}
+html body #hkMetroDialog button:last-child{border-bottom-color:var(--vh-red)!important}
+html body #hkMetroDialog button:focus-visible{outline:2px solid var(--vh-red);outline-offset:-2px}
+html body #hkRenderDiagnostics{background:var(--vh-panel)!important;border:1px solid var(--vh-rule)!important;border-top:2px solid var(--vh-red)!important;border-radius:0!important;box-shadow:none!important;color:var(--vh-paper)!important;font-family:var(--vh-sans)!important;--teal:#c9dfd5}
+html body #hkRenderDiagnostics button{border-radius:0!important;box-shadow:none!important;border-bottom:1px solid var(--vh-rule)!important}
+html body #hkRenderDiagnostics .hk-grid div{border-color:var(--vh-rule);border-radius:1px}
+/* Responsive typography leaves all camera/input coordinates and touch target
+   geometry unchanged; reduced-motion affects UI only. */
+@keyframes vhEditorialIn15{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+ #escMenuModal.open:not(.sub32) .brand32,#escMenuModal.open:not(.sub32) .sky33{animation:vhEditorialIn15 .28s var(--vh-ease) backwards}
+ #escMenuModal.open:not(.sub32) .sky33{animation-delay:.06s}
+ html body #toastBanner.visible,html body #interactPrompt.visible,html body #cantonSub.visible,html body #taxiMissionBanner.active,html body #carHudWrap.active,html body #quickToolsDrawer.open,html body #hkMetroDialog[open]{animation:vhEditorialIn15 .2s var(--vh-ease) backwards}
+}
+@media(prefers-reduced-motion:reduce){html body :is(#escMenuModal,#escMenuModal *,#hkMetroDialog,#quickToolsDrawer,#toastBanner,#interactPrompt,#cantonSub,#carHudWrap,#taxiMissionBanner){animation:none!important;transition:none!important}}
+@media(forced-colors:active){#escMenuModal :focus-visible{outline:2px solid Highlight!important;outline-offset:-2px}}
+/* A new benchmark runs WHILE gameplay renders: deliberately opaque, bounded,
+   no live blur and no expensive shadows. Styled by explicit module-owned ID. */
+html body #vhPerfReport15{background:var(--vh-panel)!important;color:var(--vh-paper)!important;border:1px solid var(--vh-rule)!important;border-top:2px solid var(--vh-red)!important;border-radius:0!important;font-family:var(--vh-sans)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body #vhPerfReport15 button{background:#dde9e217!important;color:var(--vh-paper)!important;font-family:var(--vh-sans)!important;border:0!important;border-bottom:1px solid var(--vh-rule)!important;border-radius:0!important;box-shadow:none!important}
+html body #vhPerfReport15 button:focus-visible{outline:2px solid var(--vh-red);outline-offset:-2px}
+#escMenuModal [data-perf-benchmark15]>strong{font:550 1.08em/1.45 var(--vh-song);letter-spacing:.095em;color:var(--vh-paper)}
+/* Existing JS sets --pct on every range input, including refresh. The 0% CSS
+   fallback keeps a legible track even before binding, or in an offline UI view. */
+#escMenuModal input[type=range]{background:linear-gradient(to right,var(--vh-red) var(--pct,0%),#bccbc58c var(--pct,0%)) center/100% 4px no-repeat;border:0;border-radius:0}
+#escMenuModal input[type=range]::-webkit-slider-thumb{width:17px;height:17px;background:var(--vh-paper);box-shadow:0 0 0 2px #14211f;cursor:ew-resize}
+#escMenuModal input[type=range]::-moz-range-thumb{width:15px;height:15px;background:var(--vh-paper);border:2px solid #14211f;cursor:ew-resize}
+#escMenuModal input[type=range]:focus-visible{outline:2px solid #f8f5ed!important;outline-offset:1px}
+html body #carHudWrap #carModelTag{color:var(--vh-paper)!important;background:var(--vh-float)!important;border:0!important;border-inline-end:2px solid var(--vh-red)!important;border-radius:0!important;box-shadow:none!important;text-shadow:none;font-family:var(--vh-sans)!important;font-weight:550!important}
+html body #carHudWrap .car-speedo{background:var(--vh-float)!important;border:1px solid var(--vh-rule)!important;border-bottom:2px solid var(--vh-red)!important;border-radius:1px!important;box-shadow:none!important}
+html body #carHudWrap .car-speedo .spd-gear{color:var(--vh-paper)!important;background:#eaf4e119!important;border:0!important;border-inline-start:2px solid var(--vh-red)!important;border-radius:0!important;font-weight:550!important}
+html body #carHudWrap .car-speedo .spd-unit{color:var(--vh-muted)!important;font:550 10px/1.2 Arial,var(--vh-sans)!important;letter-spacing:.075em}
+@media (min-width:1101px) and (min-height:601px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ body.vhPaused #escMenuModal.open.sub32:has([data-hk-quality=high].active,[data-hk-quality=ultra].active){background:linear-gradient(145deg,#101d1b39,#14211d65)}
+ body.vhPaused #escMenuModal.open.sub32:has([data-hk-quality=high].active,[data-hk-quality=ultra].active):before{background:linear-gradient(105deg,#101d1cc4,#172423a8 82%,#142322c4)}
+}

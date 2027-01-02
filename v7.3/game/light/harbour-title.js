@@ -48,7 +48,7 @@
  function makeReport13(){
   const t=W.__hkArrivalTimings12||{},p=W.__hkArrivalSummary13?.()||{},m=W.__vhMipStats13,v=W.__vhStreetCacheStats,perf=W.performance;
   const total=delay(t.stamps?.entered??marks.entered,marks.click),start=bypass?'診斷啟動':'按下開始';
-  const out=['維港風雲｜本次載入報告 INT-14',start+' → 可操作：'+fmt(total),'同一分頁上一回：'+fmt(previous),start+' → 白模首幀：'+fmt(delay(marks.first,marks.click)),
+  const out=['維港風雲｜本次載入報告 INT-15',start+' → 可操作：'+fmt(total),'同一分頁上一回：'+fmt(previous),start+' → 白模首幀：'+fmt(delay(marks.first,marks.click)),
    start+' → 首次實景：'+fmt(delay(marks.live,marks.click)),'全部必要素材驗證完成：'+fmt(delay(t.stamps?.assetsVerified,marks.click)),'八方向暖機完成：'+fmt(delay(marks.ready,marks.click))];
   // Keep the entire monotonic checkpoint chain: unlike the former top-three
   // list this exposes time spent between verified assets and the first real frame.
