@@ -120,8 +120,7 @@ export function installCentral({T,GLTFLoader,scene,renderer,city,central,deck,mo
      floor.name='HK-C3 / Granite paving';floor.userData.pack31=true;
      tile=new T.Mesh(plaza,wet(floor,false,.017,.108));
      tile.name='HK-C3 / Garden Road paving';tile.receiveShadow=true;
-     tile.userData.k3base=tile.userData.p1Block=true;tile.material.polygonOffset=true;
-     tile.material.polygonOffsetFactor=tile.material.polygonOffsetUnits=2;
+     tile.userData.k3base=tile.userData.p1Block=true;tile.renderOrder=-20;tile.material.polygonOffset=false;
      tile.position.copy(deck.position);tile.quaternion.copy(deck.quaternion);tile.scale.copy(deck.scale);
      rest=outside;
    }

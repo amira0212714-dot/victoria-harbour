@@ -48,10 +48,32 @@
  function makeReport13(){
   const t=W.__hkArrivalTimings12||{},p=W.__hkArrivalSummary13?.()||{},m=W.__vhMipStats13,v=W.__vhStreetCacheStats,perf=W.performance;
   const total=delay(t.stamps?.entered??marks.entered,marks.click),start=bypass?'診斷啟動':'按下開始';
-  const out=['維港風雲｜本次載入報告 INT-13',start+' → 可操作：'+fmt(total),'同一分頁上一回：'+fmt(previous),start+' → 白模首幀：'+fmt(delay(marks.first,marks.click)),
+  const out=['維港風雲｜本次載入報告 INT-14',start+' → 可操作：'+fmt(total),'同一分頁上一回：'+fmt(previous),start+' → 白模首幀：'+fmt(delay(marks.first,marks.click)),
    start+' → 首次實景：'+fmt(delay(marks.live,marks.click)),'全部必要素材驗證完成：'+fmt(delay(t.stamps?.assetsVerified,marks.click)),'八方向暖機完成：'+fmt(delay(marks.ready,marks.click))];
+  // Keep the entire monotonic checkpoint chain: unlike the former top-three
+  // list this exposes time spent between verified assets and the first real frame.
+  const stampNames={moduleAt:'遊戲模組開始執行',systemsStart:'開始遊戲系統',systemsReady:'遊戲系統就緒',assetsVerified:'素材驗證完成',rendererReady:'渲染器設定完成',initialShaderPreparationDone:'初始著色準備完成',gpuWarmStart:'開始 GPU 暖機',gpuWarmDone:'GPU 暖機完成',firstFrameJsDone:'首幀 CPU 更新完成',firstFrameReflectionDone:'首幀反射完成',firstFrameDrawDone:'首幀主畫面與後製完成',firstPlayableGpuDone:'可操作畫面 GPU 確認完成',aerialVisible:'實景首次顯示',approach:'鏡頭過渡開始',entered:'可操作'};
+  const origin=marks.click;
+  const stamps=Object.entries({...t.stamps,moduleAt:t.moduleAt,uiFirst:marks.first,uiLive:marks.live,uiReady:marks.ready,uiEntered:marks.entered})
+    .filter(([k,v])=>delay(v,origin)!==null).sort((a,b)=>a[1]-b[1]);
+  const names={...stampNames,uiFirst:'白模首幀',uiLive:'畫面首次實景',uiReady:'暖機就緒',uiEntered:'介面解除'};
+  if(stamps.length){
+   out.push('── 啟動時間軸（自開始起；括號＝與上一時間點間隔）──');
+   let last=origin;for(const [k,v] of stamps){out.push((names[k]||k)+'：'+fmt(delay(v,origin))+'（+'+fmt(delay(v,last))+'）');last=v;}
+  }
   const slow=Array.isArray(p.slowest)?p.slowest.filter(x=>Array.isArray(x)&&Number.isFinite(x[1])).slice(0,3):[];
   if(slow.length)out.push('最慢階段：'+slow.map(([k,n])=>String(k)+' '+fmt(n)).join('；'));
+  const detail=[...(W.__hkBootTiming13?.segments||[]),...(t.stages||[])].filter(x=>x?.name&&Number.isFinite(x.ms));
+  if(detail.length){
+   out.push('── 實測各工序（並行工序可能重疊）──');
+   for(const x of detail)out.push(x.name+'：'+fmt(x.ms));
+  }
+  if(t.gpu&&Object.keys(t.gpu).length){
+   const gpu=t.gpu;out.push('GPU 工作量：'+Object.entries(gpu).filter(([,v])=>Number.isFinite(v)||typeof v==='boolean').map(([k,v])=>k+'='+v).join('；'));
+   if(Array.isArray(gpu.compilePeers))gpu.compilePeers.forEach((d,i)=>out.push('編譯遍歷 '+(i+1)+'：'+num(d.scanned)+' 個物件／'+num(d.representatives)+' 個代表'));
+   if(gpu.firstFrame)out.push('實景首幀（CPU 提交耗時）：'+Object.entries(gpu.firstFrame).map(([k,v])=>k+'='+ (k.endsWith('Ms')?fmt(v):num(v))).join('；'));
+   if(Array.isArray(gpu.drawStats))for(const d of gpu.drawStats)out.push('暖機 '+d.label+'：提交 '+fmt(d.submitMs)+'；draw calls '+num(d.calls)+'；三角形 '+num(d.triangles)+'；程式 '+num(d.programs));
+  }
   if(Number.isFinite(p.diskRecipeHits))out.push('材質配方：磁碟命中 '+num(p.diskRecipeHits)+'／本次生成 '+num(p.generatedRecipes)+'／後備 '+num(p.fallbackRecipes),'材質讀取／製作累計：'+fmt(p.materialReadMs)+'／'+fmt(p.materialBakeMs));
   if(m)out.push('貼圖層級：磁碟命中 '+num(m.hits)+'／讀取原圖 '+num(m.sourceLoads)+'；命中資料 '+mib(m.hitBytes));
   if(v&&Number.isFinite(v.cityRequests))out.push('街區資產：命中 '+num(v.cityHits)+'／新下載 '+num(v.cityDownloads)+'；命中 '+mib(v.cityHitBytes)+'／下載 '+mib(v.cityDownloadedBytes));

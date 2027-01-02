@@ -72,7 +72,7 @@ export function installDistricts({T,scene,GLTFLoader,renderer,city,central,mobil
   const {base,normal,orm}=maps.get(key);
   const m=new T.MeshStandardMaterial({map:base,normalMap:normal,normalScale:new T.Vector2(.32,.32),aoMap:orm,roughnessMap:orm,roughness:.94,metalness:0,color:i?0xc7cfd2:0xdadad6});
   m.name='V7.4 / '+key;m.userData.pack31=true;m.userData.bank74=key;
-  m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=2;
+  m.polygonOffset=false;
   const finish=wet(m,false,.017,.108);
   const walk=sidewalks74[i];
   // The island parent translates local Z by -420 m.

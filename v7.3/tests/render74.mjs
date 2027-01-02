@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {T} from './engine.mjs';
+import {shoreShader14} from '../game/light/map-view.mjs';
 import {opticsFS} from '../game/light/optics.js';
 import {cascades74,frameBudget74,bounce74,maskBloom74,lut74} from '../game/light/render74.js';
 import {weatherSurface74,createSky74,skyRead74,cloudField74} from '../game/light/atmosphere.js';
@@ -56,7 +57,8 @@ dock.onBeforeCompile(dock);
 const modes=Function('return '+between('const swellModes38=', 'function swell38'))();
 const water=between('fragmentShader: /* glsl */`','`',source.slice(source.indexOf('const waterMat = new THREE.ShaderMaterial')));
 const noise=between('const GLSL_COMMON_NOISE = /* glsl */`','`');
-shader.harbour=header+expand(Function('DYNAMIC_LIGHT_COUNT','WAKE_NODES','GLSL_COMMON_NOISE','skyRead74','cloudField74','swellModes38','return `'+water+'`')(4,16,noise,skyRead74,cloudField74,modes),0);
+const shore=k=>({d:JSON.parse(source.match(new RegExp('const '+k+'=\\(\\(\\)=>\\{\\s*const d=(\\{.*?\\}), segs=','s'))[1])});
+shader.harbour=header+expand(Function('DYNAMIC_LIGHT_COUNT','WAKE_NODES','GLSL_COMMON_NOISE','skyRead74','cloudField74','swellModes38','shoreShader14','k3','i4','return `'+water+'`')(4,16,noise,skyRead74,cloudField74,modes,shoreShader14,shore('k3'),shore('i4')),0);
 const glass=standard();glass.fragmentShader=skyRead74+glass.fragmentShader;
 weatherSurface74(glass,'1.');
 for(const n of [0,2,3]){

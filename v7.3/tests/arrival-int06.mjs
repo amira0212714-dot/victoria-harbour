@@ -164,12 +164,12 @@ function warmFixture(state,failAt){
 }
 const initial={phase:'assets',warmViews:0,draws:0,orientations:[],reports:[]};
 const ok=warmFixture(initial,-1);
-await ok.run();assert.equal(initial.phase,'ready');assert.equal(initial.warmViews,8);assert.equal(initial.draws,11);
+await ok.run();assert.equal(initial.phase,'ready');assert.equal(initial.warmViews,8);assert.equal(initial.draws,9);
 assert.equal(window.__hkPreloading,false);assert.ok(ok.camera.quaternion.angleTo(ok.original)<1e-6);
 const headings=new Set(initial.orientations.slice(-8).map(q=>q.map(t=>t.toFixed(6)).join(',')));
 assert.equal(headings.size,8);
 const bad={phase:'assets',warmViews:0,draws:0,orientations:[],reports:[]},failure=warmFixture(bad,5);
 await assert.rejects(failure.run(),/simulated render failure/);
-assert.notEqual(bad.phase,'ready');assert.equal(window.__hkPreloading,true);assert.equal(bad.warmViews,1);
+assert.notEqual(bad.phase,'ready');assert.equal(window.__hkPreloading,true);assert.equal(bad.warmViews,3);
 assert.ok(failure.camera.quaternion.angleTo(failure.original)<1e-6);
-console.log('Warm orchestration: 8 distinct camera headings, 11 requested draws; simulated draw failure kept Ready closed and restored camera');
+console.log('Warm orchestration: 8 distinct camera headings, 9 requested draws; simulated draw failure kept Ready closed and restored camera');

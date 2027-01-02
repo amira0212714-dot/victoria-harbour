@@ -148,3 +148,64 @@ export function createMapSeaGeometry(T,water,polygons){
 export function mapDepthRange(eyeY,distance){
  return {near:Math.max(1,Math.min(128,Math.max(1,(eyeY-650)*.15),Math.max(1,distance*.035))),far:14000};
 }
+
+// INT14: regular displaced ocean covers the entire world rectangle. Its shader
+// cannot use the map-only triangulation (warped vertices would invalidate it).
+// Classify the exact authored DRY BANK polygons in an RG coast texture: leave
+// red unsigned shoreline distance untouched, green wet/dry/needs-analytic-test.
+// Every bilinear cell touching an edge is marked uncertain, so no shore may be
+// moved by texture resolution. Elevated piers/bridges remain depth-tested over
+// real water in the normal game; map-only complement still includes their decks.
+export function shoreMask14(polys,w,h,x0,z0,step,edge){
+ const data=new Uint8Array(w*h*2);
+ for(let i=0;i<edge.length;i++)data[i*2]=edge[i];
+ const segments=polys.map(p=>p.map(([x,z],i)=>[x,z,...p[(i+1)%p.length]]));
+ for(let j=0;j<h;j++){
+  const z=z0+(j+.5)*step;
+  for(const edges of segments){
+   const cuts=[];
+   for(const [x,a,u,b]of edges)if((a>z)!==(b>z))cuts.push(x+(z-a)*(u-x)/(b-a));
+   cuts.sort((a,b)=>a-b);
+   for(let k=0;k<cuts.length;k+=2){
+    const L=Math.max(0,Math.ceil((cuts[k]-x0)/step-.5)),R=Math.min(w,Math.ceil((cuts[k+1]-x0)/step-.5));
+    for(let i=L;i<R;i++)data[(j*w+i)*2+1]=255;
+   }
+  }
+ }
+ // Radius exceeds the furthest texel centre influencing an arbitrary pixel:
+ // sqrt(2) * step. Mark it even when the polygon passes *between* texel centres.
+ const pad=step*Math.SQRT2+.005,pad2=pad*pad;
+ for(const edges of segments)for(const [x,z,u,v]of edges){
+  const a=u-x,b=v-z,len=a*a+b*b;if(len<1e-12)continue;
+  const L=Math.max(0,Math.floor((Math.min(x,u)-pad-x0)/step-.5)),R=Math.min(w-1,Math.ceil((Math.max(x,u)+pad-x0)/step-.5)),
+        D=Math.max(0,Math.floor((Math.min(z,v)-pad-z0)/step-.5)),U=Math.min(h-1,Math.ceil((Math.max(z,v)+pad-z0)/step-.5));
+  for(let j=D;j<=U;j++)for(let i=L;i<=R;i++){
+   const X=x0+(i+.5)*step-x,Z=z0+(j+.5)*step-z,t=clamp((X*a+Z*b)/len,0,1);
+   if((X-a*t)**2+(Z-b*t)**2<=pad2)data[(j*w+i)*2+1]=128;
+  }
+ }
+ return data;
+}
+export function dryBank14(x,z,polys){
+ for(const poly of polys){
+  let hit=false;for(let i=0;i<poly.length;i++){
+   const [a,b]=poly[i],[c,d]=poly[(i+1)%poly.length];
+   if((b>z)!==(d>z)&&x<a+(z-b)*(c-a)/(d-b))hit=!hit;
+  }
+  if(hit)return true;
+ }
+ return false;
+}
+export function shoreShader14(polys){
+ const f=x=>Number(x).toFixed(7);
+ return 'bool hkDryBank14(vec2 p){bool land=false;bool inside=false;\n'+polys.map(poly=>'inside=false;\n'+poly.map(([x,z],i)=>{
+  const [u,v]=poly[(i+1)%poly.length];if(Math.abs(v-z)<1e-8)return '';
+  return `if((p.y>${f(z)})!=(p.y>${f(v)})) inside=inside!=(p.x<(${f(x)})+(p.y-(${f(z)}))*${f((u-x)/(v-z))});\n`;
+ }).join('')+'land=land||inside;\n').join('')+'return land;}\n';
+}
+// Preserve the normal close-camera clearance; use larger near only for a high
+// ocean-side rail with confirmed horizontal clearance from either dry bank.
+export function arrivalNear14(near,amount,lift,shoreDistance=0){
+ const a=clamp(amount,0,1),height=Math.max(0,lift*a);
+ return Math.max(near+(.52-near)*a,Math.min(12,Math.max(0,height-8)*.029,Math.max(0,shoreDistance)*.1));
+}

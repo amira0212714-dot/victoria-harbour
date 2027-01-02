@@ -3,6 +3,7 @@
 // clipping function on r162. Canvas/context and world-light entry points here
 // are spies: this suite tests ownership/geometry, NOT full-city GPU output.
 import fs from 'node:fs';import assert from 'node:assert/strict';import {T as THREE} from './engine.mjs';
+import {arrivalNear14} from '../game/light/map-view.mjs';
 const src=fs.readFileSync('light/game.js','utf8');
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);assert(i>=0&&j>i,a);return src.slice(i,j)};
 const engine=cut('const title11=(()=>','function tick(now)');
@@ -11,7 +12,7 @@ const clip=cut('function clipCameraRayAgainstBuildings(', 'return {x:px+dx*stop,
 const tsp=cut('const tpsCamera = {','    const hkZoomByMode=');
 let checked=0;const range=(a,b,eps=1e-8)=>assert(Math.abs(a-b)<eps,`expected ${a}≈${b}`);
 const firstPos=new THREE.Vector3(-33,.781,54);
-function setup({reduced=false,mobile=false,snapshotOK=true,box=false,params='',tps=true,driving=false,saved=false,requested=true}={}){
+function setup({reduced=false,mobile=false,snapshotOK=true,box=false,params='',tps=true,driving=false,saved=false,requested=true,warmVisit=false}={}){
  const vals={},events=[],camera=new THREE.PerspectiveCamera(52,16/9,.8,6400),window={__hkReady:false,__vhTitleEnterRequested:requested,__hkArrivalTimings12:{stamps:{}},
   __vhTitleCameraVisible:()=>events.push('visible'),__vhTitleSceneReady:()=>events.push('ready'),
   __vhTitleEntered:()=>events.push('entered'),__notifyCameraTeleportCut:()=>events.push('cut')};
@@ -21,8 +22,8 @@ function setup({reduced=false,mobile=false,snapshotOK=true,box=false,params='',t
  const eye=saved?new THREE.Vector3(93,3.2,588):firstPos.clone(),playerState={pos:eye,mode:driving?'driving_car':'outdoor',yaw:.09,sitBlend:0,crouchBlend:0,slideBlend:0,aimBlend:0,airBlend:0,speed:0,turnVel:0,animPhase:0,dodgeBlend:0};
  const hkGTA={drivingCar:driving?{kind:'su7',mesh:new THREE.Group(),yaw:.8,curSpd:0,steerAngle:0}:null};
  const boxes=box?[{minX:eye.x+6,maxX:eye.x+42,minY:0,maxY:150,minZ:eye.z,maxZ:eye.z+99}]:[];
- Object.assign(vals,{THREE,window,document,playerState,hkGTA,matchMedia:()=>({matches:reduced}),p1Params:new URLSearchParams(params),renderer:{domElement:snapshot},
-   hkMap:{config:{collisionSplit:-175}},queryNearbyColliders:()=>boxes,GROUND_Y:.75,hkOpening:{x:eye.x,z:eye.z},clamp:THREE.MathUtils.clamp,
+ Object.assign(vals,{boot13:{pbr:{disk:warmVisit?89:0,generated:warmVisit?0:1,repaired:0}},THREE,window,document,playerState,hkGTA,matchMedia:()=>({matches:reduced}),p1Params:new URLSearchParams(params),renderer:{domElement:snapshot},
+   hkMap:{config:{collisionSplit:-175},isLand:()=>saved},k3:{edge:()=>({dist:370})},i4:{edge:()=>({dist:380})},arrivalNear14,queryNearbyColliders:()=>boxes,GROUND_Y:.75,hkOpening:{x:eye.x,z:eye.z},clamp:THREE.MathUtils.clamp,
    camera,playerRig:{root:new THREE.Group(),neck:new THREE.Group()},hkTube:{car:false},hkModeKey:()=>driving?'car:su7':'outdoor',hkModeZoom:(k,d)=>d,hkZoomByMode:new Map(),
    cameraFeedbackCfg:{bobIntensity:1,fovIntensity:1},hkSwim:{active:()=>false},hkAvatarApplyVisibility(){},isDraggingLook:false,
    hkSeatEye:()=>({x:eye.x+.1,y:eye.y+1.08,z:eye.z+.35}), __simClockSec:0,
@@ -38,7 +39,7 @@ for(const mobile of [false,true])for(const reduced of [false,true])for(const hid
  const f=setup({reduced,mobile,snapshotOK,box:mode===0,driving:mode===2,tps:mode!==2,saved:mode!==0,params:mode===2?'resume=1':'v=1234'}),{c,camera,events,window:w,expected}=f;
  assert(c);if(hiddenPause){f.document.hidden=true;assert.equal(c.due(0),false);f.document.hidden=false;}
  c.pose(100);const high=camera.position.clone();
- assert(high.y-expected.p.y>50);if(mode===0){assert(high.y-expected.p.y>=300);assert(expected.p.z-high.z>=350);}
+ assert(high.y-expected.p.y>50);if(mode===0){assert(high.y-expected.p.y>=300);assert(expected.p.z-high.z>=350);assert(camera.near>8);}else assert(Math.abs(camera.near-.52)<1e-8);
  assert.equal(w.__hkReady,false);assert.equal(events.filter(x=>x==='seed-light').length,1);
  c.presented();range(camera.position.distanceTo(expected.p),0);range(1-Math.abs(camera.quaternion.dot(expected.q)),0);
  range(camera.near,expected.n);range(camera.fov,expected.f);assert.equal(w.__hkReady,false);assert.equal(c.visible,snapshotOK);
@@ -60,6 +61,13 @@ for(const mobile of [false,true])for(const reduced of [false,true])for(const hid
  range(camera.near,expected.n);range(camera.fov,expected.f);
  assert.deepEqual(events.filter(x=>x==='entered'),['entered']);assert.equal(events.filter(x=>x==='visible').length,1);caseCt++;
 }
+// Warm boot path never renders an expensive first aerial or copies it.
+const warm14=setup({warmVisit:true}),c14=warm14.c;
+c14.prepareForWarm();assert(!warm14.window.__hkReady);assert.equal(c14.visible,false);
+range(c14.entered?1:0,0);range(warm14.camera.position.distanceTo(warm14.expected.p),0);
+c14.warmedDone();c14.pose(1200);assert(c14.finishing);assert(!c14.entered);
+assert.equal(warm14.window.__vhEntrance11.flightDurationMs,0);
+c14.presented();assert(c14.entered);assert(!warm14.events.includes('copy-in'));
 assert.equal(setup({requested:false}).c,null);
 for(const key of ['view','inspect','test','before','check'])assert.equal(setup({params:key+'=1'}).c,null);
 const tick=cut('function tick(now)','// 14. 點擊海面');

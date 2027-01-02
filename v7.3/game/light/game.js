@@ -3,7 +3,7 @@ import {makeBaker13} from './pbr-worker13.mjs';
 import {RADAR_W,RADAR_H,bakeAtlas,createRadar,formatDistance} from './harbour-radar.mjs';
 import {loadHostedSu7,loadHostedCar,loadLocalCar} from '../vh-car-media.js';
 import {ROAD_FLEET,ROAD_BY_KIND,createRoadFleet} from './road-fleet.mjs';
-import {mapGroundBounds,constrainMapView,createMapVisibility,mapDeckPolygons,createMapSeaGeometry,mapDepthRange} from './map-view.mjs';
+import {mapGroundBounds,constrainMapView,createMapVisibility,mapDeckPolygons,createMapSeaGeometry,mapDepthRange,shoreMask14,shoreShader14,arrivalNear14} from './map-view.mjs';
 import {prepareSu7Model,updateSu7Lamps} from './su7-presentation.mjs';
 import {legacyCanopy74} from '../v6/night.js';
 import {afterHours74} from './interiors.js';
@@ -1620,6 +1620,12 @@ window.__hkMap5=window.__hkMap4;
       let expected=1,depth=0,count=0,passes=0,peak=0;
       function mask(o){
         if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.frustumCulled||o.userData.p1Block)return;
+        // Permanent terrain may meet a distant aerial camera; only the true
+        // frustum (never the street-object radius heuristic) may reject it.
+        if(o.userData.k3base||o.userData.hkPermanentGround14){
+          if(o.userData.hkC)o.layers.mask=o.userData.hkC.mask;
+          return;
+        }
         const u=o.userData.hkC||(o.userData.hkC={mask:o.layers.mask,sh:o.castShadow});
         const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
         sphere.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
@@ -5304,7 +5310,7 @@ function i4surface(arr,y,material){
  for(let j=0;j<arr.length;j+=4){pos.push(arr[j],y,hkIsl.local(arr[j+1]));uv.push(arr[j+2],arr[j+3])}
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  g.computeVertexNormals();g.computeBoundingSphere();
- const m=new THREE.Mesh(g,material);m.receiveShadow=true;centralDistrictGroup.add(m);return m;
+ const m=new THREE.Mesh(g,material);m.receiveShadow=true;m.userData.hkPermanentGround14=true;centralDistrictGroup.add(m);return m;
 }
 function i4boxes(rows,mat){
  const m=new THREE.InstancedMesh(new THREE.BoxGeometry(),mat,rows.length),t=new THREE.Object3D();
@@ -5318,7 +5324,7 @@ const centralGroundMesh=i4surface(THREE.ShapeUtils.triangulateShape(pts4,[]).fla
 centralGroundMesh.name='Hong Kong Island · Stage 4';centralGroundMesh.userData.k3base=true;
 
       window.__harbourGroundSlabs = window.__harbourGroundSlabs || [];
-      centralGroundMesh.material.polygonOffset = true; centralGroundMesh.material.polygonOffsetFactor = 2; centralGroundMesh.material.polygonOffsetUnits = 2;
+      centralGroundMesh.renderOrder=-20;centralGroundMesh.material.polygonOffset=false;
       window.__harbourGroundSlabs.push(centralGroundMesh);
 
             // 港島 1.32 公里臨海風化花崗岩海堤與壓頂石 (z = -280.0，在 x = -3.8..+3.8 預留中環 7 號天星碼頭通道缺口)
@@ -7733,7 +7739,7 @@ if(label.startsWith('星光大道')&&!label.includes('巴士')||label==='男攝�
         const pos=[],uv=[],g=new THREE.BufferGeometry();
         for(let j=0;j<arr.length;j+=4){pos.push(arr[j],y,arr[j+1]);uv.push(arr[j+2],arr[j+3])}
         g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();g.computeBoundingSphere();
-        const m=new THREE.Mesh(g,material);m.receiveShadow=true;promenadeGroup.add(m);return m;
+        const m=new THREE.Mesh(g,material);m.receiveShadow=true;m.userData.hkPermanentGround14=true;promenadeGroup.add(m);return m;
       }
       function k3boxes(rows,mat){
         const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),mat,rows.length),t=new THREE.Object3D();
@@ -7746,7 +7752,7 @@ if(label.startsWith('星光大道')&&!label.includes('巴士')||label==='男攝�
       })),.715,deckMat);
       deckMesh.name='Kowloon · Stage 3';deckMesh.userData.k3base=true;
 
-      deckMesh.material.polygonOffset = true; deckMesh.material.polygonOffsetFactor = 2; deckMesh.material.polygonOffsetUnits = 2;
+      deckMesh.renderOrder=-20;deckMesh.material.polygonOffset=false;
       window.__harbourGroundSlabs.push(deckMesh);
 const apron3=new THREE.Mesh(new THREE.BoxGeometry(22.4,1.86,8.2),deckMat);apron3.position.set(-36,-.19,42);const uv3=apron3.geometry.attributes.uv;
 for(let i=0;i<uv3.count;i++)uv3.setXY(i,uv3.getX(i)*22.4/1320,uv3.getY(i)*8.2/1040);
@@ -14661,7 +14667,7 @@ const b=THREE.MathUtils.smoothstep(Math.min(k3.edge(x,z).dist,i4.edge(x,z).dist)
           if(dist<7.97)data[j*w+i]=Math.min(data[j*w+i],Math.max(0,Math.round(dist*32)));
         }
       }
-      const tex=new THREE.DataTexture(data,w,h,THREE.RedFormat,THREE.UnsignedByteType);
+      const tex=new THREE.DataTexture(shoreMask14([k3.d.poly,i4.d.poly],w,h,-2100,-2200,2,data),w,h,THREE.RGFormat,THREE.UnsignedByteType);
       tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;return tex
     })();
 
@@ -14817,18 +14823,23 @@ uniform sampler2D uEdge4;
           rgb+=texture2D(tex,uv+foot).rgb+texture2D(tex,uv-foot).rgb;
           return vec4(rgb*.25,weight);
         }
+        ${shoreShader14([k3.d.poly,i4.d.poly])}
         void main() {
+          vec2 xz=vWorldPos.xz;
+          vec2 coastUV14=(xz+vec2(2100.,2200.))/vec2(4200.,3752.);
+          vec2 coast14=textureLod(uEdge4,coastUV14,0.).rg;
+          if(any(lessThan(coastUV14,vec2(0.)))||any(greaterThan(coastUV14,vec2(1.))))coast14.g=.5;
+          vec2 dx33=dFdx(xz),dy33=dFdy(xz);
+          if(coast14.g>=.999 || (coast14.g>.001 && hkDryBank14(xz)))discard;
           vec3 toCam = uCamPos - vWorldPos;
           float camDist = length(toCam);
           vec3 V = toCam / max(camDist, 0.001);
           float distRatio = clamp(camDist / 520.0, 0.0, 1.0);
-          vec2 xz = vWorldPos.xz;
           // Estimate the footprint of an undisturbed water plane. At grazing
           // angles per-triangle derivatives fluctuate wildly near wave crests.
           float span32=pixel33*camDist/max(.014,abs(V.y));
           float far32=smoothstep(.34,4.55,span32);
           float calm32=1.-smoothstep(.135,2.07,span32);
-          vec2 dx33=dFdx(xz),dy33=dFdy(xz);
           float footprint33=max(min(max(length(dx33),length(dy33)),span32*1.25),span32*.78);
           float filter33=clamp(log2(max(.001,footprint33)*205.),0.,10.);
 
@@ -14994,7 +15005,7 @@ uniform sampler2D uEdge4;
             }
           }
 
-float wall=texture2D(uEdge4,(xz+vec2(2100.,2200.))/vec2(4200.,3752.)).r*7.97;
+float wall=coast14.r*7.97;
           vec2 wharf=abs(xz-vec2(-36.,19.))-vec2(11.2,19.);
           vec2 quay=abs(xz-vec2(-562.,-689.))-vec2(11.,19.);
           wall=max(0.,min(wall,min(length(max(wharf,0.)),length(max(quay,0.)))));
@@ -34418,8 +34429,8 @@ if(o.userData?.k3road!=null){o.material=[hwyAsphaltEW,urbanAsphaltNS,porousRainR
         const tstPaverM = injectWetUrbanReflectionShader((await acquireWorldPBR('sidewalk_granite_flag', 'clean', 210, 165, 256)), false);
         const cenPaverM = injectWetUrbanReflectionShader((await acquireWorldPBR('sidewalk_granite_flag', 'clean', 210, 140, 256)), false);
         const slabs = window.__harbourGroundSlabs || [];
-        cenPaverM.polygonOffset = true; cenPaverM.polygonOffsetFactor = 2; cenPaverM.polygonOffsetUnits = 2;
-        tstPaverM.polygonOffset = true; tstPaverM.polygonOffsetFactor = 2; tstPaverM.polygonOffsetUnits = 2;
+        cenPaverM.polygonOffset=false;
+        tstPaverM.polygonOffset=false;
         if (slabs[0] && !slabs[0].material.userData.bank74) slabs[0].material = cenPaverM;
         if (slabs[2] && !slabs[2].material.userData.bank74) slabs[2].material = tstPaverM;
 
@@ -36829,8 +36840,19 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
     // full arrays remain the source for picking, animations and future views.
     // GPU index reuse only. Preserve source attributes, face numbers and
     // painting data. A hash hit is never sufficient: compare all source bits.
-    const hkVertexSlots=new Int32Array(2048);
+    const hkVertexSlots=new Int32Array(2048),hkVertexReuse14=new WeakMap();
     function hkSameVertex(g,full){
+      const [p,n,u]=[g.attributes.position,g.attributes.normal,g.attributes.uv];
+      const a=full?[p,n,u]:[p];
+      const key=a.flatMap(v=>[v,v?.array,v?.version,v?.itemSize,v?.count,v?.normalized]);
+      if(full)key.push(Object.keys(g.attributes).sort().join(),Object.keys(g.morphAttributes).sort().join());
+      const rec=hkVertexReuse14.get(g)||[];
+      const k=full?1:0,previous=rec[k];
+      if(previous&&previous.key.length===key.length&&previous.key.every((v,i)=>v===key[i]))return previous.out;
+      const out=hkSameVertexExact14(g,full);
+      rec[k]={key,out};hkVertexReuse14.set(g,rec);return out;
+    }
+    function hkSameVertexExact14(g,full){
       const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;
       if(p.count<12||!(p.array instanceof Float32Array)||p.isInterleavedBufferAttribute||
          p.itemSize!==3||p.count>4294967294)return null;
@@ -37246,7 +37268,8 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
       if(p2Street?.city){p2Street.root.updateMatrixWorld(true);p2Street.root.matrixWorldAutoUpdate=false;}
       const indoor=scene.getObjectByName('hkSeamlessEnterableRoot');
       const stationary=[cityWorld,indoor].filter(Boolean);
-      scene.updateMatrixWorld(true);
+      const timeSetup14=(name,f)=>{const start=performance.now();try{return f();}finally{arrival12.stages.push({name,start,ms:performance.now()-start})}};
+      timeSetup14('更新靜態世界矩陣',()=>scene.updateMatrixWorld(true));
       scene.matrixAutoUpdate=false;
       for(const root of stationary) root.matrixAutoUpdate=false;
       scene.matrixWorldAutoUpdate=false;
@@ -37269,10 +37292,10 @@ return {id,name,shortName:name,x,z,onIsland,roadZ,halfRoad,openTowardNegZ:sign>0
         }finally{actorViews.end();}
       };
       streetViews=createStreetViews();
-      const cellSpan=installBlockCulling(stationary);
-      installDepthBatches(stationary,cellSpan);
+      const cellSpan=timeSetup14('城市分塊剔除資料',()=>installBlockCulling(stationary));
+      timeSetup14('陰影合批資料',()=>installDepthBatches(stationary,cellSpan));
       const district=scene.getObjectByName('District streets & transit');
-      installSolidBatches(district?[...stationary,district]:stationary,stationary,cellSpan);
+      timeSetup14('城市實體合批資料',()=>installSolidBatches(district?[...stationary,district]:stationary,stationary,cellSpan));
       const renderView=renderer.render;
       renderer.render=function(world,cam){
         if(world!==scene||(cam!==camera&&cam!==reflectionCam)||!renderer.capabilities.isWebGL2||
@@ -38878,11 +38901,12 @@ function prewarm(){
  styleMinimap();
  if(st.on||warm===1||warm===3||++frames<30)return;
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pose(40,0,-320,Math.max(4880,4910/cam.aspect),1.56,0);cam.layers.mask=camera.layers.mask;
- const rt=renderer.getRenderTarget();renderer.setRenderTarget(null);swapWater();
- if(warm===0){warm=1;const done=()=>warm=2;
-  if(renderer.compileAsync)renderer.compileAsync(scene,cam).then(done,done);else{renderer.compile(scene,cam);done();}}
- else{renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.render(scene,cam);renderer.setScissorTest(false);warm=3;}
- restoreWater();renderer.setRenderTarget(rt);
+ const rt=renderer.getRenderTarget(),scissor=renderer.getScissor(new THREE.Vector4()),test=renderer.getScissorTest();
+ try{renderer.setRenderTarget(null);swapWater();
+  if(warm===0){warm=1;const done=()=>warm=2;
+   if(renderer.compileAsync)renderer.compileAsync(scene,cam).then(done,done);else{renderer.compile(scene,cam);done();}}
+  else{renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);renderer.render(scene,cam);warm=3;}
+ }finally{restoreWater();renderer.setRenderTarget(rt);renderer.setScissor(scissor);renderer.setScissorTest(test);}
 }
 const sheet=q('.s'),pin=mk('📍',0,0);marks.splice(1,0,pin);pin.off=true;
 let sel=null,tap=null;
@@ -38973,7 +38997,7 @@ async function preload(report){
  };
  const metrics=window.__hkArrivalTimings12||(window.__hkArrivalTimings12={stages:[],gpu:{}});
  const gpu=metrics.gpu;
- Object.assign(gpu,{textureInits:0,stableTextureRevisitsSkipped:0,explicitSceneCompiles:0,headingDraws:0,fences:0,polls:0,yields:0});
+ Object.assign(gpu,{textureInits:0,stableTextureRevisitsSkipped:0,explicitSceneCompiles:0,headingDraws:0,fences:0,polls:0,yields:0,drawStats:[],uploadMs:0,compileMs:0,mapCompileReused:false});
  // Budget cooperative CPU work rather than unconditionally wasting one refresh per
  // handful of small textures. Waiting for the GPU uses real fences, not a guess.
  const uploaded=new Map();
@@ -38981,7 +39005,9 @@ async function preload(report){
  const yieldBoot=async(force=false)=>{if(force||performance.now()-lastYield>=7){gpu.yields++;await next();lastYield=performance.now();}};
  const uploadOne=t=>{
    if(uploaded.has(t)&&uploaded.get(t)===t.version){gpu.stableTextureRevisitsSkipped++;return;}
-   renderer.initTexture(t);uploaded.set(t,t.version);gpu.textureInits++;
+   const start=performance.now();
+   renderer.initTexture(t);gpu.uploadMs+=performance.now()-start;
+   uploaded.set(t,t.version);gpu.textureInits++;
  };
  const step=async(p,msg,fn)=>{
   const start=performance.now();report(p,msg);await yieldBoot(p===58);await contextReady();
@@ -38990,7 +39016,8 @@ async function preload(report){
   finally{metrics.stages.push({name:msg,p,start,ms:performance.now()-start});}};
 
  const mapView=fn=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();pose(40,0,-320,Math.max(4880,4910/cam.aspect),1.56,0);cam.updateMatrixWorld();cam.layers.mask=camera.layers.mask;swapWater();try{return fn();}finally{restoreWater();}};
- const warmView31=(c,target)=>{
+ const warmView31=(c,target,label='視角')=>{
+   const start=performance.now();
    const rt=renderer.getRenderTarget(),test=renderer.getScissorTest(),box=renderer.getScissor(new THREE.Vector4());
    const sm=renderer.shadowMap,auto=sm.autoUpdate,refresh=sm.needsUpdate;
    const tone=renderer.toneMapping;
@@ -39001,6 +39028,7 @@ async function preload(report){
      renderer.setRenderTarget(target);
      if(!target){renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);}
      renderer.render(scene,c);
+     gpu.drawStats.push({label,submitMs:Math.round(performance.now()-start),calls:renderer.info?.render?.calls??0,triangles:renderer.info?.render?.triangles??0,programs:renderer.info?.programs?.length??0});
    }finally{
      renderer.setRenderTarget(rt);renderer.setScissor(box);renderer.setScissorTest(test);
      renderer.toneMapping=tone;sm.autoUpdate=auto;sm.needsUpdate=refresh;
@@ -39011,12 +39039,17 @@ async function preload(report){
    const gl=renderer.getContext();
    if(!gl.fenceSync||gl.isContextLost())return;
    const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-   if(!fence)return;gpu.fences++;
+   if(!fence){if(hkModernBoot74)throw Error('GPU 預備同步點建立失敗');return;}
+   gpu.fences++;const started=performance.now();
    try{
      gl.flush();
      while(!gl.isContextLost()){
        const r=gl.clientWaitSync(fence,0,0);
-       if(r===gl.TIMEOUT_EXPIRED){gpu.polls++;await next();continue;}
+       if(r===gl.TIMEOUT_EXPIRED){
+         gpu.polls++;
+         if(performance.now()-started>60000)throw Error('GPU 預備等待超過 60 秒');
+         await next();continue;
+       }
        if(gl.WAIT_FAILED!==undefined&&r===gl.WAIT_FAILED)throw Error('GPU 預備確認失敗');
        break;
      }
@@ -39036,47 +39069,109 @@ async function preload(report){
      uploadOne(upload[i]);await yieldBoot();
    }
  });
- await step(65,'正在編譯遊戲畫面',()=>{
-  // Compile all materials once, after hkScanGround/hkLitter can update them.
-  // Software uses its actor pass and the actual camera/map/8-direction draws.
-  if(isSoftwareOrBasicGpu)return;
-  gpu.explicitSceneCompiles++;
-  const rt=renderer.getRenderTarget(),tone=renderer.toneMapping;
-  try{if(graphicsConfig.pipelineMode!=='direct'){renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(sceneMsaaRT);}renderer.compile(scene,camera);}
-  finally{renderer.toneMapping=tone;renderer.setRenderTarget(rt);}
+ // Launch all actual gameplay shader variants together when the driver
+ // supports parallel compilation. Don't block on the full-resolution first
+ // scene draw before drivers have a chance to compile these.
+ const direct14=graphicsConfig.pipelineMode==='direct';
+ const shaderStart14=performance.now();
+ // Three r162 compile() ignores visibility and visits every mesh, repeating
+ // prepareMaterial and getProgram for tens of thousands of objects sharing the
+ // same materials. All object-dependent getParameters inputs are listed here.
+ // Preserve a representative for every distinct material array / geometry mode;
+ // unknown and custom onBuild objects bypass deduplication.
+ const compilePeers14=world=>{
+   const peers=[],seen=new Set();let scanned=0;
+   world.traverse(o=>{
+     if(!o.material)return;
+     scanned++;
+     const m=Array.isArray(o.material)?o.material:[o.material],g=o.geometry,a=g?.attributes,b=g?.morphAttributes;
+     if(!g||!a||!b||m.some(v=>!v||v.onBuild!==THREE.Material.prototype.onBuild)){
+       peers.push(o);return;
+     }
+     const k=JSON.stringify([m.map(v=>v.id),
+       !!o.isBatchedMesh,!!o.isInstancedMesh,!!o.isSkinnedMesh,!!o.isPoints,
+       o.isInstancedMesh&&o.instanceColor!==null,o.isInstancedMesh&&o.morphTexture!==null,
+       !!a.tangent,a.color?.itemSize||0,!!a.uv,
+       b.position?.length??-1,b.normal?.length??-1,b.color?.length??-1]);
+     if(!seen.has(k)){seen.add(k);peers.push(o);}
+   });
+   gpu.compilePeers=(gpu.compilePeers||[]).concat({scanned,representatives:peers.length});
+   // Only the renderer's compile traversal is filtered. Its target remains the
+   // actual scene for environment/fog/lights and the real objects are returned.
+   return {traverse(fn){for(const o of peers)fn(o);},traverseVisible(){}};
+ };
+ async function compile14(c,target,world=scene){
+   const startedCompile14=performance.now();
+   const subset=compilePeers14(world);
+   const rt=renderer.getRenderTarget(),tone=renderer.toneMapping;
+   let promise;
+   try{
+     capLights();
+     if(target)renderer.toneMapping=THREE.NoToneMapping;
+     renderer.setRenderTarget(target);
+     gpu.explicitSceneCompiles++;
+     promise=renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile')?renderer.compileAsync(subset,c,scene):renderer.compile(subset,c,scene);
+   }finally{renderer.toneMapping=tone;renderer.setRenderTarget(rt);}
+   if(promise?.then){
+     let finished=false,error;
+     // The browser's compileAsync polls driver program completion; a lost
+     // context must not leave that Promise hanging forever.
+     promise.then(()=>{finished=true},e=>{error=e;finished=true});
+     const started=performance.now();
+     while(!finished){
+       await next();await contextReady();
+       if(performance.now()-started>75000)throw Error('GPU 著色器編譯等待超過 75 秒');
+     }
+     if(error)throw error;
+   }
+   gpu.compileMs+=performance.now()-startedCompile14;
+ }
+ let shaderJob14=null,shaderFailure14=null;
+ await step(65,'正在提交遊戲著色器編譯',async()=>{
+   if(isSoftwareOrBasicGpu)return;
+   const run=compile14(camera,direct14?null:sceneMsaaRT);
+   // KHR_parallel_shader_compile allows native compiler work alongside
+   // transfer of texture bytes. Capture failure now and join before any
+   // map compile or draw can change the material's currentProgram.
+   if(renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile')){
+     shaderJob14=run.catch(e=>{shaderFailure14=e});
+   }else await run;
  });
- await step(72,'正在編譯全港地圖',()=>{if(isSoftwareOrBasicGpu)return;const job=mapView(()=>renderer.compileAsync&&renderer.extensions.has('KHR_parallel_shader_compile')?renderer.compileAsync(scene,cam):renderer.compile(scene,cam));return job;});
- // Keep source data resident. On a CPU renderer, a second driver copy of
- // every hidden interior and alternate LOD competes with the city itself.
- // Pre-upload only the first view there. The following camera sweep and
- // map draw still request the full materials of everything they render.
  const list=preloadTextures74(scene,camera,isSoftwareOrBasicGpu);
  hkRuntime.preloadTextures=list.length;
- for(let i=0;i<list.length;i+=8)await step(78+Math.round(i/list.length*12),'正在載入街景貼圖',async()=>{for(let j=i;j<Math.min(i+8,list.length);j++){uploadOne(list[j]);await yieldBoot();}});
- await step(91,'正在載入四周建築與車輛',async()=>{
-   await drain31();
-   if(isSoftwareOrBasicGpu&&graphicsConfig.pipelineMode==='direct')return;
-   const t=new THREE.WebGLRenderTarget(8,8,{type:THREE.HalfFloatType});
-   try{warmView31(camera,t);await drain31();}finally{t.dispose();}
+ for(let i=0;i<list.length;i+=8)await step(66+Math.round(i/list.length*10),'正在載入街景貼圖',async()=>{for(let j=i;j<Math.min(i+8,list.length);j++){uploadOne(list[j]);await yieldBoot();}});
+ if(shaderJob14)await step(77,'正在確認遊戲著色器',async()=>{
+   await shaderJob14;if(shaderFailure14)throw shaderFailure14;
  });
- await step(94,'正在準備街景視角',async()=>{warmView31(camera,null);await drain31();});
- await step(95,'正在準備地圖視角',async()=>{mapView(()=>warmView31(cam,null));await drain31();});
- // Eight real GPU draws from the arrival eye with the world frozen. Do not
- // mutate the player's yaw or let the regular simulation stream/replace assets
- // between the end of preload and the first playable frame.
+ await step(80,'正在編譯全港地圖',async()=>{
+   if(isSoftwareOrBasicGpu)return;
+   // Direct map and street use the same key, except dedicated map-water.
+   if(direct14){gpu.mapCompileReused=true;return;}
+   await mapView(()=>compile14(cam,null));
+ });
+ gpu.compileAndUploadWallMs=performance.now()-shaderStart14;
+ await step(91,'正在確認已上傳的完整材質',()=>drain31());
+ // A single actual map draw plus eight ACTUAL heading draws in the same
+ // render-target colour space as gameplay. Direction zero already is the
+ // ground view, so remove duplicate ground/direct/offscreen draws. WebGL's
+ // shader key depends on target colour space rather than resolution/samples.
+ // The small offscreen target is warm-only: all visible frames still use
+ // the player's exact chosen resolution, tone, shadows and postprocessing.
+ await step(95,'正在準備地圖視角',async()=>{mapView(()=>warmView31(cam,null,'全港地圖'));await drain31();});
  const rotation=camera.quaternion.clone(),up=new THREE.Vector3(0,1,0);
+ const target14=direct14?null:new THREE.WebGLRenderTarget(8,8,{type:THREE.HalfFloatType});
  try{
   for(let i=0;i<8;i++){
    await step(96+Math.floor(i/3),'正在預載四周街景 '+(i+1)+'/8',async()=>{
     camera.quaternion.copy(rotation);camera.rotateOnWorldAxis(up,i*Math.PI/4);camera.updateMatrixWorld(true);
-    hkCull(camera);syncStorefronts7(camera,false);warmView31(camera,null);gpu.headingDraws++;
-    // GPU ordering retains every real draw; at most two headings are queued.
+    hkCull(camera);syncStorefronts7(camera,false);warmView31(camera,target14,'街景 '+(i+1)+'/8');gpu.headingDraws++;
     if((i&1)===1)await drain31();
     if(renderer.getContext().isContextLost())throw Error('預載視角時 WebGL 中斷');
     hkArrivalStatus74.warmViews=i+1;
    });
   }
  }finally{
+  target14?.dispose();
   camera.quaternion.copy(rotation);camera.updateMatrixWorld(true);hkCull(camera);syncStorefronts7(camera,false);
  }
  if(hkModernBoot74&&hkArrivalStatus74.warmViews!==8)throw Error('街景預載視角未全部完成');
@@ -39275,7 +39370,7 @@ const title11=(()=>{
    camera.position.copy(eye);camera.quaternion.copy(groundQ);camera.up.copy(up);camera.near=near;camera.fov=fov;
    camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  }
- function pose(now){
+ function prepare(now){
    if(state.first===null){
      state.first=now;state.worldTime=globalUniforms.uTime.value;
      // Spawn restoration is complete, including a resumed active car, but no
@@ -39284,6 +39379,10 @@ const title11=(()=>{
      updateHKWorldSystems(0,__simClockSec,true);remember();
      diag.phase='first-vista';
    }
+ }
+ function prepareForWarm(){prepare(performance.now());restore();}
+ function pose(now){
+   prepare(now);
    if(state.lastAspect!==camera.aspect){restore();window.__notifyCameraTeleportCut?.();remember();}
    if(!state.warmed)state.amount=1;
    else{
@@ -39291,7 +39390,11 @@ const title11=(()=>{
      // Only a freely moving camera consumes flight time. Small/blocked rails
      // shorten proportionally; reduced motion goes directly to the exact eye.
      const duration=Math.min(6200,Math.max(1200,Math.sqrt(offset.lengthSq())*12));
-     diag.flightDurationMs=(reduced.matches||offset.lengthSq()<1)?0:duration;
+     // A repeated visit needs no mandatory six-second fly-through: the overview
+     // has already shown a geographic loading transition. Never shorten the GPU gate.
+     const reused=boot13.pbr.disk>0&&boot13.pbr.generated===0&&boot13.pbr.repaired===0;
+     diag.flightDurationMs=(reduced.matches||offset.lengthSq()<1||reused)?0:duration;
+     diag.warmVisit=reused;
      const t=diag.flightDurationMs===0?1:Math.min(1,(now-state.flightStart)/duration);
      // Quintic ease reaches the exact player eye with zero velocity, no hard cut.
      state.amount=state.flightAmount*(1-t*t*t*(10+t*(-15+6*t)));
@@ -39304,7 +39407,9 @@ const title11=(()=>{
    const a=state.amount;
    camera.position.copy(eye).addScaledVector(offset,a);
    camera.up.set(0,1,0);camera.quaternion.slerpQuaternions(groundQ,highQ,a);
-   camera.fov=fov+(49-fov)*a;camera.near=near+(.52-near)*a;
+   camera.fov=fov+(49-fov)*a;
+   const coastClear=hkMap.isLand(camera.position.x,camera.position.z)?0:Math.min(k3.edge(camera.position.x,camera.position.z).dist,i4.edge(camera.position.x,camera.position.z).dist);
+   camera.near=arrivalNear14(near,a,offset.y,coastClear);
    camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
    // Keep the harbour clock and simulation exactly frozen up to handoff.
  }
@@ -39349,8 +39454,33 @@ const title11=(()=>{
    window.__vhTitleSceneReady?.();
  }
  function due(now){return window.__vhTitleEnterRequested===true&&!document.hidden;}
- return Object.assign(state,{pose,restore,presented,warmedDone:warmed,due});
+ return Object.assign(state,{pose,restore,presented,warmedDone:warmed,due,prepareForWarm});
 })();
+async function settleFirstPlayable14(callback){
+ const gl=renderer.getContext(),epoch=hkGTA.restoreCount74||0,start=performance.now();
+ window.__hkPreloading=true;
+ try{
+   if(gl.isContextLost())throw Error('首個完整畫面 WebGL 中斷');
+   if(gl.fenceSync){
+     const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+     if(!fence)throw Error('首個完整畫面同步點建立失敗');
+     try{
+       gl.flush();
+       for(;;){
+         if(gl.isContextLost()||(hkGTA.restoreCount74||0)!==epoch)throw Error('首個完整畫面 WebGL 中斷');
+         const r=gl.clientWaitSync(fence,0,0);
+         if(r===gl.WAIT_FAILED)throw Error('首個完整畫面 GPU 確認失敗');
+         if(r!==gl.TIMEOUT_EXPIRED)break;
+         if(performance.now()-start>60000)throw Error('首個完整畫面 GPU 等待超過 60 秒');
+         await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+       }
+     }finally{if(!gl.isContextLost())gl.deleteSync(fence);}
+   }else gl.finish?.();
+   arrival12.stamps.firstPlayableGpuDone=performance.now();
+   arrival12.stages.push({name:'完整遊戲畫面 GPU 確認',start,ms:performance.now()-start});
+   window.__hkPreloading=false;callback();
+ }catch(e){showBootFailure74(e);}
+}
 function tick(now) {
       if(window.__hkBootFailed)return;
       requestAnimationFrame(tick);
@@ -39376,7 +39506,7 @@ hkSkyMap.prewarm();
         return;
       }
 
-      const tFrame0 = performance.now();
+      const tFrame0 = performance.now(),bootFrame14=!bootCleared;
       if(!showingTitle11)consumePendingMouseLook(tFrame0);
       // [Fix 134] 首幀與暖機幀排除載入耗時，避免將建城初始化時間混入穩態 FPS 統計
       const frameWarming = !!showingTitle11 || !bootCleared || __warmupFramesLeft > 0;
@@ -39405,6 +39535,7 @@ hkSkyMap.prewarm();
         renderGTAMinimap();
       }
       const tJsDone = performance.now();
+      if(bootFrame14)arrival12.stamps.firstFrameJsDone=tJsDone;
       if(turnTrial)hkFrameMeter.turn(now,frameWarming);
       hkFrameMeter.begin(frameWarming);
 
@@ -39447,6 +39578,7 @@ hkSkyMap.prewarm();
       updateHKMirror(mirrorThisFrame);
       hkFrameMeter.stage('prep');
       const tReflDone = performance.now();
+      if(bootFrame14)arrival12.stamps.firstFrameReflectionDone=tReflDone;
 
       // 2) 主場景渲染與 [v62-0 次世代單次深度解算 + 雙尺度 GTAO + 濕地即時 3D SSR + 主角保護速度動態模糊管線]
       let tMainDone = tReflDone;
@@ -39572,6 +39704,10 @@ hkSkyMap.prewarm();
       hkRevealFrame();
       check6?.draw(renderer.domElement);
       const tPostDone = performance.now();
+      if(bootFrame14){
+        arrival12.stamps.firstFrameDrawDone=tPostDone;
+        arrival12.gpu.firstFrame={jsMs:tJsDone-tFrame0,reflectionMs:tReflDone-tJsDone,mainMs:tMainDone-tReflDone,postMs:tPostDone-tMainDone,programs:renderer.info.programs?.length??0};
+      }
       hkFrameMeter.record(now,frameWarming,tJsDone-tFrame0,tPostDone-tJsDone);
 
       // 累計並刷新左上角 FPS 與底層 GPU / 毫秒級每階段耗時探針
@@ -39619,7 +39755,10 @@ hkSkyMap.prewarm();
         }
       }
 
-      if(showingTitle11)title11.presented();
+      if(showingTitle11){
+        if(title11.finishing)settleFirstPlayable14(()=>title11.presented());
+        else title11.presented();
+      }
       if (!bootCleared) {
         bootCleared = true;
         window.__hkFirstFrameRendered = true;
@@ -39631,7 +39770,7 @@ hkSkyMap.prewarm();
           window.__vhTitleEntered?.();
           document.getElementById('bootScreen')?.classList.add('hidden');
         };
-        hkSkyMap.preload(window.__hkBootProgress).then(done,err=>{
+        if(!title11?.warmed)hkSkyMap.preload(window.__hkBootProgress).then(done,err=>{
           if(hkModernBoot74)showBootFailure74(err);
           else{console.error('[HK preload]',err);done();}
         });
@@ -39910,6 +40049,21 @@ hkSkyMap.prewarm();
     markArrival12('assetsVerified');
     setupHarbourRendering();markArrival12('rendererReady');
     prepareCityShaders(true);markArrival12('initialShaderPreparationDone');
+    if(title11){
+      title11.prepareForWarm();
+      // Freeze the accepted spawn scene and illuminate it exactly as the game
+      // does before its first render. The 2D overview owns loading; do not
+      // burn a duplicate full-screen aerial + snapshot before prewarm.
+      skySystem74.render(camera.position,volumeQuality74());
+      hkIBL(globalUniforms.uDaylight.value,globalUniforms.uSunsetGlow.value);
+      alignDrivingShadow08();
+      HKSeamlessEnterableCity.updateRoomCoverage(camera.position);
+      syncWorldForRendering();
+      hkCull(camera);
+      markArrival12('gpuWarmStart');
+      await hkSkyMap.preload(window.__hkBootProgress);
+      markArrival12('gpuWarmDone');title11.warmedDone();
+    }
     requestAnimationFrame(tick);
     }catch(error){showBootFailure74(error);}
   

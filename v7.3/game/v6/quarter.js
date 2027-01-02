@@ -206,7 +206,7 @@ export function install({T,GLTFLoader,scene,renderer,city,deck,legacy,mobile,glo
     const [plaza,rest]=splitDeck(T,deck.geometry),paver=stone(T,set,'Piazza');
     const tile=new T.Mesh(plaza,wet(paver,false,.024,.14));
     tile.name='Kowloon TST-C3 • cropped promenade';tile.userData.k3base=true;tile.userData.p1Block=true;tile.receiveShadow=true;
-    tile.material.polygonOffset=true;tile.material.polygonOffsetFactor=tile.material.polygonOffsetUnits=2;
+    tile.renderOrder=-20;tile.material.polygonOffset=false;
     tile.position.copy(deck.position);tile.quaternion.copy(deck.quaternion);tile.scale.copy(deck.scale);
 
     for(let i=0;i<4;i++){

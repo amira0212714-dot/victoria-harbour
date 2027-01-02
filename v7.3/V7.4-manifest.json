@@ -3,8 +3,8 @@
  "baseCommit": "acd79869803376ea7d16669ee9c8bc72a7c15055",
  "base": "https://victoria-harbour-light.firmtruffle32.chatgpt.site/",
  "entry": "light/game.js",
- "stage": "VEH-01-INT-13",
- "inputStage": "VEH-01-INT-12",
+ "stage": "VEH-01-INT-14",
+ "inputStage": "VEH-01-INT-13",
  "published": false,
  "files": [
   {
@@ -309,9 +309,9 @@
   },
   {
    "path": "light/game.js",
-   "size": 11759080,
-   "sha256": "32000927f658f0e2d6eee6e88282385af054e1c53eb42b734a4a01382fbe7652",
-   "crc32": 1284394450
+   "size": 11767315,
+   "sha256": "d72630f0aa44874640a6b08dd4064038bfc848d905bc2a1b7f75e6e5bb7bdb13",
+   "crc32": 3364038723
   },
   {
    "path": "light/gt3-presentation.mjs",
@@ -339,9 +339,9 @@
   },
   {
    "path": "light/harbour-title.js",
-   "size": 18028,
-   "sha256": "48d35538ef0d86ac283c63450a13841a7bdd42ab253518fcb33dcbb009c46449",
-   "crc32": 3268038513
+   "size": 20466,
+   "sha256": "42f6f7e13da5b82a5f5e7cd98a4ec3ac1b7ec868c7ea228e3667049401987bbd",
+   "crc32": 435292330
   },
   {
    "path": "light/index.html",
@@ -357,9 +357,9 @@
   },
   {
    "path": "light/map-view.mjs",
-   "size": 6984,
-   "sha256": "bb67c7778b52d7e45ef12fd9814aa9d9b30dd8a2dedebc112ab7634ba63aae9a",
-   "crc32": 2270940215
+   "size": 10036,
+   "sha256": "d87dc4594b50bc7ce5fca7a2fcca678fd430ee674374ae4ccaa803456ad1dc68",
+   "crc32": 4203876711
   },
   {
    "path": "light/missionx-presentation.mjs",
@@ -3159,9 +3159,9 @@
   },
   {
    "path": "source/progress.md",
-   "size": 8017,
-   "sha256": "05f4d5c6ef9f15af9d1d81ac01b3bd531d3b2c958a4cddc628c48b8cfa2dfd94",
-   "crc32": 1270363557
+   "size": 8725,
+   "sha256": "f224d116012c19ec162c59773627f97c9180b81a71a29667f87e241f7a696e6c",
+   "crc32": 2568806491
   },
   {
    "path": "source/veh-c/FLEET-ROAD.md",
@@ -4839,9 +4839,9 @@
   },
   {
    "path": "v6/centralTower.js",
-   "size": 8743,
-   "sha256": "cbf06313baae6e00395eea58aed918402e3486ccacb2182ff9c5021dba9477fe",
-   "crc32": 3932883846
+   "size": 8690,
+   "sha256": "c98955f6a9e008f495dd33c870cec255c9d82886ce094867f178cd90543a6acf",
+   "crc32": 3318607671
   },
   {
    "path": "v6/crown.bin",
@@ -5763,9 +5763,9 @@
   },
   {
    "path": "v6/districts.js",
-   "size": 24025,
-   "sha256": "3cbd29bdf4fcbe360586b5e09f9f370c2ef3b0a6f735b786a6866ed664de1a13",
-   "crc32": 2014384532
+   "size": 23981,
+   "sha256": "b9b8444d70eded13d478c85a6d73b2167ecd5113354901e5666eed92651ebf5f",
+   "crc32": 2712097518
   },
   {
    "path": "v6/geo/basin.glb",
@@ -5895,9 +5895,9 @@
   },
   {
    "path": "v6/quarter.js",
-   "size": 20878,
-   "sha256": "cd29ce8595841eee1f0b454ca5a3c9c743d96f879f693601bddfd33b4c53b00b",
-   "crc32": 502902954
+   "size": 20831,
+   "sha256": "b331a48b347c436f366b1faa6555548fe3222510aecb591a1bf05a7732273861",
+   "crc32": 2819782530
   },
   {
    "path": "v6/rooms.ktx2",
